@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Encuentra los Divisores Comunes</title>
+    <style>
+body {
+    background-color: #111;
+    color: #0ff;
+    font-family: 'Courier New', Courier, monospace;
+    text-align: center;
+    margin: 0;
+    padding: 20px;
+}
+#game-container {
+    max-width: 800px;
+    margin: 0 auto;
+    border: 4px solid #0ff;
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 0 20px #0ff;
+    background: #000;
+    min-height: 400px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+h1, h2 { text-shadow: 0 0 10px #0ff; }
+.btn {
+    background: #0ff;
+    color: #000;
+    border: none;
+    padding: 10px 20px;
+    font-size: 1.2em;
+    cursor: pointer;
+    font-weight: bold;
+    margin-top: 20px;
+    border-radius: 5px;
+    text-transform: uppercase;
+}
+.btn:hover { background: #fff; }
+.btn-hint { background: #ff0; color: #000; font-size: 1em; margin-bottom: 10px; padding: 5px 10px; }
+.btn-hint:hover { background: #ffa; }
+.row { margin: 20px 0; display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 10px; }
+.row-label { font-size: 1.5em; font-weight: bold; margin-right: 15px; color: #fff; width: 200px; text-align: right; }
+.box {
+    width: 60px; height: 40px; border: 2px solid #0ff;
+    display: inline-flex; justify-content: center; align-items: center;
+    font-size: 1.2em; background: #000; color: #0ff;
+}
+input.box {
+    background: #222; color: #fff; outline: none; text-align: center;
+}
+input.box:focus { background: #333; }
+.common { background: #ff0; color: #000; border-color: #ff0; font-weight: bold; box-shadow: 0 0 15px #ff0; }
+.error { border-color: #f00 !important; animation: shake 0.3s; color: #f00; }
+.success-msg { color: #ff0; font-size: 1.2em; margin-top: 20px; font-weight: bold; min-height: 1.5em; }
+@keyframes shake { 0% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-5px); } 100% { transform: translateX(0); } }
+#btn-sound { position: fixed; bottom: 20px; right: 20px; font-size: 2em; background: none; border: none; cursor: pointer; }
+.hidden { display: none !important; }
+.clickable { cursor: pointer; }
+.clickable:hover { background: #0ff; color: #000; }
+
+</style>
+</head>
+<body>
+    <div id="game-container"></div>
+    <button id="btn-sound">🔊</button>
+    <script>
+// SCORM API
+var scorm = {
+    api: null,
+    init: function() {
+        this.api = this.getAPI(window);
+        if (this.api) {
+            this.api.LMSInitialize("");
+            this.api.LMSSetValue("cmi.core.lesson_status", "incomplete");
+        }
+    },
+    getAPI: function(win) {
+        var findAPITries = 0;
+        while ((win.API == null) && (win.parent != null) && (win.parent != win)) {
+            findAPITries++;
+            if (findAPITries > 7) return null;
+            win = win.parent;
+        }
+        return win.API;
+    },
+    setScore: function(score) {
+        if (this.api) {
+            this.api.LMSSetValue("cmi.core.score.raw", score);
+            this.api.LMSSetValue("cmi.core.score.min", 0);
+            this.api.LMSSetValue("cmi.core.score.max", 100);
+            this.api.LMSSetValue("cmi.core.lesson_status", score >= 80 ? "passed" : "failed");
+            this.api.LMSCommit("");
+        }
+    },
+    quit: function() {
+        if (this.api) this.api.LMSFinish("");
+    }
+};
+
+// AUDIO API
+var audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+var soundOn = true;
+function playSound(type) {
+    if (!soundOn) return;
+    var osc = audioCtx.createOscillator();
+    var gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    if (type === 'click') { osc.frequency.value = 600; osc.type = 'sine'; gain.gain.setValueAtTime(0.1, audioCtx.currentTime); osc.start(); osc.stop(audioCtx.currentTime + 0.1); }
+    else if (type === 'error') { osc.frequency.value = 150; osc.type = 'sawtooth'; gain.gain.setValueAtTime(0.2, audioCtx.currentTime); osc.start(); osc.stop(audioCtx.currentTime + 0.3); }
+    else if (type === 'correct') { osc.frequency.value = 800; osc.type = 'sine'; gain.gain.setValueAtTime(0.1, audioCtx.currentTime); osc.start(); osc.stop(audioCtx.currentTime + 0.1); }
+    else if (type === 'common') { osc.frequency.value = 1200; osc.type = 'square'; gain.gain.setValueAtTime(0.1, audioCtx.currentTime); osc.start(); osc.stop(audioCtx.currentTime + 0.2); }
+    else if (type === 'win') { 
+        osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.3);
+        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.5);
+    }
+}
+
+document.getElementById('btn-sound').addEventListener('click', function() {
+    soundOn = !soundOn;
+    this.innerText = soundOn ? '🔊' : '🔇';
+    if(soundOn && audioCtx.state === 'suspended') audioCtx.resume();
+});
+
+// GAME LOGIC
+var pairs = [[12,18], [16,24], [20,30], [15,25], [18,27], [24,36]];
+var currentRound = 0;
+var maxRounds = 6;
+var stats = { hitsDivs: 0, errsDivs: 0, hitsCommons: 0, errsCommons: 0 };
+var state = { num1: 0, num2: 0, arr1: [], arr2: [], allDivs1: [], allDivs2: [], allCommons: [] };
+
+function getDivisors(n) {
+    let divs = [];
+    for(let i=1; i<=n; i++) {
+        if(n % i === 0) divs.push(i);
+    }
+    return divs;
+}
+
+var container = document.getElementById('game-container');
+
+function initGame() {
+    scorm.init();
+    showTheory();
+}
+
+function showTheory() {
+    container.innerHTML = `
+        <h1>📘 ¿QUÉ ES UN DIVISOR COMÚN?</h1>
+        <p>Un divisor de un número es un número que lo divide exactamente, sin resto.</p>
+        <div style="text-align:left; display:inline-block; margin-bottom:20px; background:#111; padding:15px; border-radius:8px;">
+            <p>Divisores de 12: <span style="color:#ff0">1</span>, <span style="color:#ff0">2</span>, <span style="color:#ff0">3</span>, 4, <span style="color:#ff0">6</span>, 12</p>
+            <p>Divisores de 18: <span style="color:#ff0">1</span>, <span style="color:#ff0">2</span>, <span style="color:#ff0">3</span>, <span style="color:#ff0">6</span>, 9, 18</p>
+        </div>
+        <p>Los números que aparecen en las dos listas son <strong>divisores comunes</strong>.</p>
+        <button class="btn" onclick="startRounds()">▶ EMPEZAR</button>
+    `;
+}
+
+function startRounds() {
+    playSound('click');
+    currentRound = 0;
+    stats = { hitsDivs: 0, errsDivs: 0, hitsCommons: 0, errsCommons: 0 };
+    pairs.sort(() => Math.random() - 0.5); // Optional shuffle
+    nextRound();
+}
+
+function nextRound() {
+    if (currentRound >= maxRounds) return endGame();
+    var p = pairs[currentRound];
+    state = { 
+        num1: p[0], num2: p[1], 
+        arr1: [], arr2: [], 
+        allDivs1: getDivisors(p[0]), allDivs2: getDivisors(p[1]),
+        allCommons: getDivisors(p[0]).filter(v => getDivisors(p[1]).includes(v))
+    };
+    currentRound++;
+    buildScreen1();
+}
+
+function buildScreen1() {
+    container.innerHTML = `
+        <h2>RONDA ${currentRound} / ${maxRounds}</h2>
+        <button class="btn btn-hint" onclick="showHint()">💡 PISTA</button>
+        <div id="hint-text" style="color:#aaa; font-style:italic; min-height:20px;"></div>
+        
+        <div class="row" id="row1">
+            <div class="row-label">Divisores de ${state.num1}:</div>
+            <div id="d1"></div>
+            <input type="text" class="box" id="inp1" autocomplete="off" placeholder="?">
+        </div>
+        <div class="row" id="row2">
+            <div class="row-label">Divisores de ${state.num2}:</div>
+            <div id="d2"></div>
+            <input type="text" class="box" id="inp2" autocomplete="off" placeholder="?">
+        </div>
+        <div id="msg" class="success-msg"></div>
+        <button id="btn-next" class="btn hidden" onclick="goScreen2()">🔎 BUSCAR COINCIDENCIAS</button>
+    `;
+    document.getElementById('inp1').addEventListener('change', (e) => checkDivisor(1, e.target));
+    document.getElementById('inp2').addEventListener('change', (e) => checkDivisor(2, e.target));
+    document.getElementById('inp1').focus();
+}
+
+function showHint() {
+    playSound('click');
+    document.getElementById('hint-text').innerText = "Prueba números desde 1 hasta el propio número y comprueba si la división es exacta.";
+}
+
+function checkDivisor(rowId, el) {
+    if (audioCtx.state === 'suspended' && soundOn) audioCtx.resume();
+    var val = parseInt(el.value);
+    el.value = '';
+    if(isNaN(val)) return;
+
+    var num = rowId === 1 ? state.num1 : state.num2;
+    var allD = rowId === 1 ? state.allDivs1 : state.allDivs2;
+    var currentArr = rowId === 1 ? state.arr1 : state.arr2;
+
+    if (val <= 0) {
+        showError(el, "❌ Los divisores deben ser mayores que 0.");
+        return;
+    }
+
+    if (currentArr.includes(val)) {
+        showError(el, "❌ Ese divisor ya lo has escrito.");
+        return;
+    }
+
+    if (num % val === 0) {
+        playSound('correct');
+        stats.hitsDivs++;
+        el.classList.remove('error');
+        currentArr.push(val);
+        currentArr.sort((a,b) => a-b);
+        
+        // Re-render the array to keep them sorted visually (optional, but good UX)
+        var divContainer = document.getElementById('d' + rowId);
+        divContainer.innerHTML = '';
+        currentArr.forEach(v => {
+            var newBox = document.createElement('div');
+            newBox.className = 'box';
+            newBox.innerText = v;
+            divContainer.appendChild(newBox);
+        });
+
+        checkBothListsComplete();
+    } else {
+        showError(el, "❌ Ese número no divide exactamente.");
+    }
+}
+
+function showError(el, msgTxt) {
+    playSound('error');
+    stats.errsDivs++;
+    el.classList.add('error');
+    var msgDiv = document.getElementById('msg');
+    msgDiv.innerText = msgTxt;
+    setTimeout(() => { 
+        el.classList.remove('error'); 
+        if(msgDiv.innerText === msgTxt) msgDiv.innerText=''; 
+    }, 2000);
+}
+
+function checkBothListsComplete() {
+    if (state.arr1.length === state.allDivs1.length && state.arr2.length === state.allDivs2.length) {
+        playSound('win');
+        document.getElementById('inp1').style.display = 'none';
+        document.getElementById('inp2').style.display = 'none';
+        document.getElementById('msg').innerText = '¡Listas de divisores completadas!';
+        document.getElementById('btn-next').classList.remove('hidden');
+    } else {
+        // give focus to the incomplete one
+        if(state.arr1.length < state.allDivs1.length) {
+            document.getElementById('inp1').focus();
+        } else {
+            document.getElementById('inp2').focus();
+        }
+    }
+}
+
+function goScreen2() {
+    playSound('click');
+    
+    var html = `<h2>🎯 MARCA LOS NÚMEROS QUE APARECEN EN LAS DOS LISTAS</h2>`;
+    html += `<div class="row"><div class="row-label">Divisores de ${state.num1}:</div>`;
+    state.arr1.forEach(n => html += `<div class="box clickable" data-val="${n}">${n}</div>`);
+    html += `</div><div class="row"><div class="row-label">Divisores de ${state.num2}:</div>`;
+    state.arr2.forEach(n => html += `<div class="box clickable" data-val="${n}">${n}</div>`);
+    html += `</div><div id="msg2" class="success-msg"></div><button id="btn-next2" class="btn hidden" onclick="nextRound()">▶ SIGUIENTE RONDA</button>`;
+    
+    container.innerHTML = html;
+    
+    var boxes = document.querySelectorAll('.clickable');
+    boxes.forEach(b => {
+        b.addEventListener('click', function() {
+            var v = parseInt(this.getAttribute('data-val'));
+            if (state.allCommons.includes(v)) {
+                if(!this.classList.contains('common')) {
+                    playSound('common');
+                    stats.hitsCommons++;
+                    var allMatches = document.querySelectorAll('.clickable[data-val="'+v+'"]');
+                    allMatches.forEach(m => { m.classList.add('common'); m.classList.remove('clickable'); });
+                    
+                    var found = document.querySelectorAll('.common').length / 2;
+                    if (found >= state.allCommons.length) {
+                        playSound('win');
+                        document.getElementById('msg2').innerHTML = '<h2>✅ RONDA COMPLETADA</h2><p>Has encontrado los divisores que comparten los dos números.</p>';
+                        document.getElementById('btn-next2').classList.remove('hidden');
+                    }
+                }
+            } else {
+                playSound('error');
+                stats.errsCommons++;
+                this.classList.add('error');
+                setTimeout(() => this.classList.remove('error'), 500);
+            }
+        });
+    });
+}
+
+function endGame() {
+    var totalHits = stats.hitsDivs + stats.hitsCommons;
+    var totalErrs = stats.errsDivs + stats.errsCommons;
+    var totalAtts = totalHits + totalErrs;
+    var score = totalAtts === 0 ? 0 : Math.round((totalHits / totalAtts) * 100);
+    
+    scorm.setScore(score);
+    
+    var msg = `<h2>✅ LO QUE HAS APRENDIDO</h2><p>Sabes encontrar divisores de un número y localizar cuáles dividen exactamente a los dos números.</p>`;
+    if (stats.errsDivs > stats.errsCommons) msg += `<p>🎯 Recuerda comprobar que la división sea exacta y que el resto sea 0.</p>`;
+    else if (stats.errsCommons > 0) msg += `<p>🎯 Recuerda: un divisor común debe aparecer en LAS DOS listas.</p>`;
+
+    container.innerHTML = `
+        <h1>📊 INFORME FINAL</h1>
+        <p>Rondas completadas: ${maxRounds}</p>
+        <p>Porcentaje de acierto: ${score}%</p>
+        <p>Aciertos: ${totalHits} | Errores: ${totalErrs}</p>
+        <div style="background:#222; padding:15px; margin:20px 0; border-radius:5px;">${msg}</div>
+        <button class="btn" onclick="startRounds()">🔄 JUGAR DE NUEVO</button>
+        <button class="btn" onclick="showTheory()">📘 REPASAR TEORÍA</button>
+    `;
+}
+
+window.onload = initGame;
+window.onunload = function() { scorm.quit(); };
+
+</script>
+</body>
+</html>
