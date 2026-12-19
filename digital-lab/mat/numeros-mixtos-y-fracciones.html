@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Números mixtos y fracciones impropias</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:18px;background:#eaf6f4;color:#172d37;font:17px system-ui,sans-serif}
+main{width:min(100%,620px);padding:clamp(18px,5vw,38px);background:white;border:1px solid #cadfdb;border-radius:24px;box-shadow:0 14px 36px #163d3820}
+h1{margin:0 0 18px;line-height:1.1;font-size:clamp(26px,5vw,38px)}
+header{display:flex;justify-content:space-between;gap:12px;font-weight:700}progress{width:100%;accent-color:#006c60}
+.stage{background:#eaf6f4;border-radius:16px;text-align:center;padding:12px;margin:14px 0}.stage p{margin:0 0 8px}.value{font-size:42px;font-weight:800}
+.expression{display:inline-flex;gap:.14em;align-items:center}.fraction{display:inline-grid;text-align:center;line-height:1.05}.fraction span{padding:.08em .18em}.fraction span:first-child{border-bottom:.08em solid currentColor}
+#options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+button{font:inherit;font-weight:750;border:2px solid transparent;border-radius:10px;padding:8px 5px;min-height:48px;cursor:pointer}
+button:focus-visible,summary:focus-visible{outline:3px solid #145c91;outline-offset:2px}
+.option{background:#e3f3ef;color:#134139;font-size:clamp(19px,5vw,27px);min-height:64px}
+.option:hover:not(:disabled){border-color:#006c60}.option:disabled{cursor:default}.right{background:#d3f3d8;border-color:#28773a;color:#163d22}.wrong{background:#ffe1e6;border-color:#a33852;color:#731b32}
+.action{width:100%;background:#006c60;color:white}#feedback{min-height:3em;line-height:1.4}details{margin-top:17px}summary{cursor:pointer;font-weight:700}[hidden]{display:none!important}
+</style>
+<main>
+<h1>Números mixtos y fracciones impropias</h1>
+<section id="game" aria-label="Partida">
+<header><span id="round"></span><span id="score"></span></header>
+<progress id="progress" max="10" value="0" aria-label="Rondas completadas"></progress>
+<div class="stage"><p id="prompt"></p><div id="value" class="value"></div></div>
+<div id="options" role="group" aria-label="Respuestas"></div>
+<p id="feedback" role="status"></p>
+<button class="action" id="next" type="button" hidden>Siguiente</button>
+<details id="hint"><summary>Ver pista</summary><p id="rule"></p></details>
+</section>
+<section id="end" hidden>
+<h2 id="result" tabindex="-1"></h2>
+<button class="action" id="restart" type="button">Jugar otra vez</button>
+</section>
+</main>
+<script>
+"use strict";
+const get = id => document.getElementById(id);
+const total = 10;
+let questions, index, score, answered;
+
+function shuffle(items) {
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  return items;
+}
+
+function expression(numerator, denominator, whole = null) {
+  const fraction = numerator + " partido por " + denominator;
+  const label = whole === null ? fraction : whole + " y " + fraction;
+  const integer = whole === null ? "" : "<span>" + whole + "</span>";
+  return '<span class="expression" role="img" aria-label="' + label + '">' + integer +
+    '<span class="fraction" aria-hidden="true"><span>' + numerator + "</span><span>" +
+    denominator + "</span></span></span>";
+}
+
+function start() {
+  const pool = [];
+  for (let denominator = 2; denominator <= 7; denominator++) {
+    for (let whole = 1; whole <= 4; whole++) {
+      for (let remainder = 1; remainder < denominator; remainder++) {
+        pool.push({denominator, whole, remainder});
+      }
+    }
+  }
+  questions = shuffle(pool).slice(0, total);
+  index = 0;
+  score = 0;
+  get("game").hidden = false;
+  get("end").hidden = true;
+  showQuestion();
+}
+
+function showQuestion() {
+  const {denominator, whole, remainder} = questions[index];
+  const numerator = whole * denominator + remainder;
+  const toMixed = index % 2 === 0;
+  get("round").textContent = "Ronda " + (index + 1) + " de " + total;
+  get("score").textContent = "Aciertos: " + score;
+  get("progress").value = index;
+  get("prompt").textContent = toMixed ? "Pasa a número mixto." : "Pasa a fracción impropia.";
+  get("value").innerHTML = toMixed ? expression(numerator, denominator) : expression(remainder, denominator, whole);
+  get("rule").textContent = toMixed
+    ? "Divide el numerador entre el denominador. El cociente es la parte entera y el resto es el nuevo numerador. Conserva el denominador."
+    : "Multiplica la parte entera por el denominador y suma el numerador. Conserva el denominador.";
+  get("hint").open = false;
+  get("feedback").textContent = "";
+  get("next").hidden = true;
+  answered = false;
+
+  const nextRemainder = remainder % (denominator - 1) + 1;
+  const choices = toMixed
+    ? [expression(remainder, denominator, whole), expression(remainder, denominator, whole + 1),
+       nextRemainder === remainder ? expression(remainder, denominator, whole + 2) : expression(nextRemainder, denominator, whole)]
+    : [expression(numerator, denominator), expression(numerator - remainder, denominator), expression(numerator + denominator, denominator)];
+  const options = get("options");
+  options.replaceChildren();
+  for (const choice of shuffle([0, 1, 2])) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "option";
+    button.innerHTML = choices[choice];
+    button.dataset.correct = String(choice === 0);
+    button.addEventListener("click", () => check(button, toMixed));
+    options.append(button);
+  }
+}
+
+function check(selected, toMixed) {
+  if (answered) return;
+  answered = true;
+  const correct = selected.dataset.correct === "true";
+  if (correct) score++;
+  else selected.classList.add("wrong");
+  for (const button of get("options").children) {
+    button.disabled = true;
+    if (button.dataset.correct === "true") button.classList.add("right");
+  }
+  const {denominator, whole, remainder} = questions[index];
+  const numerator = whole * denominator + remainder;
+  const explanation = toMixed
+    ? numerator + " ÷ " + denominator + " da " + whole + " y sobra " + remainder + ". El número mixto es " + whole + " y " + remainder + "/" + denominator + "."
+    : whole + " × " + denominator + " + " + remainder + " = " + numerator + ". La fracción es " + numerator + "/" + denominator + ".";
+  get("feedback").textContent = (correct ? "¡Correcto! " : "Revisa el cálculo. ") + explanation;
+  get("score").textContent = "Aciertos: " + score;
+  get("progress").value = index + 1;
+  get("next").textContent = index + 1 === total ? "Ver resultado" : "Siguiente";
+  get("next").hidden = false;
+  get("next").focus();
+}
+
+get("next").addEventListener("click", () => {
+  if (!answered) return;
+  index++;
+  if (index === total) {
+    get("game").hidden = true;
+    get("end").hidden = false;
+    get("result").textContent = "Has acertado " + score + " de " + total + " conversiones.";
+    get("result").focus();
+  } else {
+    showQuestion();
+    get("options").firstElementChild.focus();
+  }
+});
+get("restart").addEventListener("click", () => {
+  start();
+  get("options").firstElementChild.focus();
+});
+start();
+</script>
+</html>
