@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La escalera de los factores primos</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font: 1.12rem/1.5 system-ui, sans-serif; color: #182b3f; background: #f0f5fa; }
+main { max-width: 760px; margin: 24px auto; padding: 24px; background: white; border: 1px solid #cbd9e6; border-radius: 16px; }
+h1 { font-size: clamp(1.65rem, 5vw, 2.35rem); line-height: 1.12; margin: 8px 0 16px; }
+h2 { font-size: 1.3rem; margin: 0 0 10px; }
+p { margin: 10px 0; }
+small, footer { color: #415d74; }
+footer { margin-top: 24px; font-size: .85rem; }
+[hidden] { display: none !important; }
+table { border-collapse: collapse; margin: 16px auto; width: min(100%, 340px); text-align: center; }
+th { font-size: .9rem; padding: 5px; }
+td { width: 50%; padding: 5px 12px; font-size: 1.55rem; font-weight: 750; }
+td + td { border-left: 3px solid #264865; color: #005a6c; }
+tr.active { background: #e7f3ff; }
+.box { background: #f1f7fd; padding: 16px; border-radius: 12px; }
+button, input { font: inherit; min-height: 46px; border-radius: 8px; }
+button { border: 1px solid #234f7c; background: #234f7c; color: white; padding: 8px 16px; cursor: pointer; font-weight: 700; }
+button.secondary { background: white; color: #234f7c; }
+button.prime { min-width: 53px; }
+button:hover { filter: brightness(.94); }
+input { width: 110px; border: 2px solid #53718e; padding: 7px 10px; color: inherit; }
+:focus-visible { outline: 3px solid #a65a00; outline-offset: 3px; }
+.actions, form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+#message { min-height: 1.5em; color: #835113; }
+#message.ok { color: #205e45; }
+#hint { background: #fff5dc; padding: 10px; border-radius: 8px; }
+.formula { font-size: 1.35rem; font-weight: 750; overflow-wrap: anywhere; }
+@media (max-width: 520px) { main { margin: 0; border: 0; padding: 18px; } }
+</style>
+</head>
+<body>
+<main>
+<small>Matemáticas · 5.º de Primaria</small>
+<h1>La escalera de los factores primos</h1>
+<section id="example">
+<h2>Primero, mira cómo se hace con el 12</h2>
+<p>Escribe el <strong>divisor primo a la derecha</strong> y el <strong>resultado de la división debajo</strong>. Repite hasta llegar a 1.</p>
+<table aria-label="Ejemplo de la escalera del 12">
+<thead><tr><th scope="col">Número</th><th scope="col">Divisor primo</th></tr></thead>
+<tbody id="exampleRows"><tr><td>12</td><td>—</td></tr></tbody>
+</table>
+<p id="exampleText" class="box" aria-live="polite">Empezamos escribiendo 12 a la izquierda.</p>
+<div class="actions"><button id="showStep">Ver el siguiente paso</button><button id="start" class="secondary">Empezar a practicar</button></div>
+</section>
+<section id="practice" hidden>
+<small id="progress"></small>
+<h2 id="exerciseTitle" tabindex="-1"></h2>
+<table aria-label="Escalera de la descomposición">
+<thead><tr><th scope="col">Número</th><th scope="col">Divisor primo</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+<div class="box">
+<h2 id="instruction" tabindex="-1"></h2>
+<p id="detail"></p>
+<div id="choices" class="actions"></div>
+<form id="form" hidden>
+<label id="answerLabel" for="answer">Tu respuesta</label>
+<input id="answer" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off">
+<button type="submit">Comprobar</button>
+</form>
+<p id="message" role="status"></p>
+<div class="actions"><button id="showHint" class="secondary">Ver pista</button><button id="next" hidden>Siguiente número →</button></div>
+<p id="hint" role="status" hidden></p>
+</div>
+</section>
+<section id="end" class="box" hidden>
+<h2 id="endTitle" tabindex="-1">¡Práctica completada!</h2>
+<p>Has completado las 10 escaleras. Los divisores primos quedan a la derecha y el último número de la izquierda es 1.</p>
+<button id="restart">Volver a practicar</button>
+</section>
+<footer>CEIP Miguel Servet de Balerma</footer>
+</main>
+<script>
+"use strict";
+
+const byId = id => document.getElementById(id);
+const exercises = [8, 12, 18, 20, 24, 30, 36, 45, 60, 84];
+const primes = [2, 3, 5, 7];
+const exampleSteps = [
+  { rows: [[12, 2], [6]], explanation: "12 ÷ 2 = 6. Escribimos el 2 a la derecha y el 6 debajo del 12." },
+  { rows: [[12, 2], [6, 2], [3]], explanation: "6 ÷ 2 = 3. Escribimos otro 2 a la derecha y bajamos el 3." },
+  { rows: [[12, 2], [6, 2], [3, 3], [1]], explanation: "3 ÷ 3 = 1. Llegar a 1 significa que ya hemos terminado de dividir." },
+  { rows: [[12, 2], [6, 2], [3, 3], [1]], explanation: "Multiplicamos los factores de la derecha. 12 = 2 × 2 × 3 = 2<sup>2</sup> × 3. El 2 aparece dos veces y el 3 una vez." }
+];
+let exampleIndex = 0;
+let exerciseIndex;
+let rows;
+let factors;
+let distinctFactors;
+let factorIndex;
+let phase;
+
+function drawRows(target, values, markLast = false) {
+  target.replaceChildren();
+  values.forEach(([number, divisor], index) => {
+    const row = target.insertRow();
+    row.insertCell().textContent = number;
+    row.insertCell().textContent = divisor ?? "—";
+    if (markLast && index === values.length - 1) row.classList.add("active");
+  });
+}
+
+byId("showStep").onclick = () => {
+  const step = exampleSteps[exampleIndex++];
+  drawRows(byId("exampleRows"), step.rows);
+  byId("exampleText").innerHTML = step.explanation;
+  if (exampleIndex === exampleSteps.length) {
+    byId("showStep").hidden = true;
+    byId("start").focus();
+  }
+};
+
+function beginExercise() {
+  rows = [[exercises[exerciseIndex]]];
+  factors = [];
+  distinctFactors = [];
+  factorIndex = 0;
+  phase = "divisor";
+  byId("progress").textContent = `Número ${exerciseIndex + 1} de ${exercises.length}`;
+  byId("exerciseTitle").textContent = `Descompón el ${exercises[exerciseIndex]}`;
+  render();
+  byId("exerciseTitle").focus();
+}
+
+function start() {
+  exerciseIndex = 0;
+  byId("example").hidden = true;
+  byId("end").hidden = true;
+  byId("practice").hidden = false;
+  beginExercise();
+}
+
+function currentRow() {
+  return rows[rows.length - 1];
+}
+
+function render() {
+  const [number, divisor] = currentRow();
+  drawRows(byId("rows"), rows, phase === "divisor" || phase === "quotient");
+  byId("choices").replaceChildren();
+  byId("answer").value = "";
+  byId("message").textContent = "";
+  byId("message").className = "";
+  byId("hint").hidden = true;
+  byId("showHint").hidden = phase === "done";
+  byId("next").hidden = phase !== "done";
+  byId("form").hidden = phase !== "quotient" && phase !== "count";
+  byId("detail").className = "";
+
+  if (phase === "divisor") {
+    byId("instruction").textContent = `1. Elige un divisor primo de ${number}`;
+    byId("detail").textContent = "La división tiene que ser exacta. Puedes probar con el primo más pequeño.";
+    primes.forEach(prime => {
+      const button = document.createElement("button");
+      button.className = "prime";
+      button.textContent = prime;
+      button.onclick = () => chooseDivisor(prime);
+      byId("choices").append(button);
+    });
+  } else if (phase === "quotient") {
+    byId("instruction").textContent = `2. ¿Cuánto es ${number} ÷ ${divisor}?`;
+    byId("detail").textContent = "Escribe el resultado. Aparecerá debajo del número.";
+    byId("answerLabel").textContent = "Resultado";
+    byId("answer").focus();
+  } else if (phase === "count") {
+    byId("instruction").textContent = `3. ¿Cuántas veces aparece el ${distinctFactors[factorIndex]}?`;
+    byId("detail").textContent = `Factores de la derecha: ${factors.join(" × ")}. Cuenta solo el primo que te preguntamos.`;
+    byId("answerLabel").textContent = "Número de veces";
+    byId("answer").focus();
+  } else {
+    byId("instruction").textContent = "Escalera completada";
+    const powers = distinctFactors.map(prime => {
+      const count = factors.filter(factor => factor === prime).length;
+      return count > 1 ? `${prime}<sup>${count}</sup>` : String(prime);
+    });
+    byId("detail").className = "formula";
+    byId("detail").innerHTML = `${exercises[exerciseIndex]} = ${factors.join(" × ")} = ${powers.join(" × ")}`;
+    byId("message").textContent = "El exponente indica cuántas veces aparece el factor. Si aparece una vez, se escribe solo el factor.";
+    byId("message").className = "ok";
+    byId("next").textContent = exerciseIndex === exercises.length - 1 ? "Terminar" : "Siguiente número →";
+    byId("next").focus();
+  }
+}
+
+function chooseDivisor(prime) {
+  const row = currentRow();
+  if (row[0] % prime !== 0) {
+    byId("message").textContent = `${row[0]} no se divide exactamente entre ${prime}. Prueba otro primo.`;
+    return;
+  }
+  row[1] = prime;
+  phase = "quotient";
+  render();
+}
+
+byId("form").onsubmit = event => {
+  event.preventDefault();
+  const value = byId("answer").value.trim();
+  if (!/^\d+$/.test(value)) {
+    byId("message").textContent = "Escribe un número entero.";
+    byId("answer").focus();
+    return;
+  }
+  const answer = Number(value);
+
+  if (phase === "quotient") {
+    const [number, divisor] = currentRow();
+    if (answer !== number / divisor) {
+      byId("message").textContent = `Comprueba qué número multiplicado por ${divisor} da ${number}.`;
+      byId("answer").select();
+      return;
+    }
+    factors.push(divisor);
+    rows.push([answer]);
+    if (answer === 1) {
+      distinctFactors = [...new Set(factors)].sort((a, b) => a - b);
+      phase = "count";
+    } else {
+      phase = "divisor";
+    }
+    render();
+    if (phase === "divisor") byId("instruction").focus();
+    return;
+  }
+
+  if (phase !== "count") return;
+  const prime = distinctFactors[factorIndex];
+  if (answer !== factors.filter(factor => factor === prime).length) {
+    byId("message").textContent = `Vuelve a contar los ${prime} de la columna derecha.`;
+    byId("answer").select();
+    return;
+  }
+  factorIndex++;
+  if (factorIndex === distinctFactors.length) phase = "done";
+  render();
+};
+
+byId("showHint").onclick = () => {
+  const [number, divisor] = currentRow();
+  const hint = byId("hint");
+  if (phase === "divisor") {
+    const smallest = primes.find(prime => number % prime === 0);
+    hint.textContent = `Prueba con ${smallest}. La división entre ${smallest} es exacta.`;
+  } else if (phase === "quotient") {
+    hint.textContent = `Usa la tabla del ${divisor}. ${divisor} × ___ = ${number}.`;
+  } else {
+    const prime = distinctFactors[factorIndex];
+    hint.textContent = `Mira los divisores: ${factors.map(factor => factor === prime ? "[" + factor + "]" : factor).join(" · ")}. Cuenta los que están entre corchetes.`;
+  }
+  hint.hidden = false;
+};
+
+byId("next").onclick = () => {
+  exerciseIndex++;
+  if (exerciseIndex < exercises.length) {
+    beginExercise();
+    return;
+  }
+  byId("practice").hidden = true;
+  byId("end").hidden = false;
+  byId("endTitle").focus();
+};
+
+byId("start").onclick = start;
+byId("restart").onclick = start;
+</script>
+</body>
+</html>
