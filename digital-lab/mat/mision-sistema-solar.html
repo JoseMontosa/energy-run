@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Misión Espacial - Matemáticas</title>
+    <style>
+
+body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0b1d3a; color: #fff; text-align: center; margin: 0; padding: 20px; }
+#game-container { max-width: 800px; margin: 0 auto; background: #15325c; padding: 30px; border-radius: 15px; box-shadow: 0 0 20px rgba(0,0,0,0.5); border: 3px solid #f9d71c; }
+h1 { color: #f9d71c; }
+h2 { color: #4da6ff; }
+.screen { display: none; padding: 20px 0; }
+.screen.active { display: block; animation: fadeIn 0.5s; }
+button { background: #f9d71c; color: #0b1d3a; border: none; padding: 12px 25px; font-size: 1.2rem; font-weight: bold; border-radius: 8px; cursor: pointer; transition: 0.3s; margin-top: 15px; }
+button:hover { background: #fff; transform: scale(1.05); }
+.number-bank { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; }
+.digit { background: #4da6ff; color: #fff; padding: 15px 20px; font-size: 1.5rem; border-radius: 5px; cursor: pointer; user-select: none; transition: transform 0.2s; }
+.digit:hover { transform: translateY(-5px); }
+.digit.used { visibility: hidden; }
+.drop-zone { min-height: 70px; background: rgba(255,255,255,0.1); border: 2px dashed #4da6ff; display: flex; justify-content: center; align-items: center; gap: 10px; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+.drop-zone .digit { background: #f9d71c; color: #0b1d3a; }
+.small-input { width: 70px; font-size: 1.2rem; text-align: center; border-radius: 5px; border: none; padding: 5px; font-weight: bold; }
+.med-input { width: 120px; font-size: 1.2rem; text-align: center; border-radius: 5px; border: none; padding: 10px; font-weight: bold; }
+.math-expr { font-size: 1.4rem; margin: 20px 0; background: rgba(0,0,0,0.2); padding: 15px; border-radius: 10px; }
+.feedback { font-weight: bold; min-height: 24px; color: #ff6b6b; font-size: 1.1rem; margin-top: 15px; }
+.feedback.success { color: #51cf66; }
+#progress-bar { width: 100%; background: rgba(255,255,255,0.2); height: 12px; border-radius: 6px; margin-top: 20px; overflow: hidden; }
+#progress { width: 0%; background: #51cf66; height: 100%; transition: width 0.4s ease-out; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+</style>
+    <script>
+
+var scorm = {
+    API: null,
+    init: function() {
+        this.API = this.getAPI(window);
+        if (this.API) {
+            this.API.LMSInitialize("");
+            this.API.LMSSetValue("cmi.core.lesson_status", "incomplete");
+        }
+    },
+    getAPI: function(win) {
+        var attempts = 0;
+        while ((win.API == null) && (win.parent != null) && (win.parent != win)) {
+            attempts++;
+            if (attempts > 10) return null;
+            win = win.parent;
+        }
+        return win.API;
+    },
+    setScore: function(score) {
+        if (this.API) {
+            this.API.LMSSetValue("cmi.core.score.raw", score);
+            this.API.LMSSetValue("cmi.core.score.min", "0");
+            this.API.LMSSetValue("cmi.core.score.max", "100");
+            var status = (score >= 50) ? "passed" : "failed";
+            this.API.LMSSetValue("cmi.core.lesson_status", status);
+            this.API.LMSCommit("");
+        }
+    },
+    finish: function() {
+        if (this.API) {
+            this.API.LMSFinish("");
+        }
+    }
+};
+window.onload = function() { scorm.init(); };
+window.onunload = function() { scorm.finish(); };
+
+</script>
+</head>
+<body>
+    <div id="game-container">
+        <header>
+            <h1>Misión Espacial: Sistema Solar</h1>
+            <p>Matemáticas 6.º Educación Primaria - Andalucía</p>
+            <div id="progress-bar"><div id="progress"></div></div>
+        </header>
+        
+        <main id="screen-intro" class="screen active">
+            <h2>¡Comienza el Entrenamiento Espacial!</h2>
+            <p>El universo utiliza números enormes. Basado en el recurso oficial "6° MATES libro.pdf", deberás superar estas pruebas para autorizar tu viaje.</p>
+            <button onclick="startGame()">Comenzar Reto</button>
+        </main>
+
+        <main id="screen-1" class="screen">
+            <h2>Fase 1: Sentido Numérico</h2>
+            <p>A partir de la situación de aprendizaje "Una entre cien mil millones":</p>
+            <p>Construye <strong>el mayor número posible</strong> utilizando exactamente estas cifras de los comandos de la nave:</p>
+            <div class="number-bank" id="bank-1">
+                <span class="digit" onclick="selectDigit(this, 1)">4</span>
+                <span class="digit" onclick="selectDigit(this, 1)">2</span>
+                <span class="digit" onclick="selectDigit(this, 1)">7</span>
+                <span class="digit" onclick="selectDigit(this, 1)">8</span>
+                <span class="digit" onclick="selectDigit(this, 1)">3</span>
+                <span class="digit" onclick="selectDigit(this, 1)">5</span>
+            </div>
+            <div class="drop-zone" id="zone-1"></div>
+            <button onclick="checkReto1()">Comprobar Trayectoria</button>
+            <p id="feedback-1" class="feedback"></p>
+        </main>
+
+        <main id="screen-2" class="screen">
+            <h2>Fase 2: Estrategia de Cálculo</h2>
+            <p>Para calcular la energía, tu compañero programó la operación <strong>16 x (15 + 28)</strong> de forma incorrecta. Aplica la <em>Propiedad Distributiva</em> para solucionarlo.</p>
+            <div class="math-expr">
+                16 x (15 + 28) = (16 x <input type="number" id="dist1" class="small-input">) + (16 x <input type="number" id="dist2" class="small-input">)
+            </div>
+            <p>¿Cuál es la energía total generada?</p>
+            <input type="number" id="dist-total" class="med-input">
+            <br><br>
+            <button onclick="checkReto2()">Validar Sistemas</button>
+            <p id="feedback-2" class="feedback"></p>
+        </main>
+
+        <main id="screen-3" class="screen">
+            <h2>Fase 3: Múltiplos y Divisores</h2>
+            <p>Del reto "Divide y vencerás": Un contenedor de suministros tiene entre 30 y 40 muestras lunares. Si las contamos de 5 en 5 o de 7 en 7, no sobra ninguna.</p>
+            <p>¿Cuántas muestras exactas hay en el contenedor?</p>
+            <input type="number" id="canicas" class="med-input">
+            <br><br>
+            <button onclick="checkReto3()">Confirmar Carga</button>
+            <p id="feedback-3" class="feedback"></p>
+        </main>
+
+        <main id="screen-end" class="screen">
+            <h2>¡Misión Autorizada!</h2>
+            <p>Has superado los desafíos aplicando el cálculo mental, las propiedades y el razonamiento lógico.</p>
+            <h3 id="final-score"></h3>
+            <p>Puntuación de práctica. No se envían notas a Moodle.</p>
+        </main>
+    </div>
+    <script>
+
+let currentScore = 0;
+let currentReto = 0;
+const totalRetos = 3;
+let selectedDigits = [];
+
+function startGame() {
+    document.getElementById('screen-intro').classList.remove('active');
+    document.getElementById('screen-1').classList.add('active');
+}
+
+function selectDigit(el, reto) {
+    if(el.classList.contains('used')) return;
+    el.classList.add('used');
+    
+    let newDigit = document.createElement('span');
+    newDigit.className = 'digit';
+    newDigit.innerText = el.innerText;
+    newDigit.onclick = function() {
+        el.classList.remove('used');
+        newDigit.remove();
+        selectedDigits.splice(selectedDigits.indexOf(el.innerText), 1);
+    };
+    
+    document.getElementById('zone-' + reto).appendChild(newDigit);
+    selectedDigits.push(el.innerText);
+}
+
+function updateProgress() {
+    currentReto++;
+    const pct = (currentReto / totalRetos) * 100;
+    document.getElementById('progress').style.width = pct + '%';
+}
+
+function checkReto1() {
+    const val = selectedDigits.join('');
+    const fb = document.getElementById('feedback-1');
+    const correct = "875432";
+    
+    if (val === correct) {
+        fb.innerText = "¡Cálculo correcto! El número mayor es 875.432.";
+        fb.className = "feedback success";
+        currentScore += 33.3;
+        updateProgress();
+        setTimeout(() => {
+            document.getElementById('screen-1').classList.remove('active');
+            document.getElementById('screen-2').classList.add('active');
+        }, 2000);
+    } else {
+        if(val.length < 6) {
+            fb.innerText = "Error: Debes utilizar todas las cifras.";
+        } else {
+            fb.innerText = "Ruta incorrecta: Para obtener el número mayor, ordena las cifras descendentemente.";
+        }
+        fb.className = "feedback";
+    }
+}
+
+function checkReto2() {
+    const d1 = document.getElementById('dist1').value;
+    const d2 = document.getElementById('dist2').value;
+    const total = document.getElementById('dist-total').value;
+    const fb = document.getElementById('feedback-2');
+    
+    const sumParts = (d1 == 15 && d2 == 28) || (d1 == 28 && d2 == 15);
+    const isTotalCorrect = (total == 688); // 16 * 43
+    
+    if (sumParts && isTotalCorrect) {
+        fb.innerText = "¡Excelente! Has resuelto la avería aplicando la propiedad distributiva.";
+        fb.className = "feedback success";
+        currentScore += 33.3;
+        updateProgress();
+        setTimeout(() => {
+            document.getElementById('screen-2').classList.remove('active');
+            document.getElementById('screen-3').classList.add('active');
+        }, 2500);
+    } else if (!sumParts) {
+        fb.innerText = "Atención: La propiedad distributiva exige multiplicar 16 por el 15 y 16 por el 28 de forma separada.";
+        fb.className = "feedback";
+    } else {
+        fb.innerText = "El planteamiento distributivo es correcto, pero el cálculo total falla. Revisa la suma o la multiplicación final.";
+        fb.className = "feedback";
+    }
+}
+
+function checkReto3() {
+    const val = document.getElementById('canicas').value;
+    const fb = document.getElementById('feedback-3');
+    
+    if (val == 35) {
+        fb.innerText = "¡Misión completada! 35 es el múltiplo común de 5 y 7 dentro del rango.";
+        fb.className = "feedback success";
+        currentScore += 33.4;
+        updateProgress();
+        finishGame();
+    } else {
+        fb.innerText = "Fallo lógico. Necesitamos buscar un múltiplo común de 5 y 7 que esté contenido entre 30 y 40.";
+        fb.className = "feedback";
+    }
+}
+
+function finishGame() {
+    setTimeout(() => {
+        document.getElementById('screen-3').classList.remove('active');
+        document.getElementById('screen-end').classList.add('active');
+        let final = Math.round(currentScore);
+        document.getElementById('final-score').innerText = "Rendimiento final: " + final + "%";
+        scorm.setScore(final);
+    }, 2000);
+}
+
+</script>
+</body>
+</html>
