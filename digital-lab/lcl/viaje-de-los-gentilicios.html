@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Viaje con Pasaporte: los Gentilicios</title>
+<style>
+  :root{
+    --bg1:#0f3d6b; --bg2:#1b7a8c; --card:#ffffff; --ink:#1f2340; --muted:#5b6082;
+    --ok:#1faa59; --bad:#e04848; --gold:#f5b700; --accent:#ff7a3d; --passport:#7a1f3d;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:"Trebuchet MS","Segoe UI",Verdana,sans-serif;color:var(--ink);
+    background:linear-gradient(160deg,var(--bg1),var(--bg2));background-attachment:fixed;
+    display:flex;justify-content:center;
+  }
+  #app{width:100%;max-width:780px;padding:16px 14px 40px}
+  .screen{display:none;animation:fade .35s ease}
+  .screen.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .card{background:var(--card);border-radius:22px;padding:22px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  h1,h2,h3{margin:0 0 10px}
+  h1{font-size:2rem;line-height:1.15}
+  p{line-height:1.5;margin:8px 0}
+  .center{text-align:center}
+  .big-emoji{font-size:4.2rem;line-height:1;margin-bottom:6px}
+  button{font-family:inherit;cursor:pointer;border:none}
+  .btn{
+    background:var(--accent);color:#fff;font-size:1.15rem;font-weight:700;padding:14px 26px;border-radius:16px;
+    box-shadow:0 5px 0 #c4561f;transition:transform .08s,box-shadow .08s
+  }
+  .btn:active{transform:translateY(4px);box-shadow:0 1px 0 #c4561f}
+  .btn.sec{background:#e9ebf7;color:var(--ink);box-shadow:0 5px 0 #c3c7de}
+  .btn.sec:active{box-shadow:0 1px 0 #c3c7de}
+  .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+  input[type=text]{
+    font:inherit;font-size:1.15rem;padding:12px 14px;border-radius:12px;border:3px solid #c9cde6;
+    width:100%;max-width:340px;text-align:center;color:var(--ink)
+  }
+  input[type=text]:focus{outline:none;border-color:var(--accent)}
+  input[type=text]:disabled{background:#f1f2f8}
+  .topbar{display:flex;justify-content:space-between;align-items:center;color:#fff;margin-bottom:12px;gap:8px}
+  .pill{background:rgba(255,255,255,.18);padding:6px 12px;border-radius:999px;font-weight:700;font-size:.95rem}
+  .iconbtn{background:rgba(255,255,255,.18);color:#fff;border-radius:999px;padding:6px 12px;font-size:1rem;font-weight:700}
+
+  /* PASAPORTE */
+  .passport{
+    background:var(--passport);color:#f7e7b4;border-radius:16px;padding:14px;margin:12px 0;
+    border:3px solid #b8863b;box-shadow:inset 0 0 0 3px rgba(255,255,255,.08)
+  }
+  .passport h3{color:#f7e7b4;margin:0 0 8px;font-size:1.05rem;letter-spacing:1px}
+  .stamps{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .stamp{
+    width:58px;height:58px;border-radius:50%;border:3px dashed rgba(247,231,180,.5);
+    display:flex;align-items:center;justify-content:center;font-size:1.8rem;opacity:.55
+  }
+  .stamp.on{border:3px solid #f7e7b4;opacity:1;background:rgba(255,255,255,.12);transform:rotate(-8deg)}
+  .stamp:nth-child(even).on{transform:rotate(7deg)}
+
+  /* MAPA */
+  .map{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+  @media(max-width:480px){.map{grid-template-columns:1fr}}
+  .node{
+    border-radius:18px;padding:14px;background:#f3f4fb;text-align:left;border:3px solid transparent;
+    display:flex;gap:12px;align-items:center;width:100%;font-size:1rem;color:var(--ink)
+  }
+  .node .ic{font-size:2.2rem}
+  .node b{display:block;font-size:1.05rem}
+  .node small{color:var(--muted)}
+  .node.open{background:#fff7e6;border-color:var(--gold)}
+  .node.done{background:#e8f8ee;border-color:var(--ok)}
+  .node.locked{opacity:.5;cursor:not-allowed;filter:grayscale(.6)}
+  .node .st{margin-left:auto;font-size:1.05rem;white-space:nowrap}
+  .boss{grid-column:1/-1}
+
+  /* LECCIÓN */
+  .typebox{border-left:8px solid;border-radius:12px;padding:12px 14px;margin:12px 0;background:#f7f8fd}
+  .typebox h3{margin-bottom:4px}
+  .chip{display:inline-block;background:#fff;border:2px solid #d9dcef;border-radius:999px;padding:3px 11px;margin:3px 4px 0 0;font-weight:700;font-size:.95rem}
+
+  /* JUEGO */
+  .hearts{font-size:1.3rem;letter-spacing:2px}
+  .bar{height:12px;background:rgba(255,255,255,.25);border-radius:99px;overflow:hidden;margin-bottom:14px}
+  .bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .4s}
+  .qtext{text-align:center;color:var(--muted);font-size:1.05rem;margin-bottom:6px}
+  .qplace{font-size:2.5rem;font-weight:800;text-align:center;margin:6px 0 2px;word-break:break-word}
+  .qprompt{text-align:center;font-size:1.15rem;margin-bottom:10px}
+  .answers{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+  @media(max-width:480px){.answers{grid-template-columns:1fr}}
+  .ans{
+    font-size:1.3rem;font-weight:800;padding:18px 10px;border-radius:18px;background:#fff;color:var(--ink);
+    border:3px solid #cfd3ec;box-shadow:0 5px 0 #c3c7de;transition:transform .08s
+  }
+  .ans:active{transform:translateY(3px)}
+  .ans.right{background:var(--ok);color:#fff;border-color:var(--ok)}
+  .ans.wrong{background:var(--bad);color:#fff;border-color:var(--bad);animation:shake .35s}
+  .ans:disabled{cursor:default}
+  @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+  #typeBox{display:none;text-align:center;margin-top:14px}
+  #typeBox input.right{border-color:var(--ok);background:#e5f8ec}
+  #typeBox input.wrong{border-color:var(--bad);background:#fdeaea;animation:shake .35s}
+  .feedback{margin-top:16px;border-radius:16px;padding:14px 16px;display:none}
+  .feedback.ok{display:block;background:#e5f8ec;border:2px solid var(--ok)}
+  .feedback.ko{display:block;background:#fdeaea;border:2px solid var(--bad)}
+  .feedback b{font-size:1.15rem}
+  .stars{font-size:2.6rem;letter-spacing:6px}
+  .hero{display:inline-block;animation:bob 1.8s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-8px)}}
+
+  /* DIPLOMA */
+  .diploma{border:6px double var(--gold);border-radius:18px;padding:26px 16px;background:#fffdf3}
+  .diploma .nm{font-size:2rem;font-weight:800;margin:10px 0;color:var(--passport);word-break:break-word}
+  @media print{
+    body{background:#fff}
+    .screen{display:none!important}
+    #s-final.screen{display:block!important}
+    .noprint{display:none!important}
+    .topbar{display:none}
+    .card{box-shadow:none}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- INICIO -->
+  <section id="s-start" class="screen active">
+    <div class="card center">
+      <div class="big-emoji hero">🧳</div>
+      <h1>Viaje con Pasaporte</h1>
+      <p style="font-size:1.1rem"><b>¡Los gentilicios te esperan!</b></p>
+      <p>Vas a viajar por España, Europa, América, Asia, África y Oceanía. En cada destino tendrás que decir cómo se llama una persona que nació allí. Si lo haces bien, ¡ganarás un <b>sello</b> en tu pasaporte!</p>
+      <p style="margin-top:16px"><b>¿Cómo te llamas, viajero o viajera?</b></p>
+      <input type="text" id="playerName" maxlength="30" aria-label="Alias opcional; no escribas tu nombre real" placeholder="Alias opcional (no tu nombre real)" autocomplete="off">
+      <div class="row">
+        <button class="btn" id="btnStart">¡Empezar el viaje! ✈️</button>
+      </div>
+      <p style="margin-top:18px;font-size:.9rem;color:var(--muted)">Habrá preguntas de elegir y otras en las que tendrás que escribir la respuesta. Tienes corazones ❤️: si los pierdes todos, ¡vuelve a intentarlo!</p>
+    </div>
+  </section>
+
+  <!-- MAPA -->
+  <section id="s-map" class="screen">
+    <div class="topbar">
+      <span class="pill" id="mapName">🧳</span>
+      <span class="pill" id="mapKeys">🛂 0/6</span>
+      <button class="iconbtn" id="btnSound" aria-label="Sonido">🔊</button>
+    </div>
+    <div class="card">
+      <h2>🗺️ Mapa del viaje</h2>
+      <div class="passport">
+        <h3>🛂 MI PASAPORTE</h3>
+        <div class="stamps" id="stamps"></div>
+      </div>
+      <p>Supera cada destino para ganar su sello. ¡Consigue las 3 estrellas ⭐ en todos!</p>
+      <div class="map" id="mapGrid"></div>
+      <div class="row noprint">
+        <button class="btn sec" id="btnReset" style="font-size:.9rem;padding:8px 14px">Borrar progreso</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- LECCIÓN -->
+  <section id="s-learn" class="screen">
+    <div class="topbar">
+      <button class="iconbtn" data-go="map">← Mapa</button>
+      <span class="pill" id="learnPlace"></span>
+    </div>
+    <div class="card" id="learnCard"></div>
+  </section>
+
+  <!-- JUEGO -->
+  <section id="s-play" class="screen">
+    <div class="topbar">
+      <button class="iconbtn" id="btnQuit">← Salir</button>
+      <span class="pill" id="playPlace"></span>
+      <span class="hearts" id="hearts"></span>
+    </div>
+    <div class="bar"><i id="barFill"></i></div>
+    <div class="card">
+      <div class="qtext" id="qText"></div>
+      <div class="qplace" id="qPlace"></div>
+      <div class="qprompt" id="qPrompt"></div>
+      <div class="answers" id="answers"></div>
+      <div id="typeBox">
+        <input type="text" id="typeInput" placeholder="Escribe el gentilicio" autocomplete="off" autocapitalize="none" spellcheck="false">
+        <div class="row"><button class="btn" id="btnCheck">Comprobar ✔</button></div>
+      </div>
+      <div class="feedback" id="feedback"></div>
+      <div class="row"><button class="btn" id="btnNext" style="display:none">Siguiente ➜</button></div>
+    </div>
+  </section>
+
+  <!-- RESULTADO -->
+  <section id="s-result" class="screen">
+    <div class="card center" id="resultCard"></div>
+  </section>
+
+  <!-- FINAL -->
+  <section id="s-final" class="screen">
+    <div class="card center">
+      <div class="diploma">
+        <div class="big-emoji">🛂</div>
+        <h1>¡Pasaporte completo!</h1>
+        <p>Este diploma certifica que</p>
+        <div class="nm" id="dipName"></div>
+        <p>ha dado la vuelta al mundo y domina los <b>gentilicios</b> de ciudades y comunidades de España, Europa, América, Asia, África y Oceanía.</p>
+        <div style="font-size:2rem">🏛️ 🗺️ 🗼 🌎 🌏 ✈️</div>
+        <p id="dipStars"></p>
+      </div>
+      <div class="row noprint">
+        <button class="btn" onclick="window.print()">🖨️ Imprimir diploma</button>
+        <button class="btn sec" data-go="map">Volver al mapa</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* ===================== FUNCIONES PURAS ===================== */
+/*PURE*/
+function low(s){ return String(s).toLowerCase().trim().replace(/\s+/g," "); }
+function strip(s){
+  return low(s).replace(/ñ/g,"§").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/§/g,"ñ");
+}
+function fem(w){
+  if (/o$/.test(w)) return w.slice(0,-1)+"a";
+  if (/z$/.test(w)) return w.slice(0,-1)+"za";
+  if (/és$/.test(w)) return w.slice(0,-2)+"esa";
+  if (/[áíó]n$/.test(w)) return w.slice(0,-2)+({"á":"a","í":"i","ó":"o"}[w.slice(-2,-1)])+"na";
+  return w;
+}
+function formsOf(item){
+  const base = [item.g].concat(item.alt || []);
+  const all = [];
+  base.forEach(b => { all.push(b); all.push(fem(b)); });
+  return all;
+}
+function judge(input, item){
+  const inp = low(input);
+  if (!inp) return {ok:false, empty:true};
+  const forms = formsOf(item);
+  if (forms.some(f => low(f) === inp)) return {ok:true, exact:true};
+  if (forms.some(f => strip(f) === strip(inp))) return {ok:true, exact:false};
+  return {ok:false};
+}
+function plural(w){
+  if (/z$/.test(w)) return w.slice(0,-1)+"ces";
+  if (/és$/.test(w)) return w.slice(0,-2)+"eses";
+  if (/án$/.test(w)) return w.slice(0,-2)+"anes";
+  if (/[íú]$/.test(w)) return w+"es";
+  if (/[aeiouáéó]$/.test(w)) return w+"s";
+  return w+"es";
+}
+function showG(item){
+  const f = fem(item.g);
+  return f !== item.g ? item.g + ", " + f : item.g;
+}
+/*ENDPURE*/
+
+/* ===================== DATOS ===================== */
+const mk = a => ({p:a[0], g:a[1], alt:a[2]||[], note:a[3]||""});
+
+const LEVELS = [
+ {
+  icon:"🏛️", title:"Ciudades de España", place:"Destino 1", stamp:"🏛️",
+  intro:"¡Empezamos el viaje por España! Un <b>gentilicio</b> es la palabra que nombra a las personas según el lugar donde nacen o viven. Fíjate en las terminaciones más habituales:",
+  groups:[
+   ["-ano / -ana", ["sevillano","toledano","zaragozano"], "#7b3fe4"],
+   ["-ino / -ina", ["granadino","salmantino","santanderino"], "#18a999"],
+   ["-és / -esa", ["cordobés","burgalés","leonés"], "#e8734a"],
+   ["-eño / -eña", ["malagueño","madrileño"], "#2a8ef0"],
+   ["-ense", ["almeriense"], "#c2328a"]
+  ],
+  tip:"Recuerda: los gentilicios se escriben con <b>minúscula</b> y algunos llevan <b>tilde</b> (cordobés, bilbaíno).",
+  items:[
+   ["Sevilla","sevillano"],["Granada","granadino"],["Madrid","madrileño"],["Valencia","valenciano"],
+   ["Barcelona","barcelonés"],["Bilbao","bilbaíno"],["Málaga","malagueño"],["Zaragoza","zaragozano"],
+   ["Córdoba","cordobés"],["Cádiz","gaditano"],["Toledo","toledano"],["Salamanca","salmantino",["salamanquino"]],
+   ["Burgos","burgalés"],["León","leonés"],["Santander","santanderino"],["Almería","almeriense"],
+   ["Huelva","onubense",["huelveño"]],["Murcia","murciano"],["Vigo","vigués"],["A Coruña","coruñés"],
+   ["Oviedo","ovetense"],["Gijón","gijonés"],["Albacete","albaceteño"],["Pamplona","pamplonés",["pamplonica"]],
+   ["Palma de Mallorca","palmesano"]
+  ].map(mk)
+ },
+ {
+  icon:"🗺️", title:"Comunidades y ciudades autónomas", place:"Destino 2", stamp:"🗺️",
+  intro:"Ahora recorremos comunidades autónomas y las ciudades autónomas de Ceuta y Melilla. ¡Cuidado!: algunos gentilicios no se parecen demasiado al nombre del lugar.",
+  groups:[
+   ["Terminación habitual", ["extremeño","riojano","asturiano","navarro"], "#7b3fe4"],
+   ["Más especiales", ["andaluz","gallego","vasco","balear"], "#18a999"],
+   ["Con tilde", ["aragonés","catalán","cántabro"], "#e8734a"]
+  ],
+  tip:"Fíjate: «andaluz» no lleva tilde, pero «aragonés», «catalán» y «cántabro» sí.",
+  items:[
+   ["Andalucía","andaluz"],["Aragón","aragonés"],["Asturias","asturiano"],["Islas Baleares","balear"],
+   ["Canarias","canario"],["Cantabria","cántabro"],["Castilla y León","castellanoleonés"],
+   ["Castilla-La Mancha","castellanomanchego"],["Cataluña","catalán"],["Extremadura","extremeño"],
+   ["Galicia","gallego"],["La Rioja","riojano"],["Navarra","navarro"],["País Vasco","vasco"],
+   ["Ceuta","ceutí"],["Melilla","melillense"]
+  ].map(mk)
+ },
+ {
+  icon:"🗼", title:"Europa", place:"Destino 3", stamp:"🗼",
+  intro:"¡Cruzamos la frontera! En Europa hay muchos gentilicios con terminación «-és» y «-ano», pero también algunos especiales.",
+  groups:[
+   ["-és / -esa", ["francés","portugués","danés","irlandés","finlandés"], "#e8734a"],
+   ["-ano / -ana", ["italiano","ucraniano"], "#7b3fe4"],
+   ["-o / -a", ["griego","sueco","polaco","noruego"], "#18a999"],
+   ["Especiales", ["alemán","británico","neerlandés","belga"], "#c2328a"]
+  ],
+  tip:"«Belga» y otros acabados en -a o -e valen igual para chicos y chicas: <i>un belga, una belga</i>.",
+  items:[
+   ["Francia","francés"],["Italia","italiano"],["Alemania","alemán"],["Portugal","portugués"],
+   ["Reino Unido","británico"],["Grecia","griego"],["Suiza","suizo"],
+   ["Países Bajos","neerlandés",["holandés"],"También se admite «holandés», pero Holanda es solo una parte del país."],
+   ["Suecia","sueco"],["Polonia","polaco"],["Irlanda","irlandés"],["Dinamarca","danés"],
+   ["Noruega","noruego"],["Rusia","ruso"],["Bélgica","belga"],["Austria","austriaco",["austríaco"]],
+   ["Finlandia","finlandés"],["Hungría","húngaro"],["Rumanía","rumano"],["Ucrania","ucraniano"],
+   ["Croacia","croata"]
+  ].map(mk)
+ },
+ {
+  icon:"🌎", title:"América", place:"Destino 4", stamp:"🌎",
+  intro:"¡Cruzamos el océano! En América abundan los gentilicios en «-ano», «-eño» y «-ense».",
+  groups:[
+   ["-ano / -ana", ["mexicano","colombiano","peruano","cubano"], "#7b3fe4"],
+   ["-eño / -eña", ["hondureño","panameño","brasileño","puertorriqueño"], "#2a8ef0"],
+   ["-ense (igual en masculino y femenino)", ["estadounidense","canadiense","costarricense","nicaragüense"], "#c2328a"],
+   ["Otros", ["argentino","guatemalteco","chileno"], "#18a999"]
+  ],
+  tip:"Ojo con «nicaragüense»: lleva diéresis (ü). Y «mexicano» se escribe con <b>x</b>.",
+  items:[
+   ["México","mexicano"],["Argentina","argentino"],["Colombia","colombiano"],["Perú","peruano"],
+   ["Chile","chileno"],["Cuba","cubano"],["Brasil","brasileño"],["Estados Unidos","estadounidense"],
+   ["Canadá","canadiense"],["Venezuela","venezolano"],["Ecuador","ecuatoriano"],["Uruguay","uruguayo"],
+   ["Bolivia","boliviano"],["Paraguay","paraguayo"],["Costa Rica","costarricense"],["Panamá","panameño"],
+   ["Honduras","hondureño"],["Guatemala","guatemalteco"],["Nicaragua","nicaragüense"],
+   ["El Salvador","salvadoreño"],["República Dominicana","dominicano"],["Puerto Rico","puertorriqueño"],
+   ["Haití","haitiano"]
+  ].map(mk)
+ },
+ {
+  icon:"🌏", title:"Asia, África y Oceanía", place:"Destino 5", stamp:"🌏",
+  intro:"¡Última etapa del viaje: Asia, África y Oceanía! Aquí hay gentilicios con terminaciones muy variadas. Algunos acaban en «-í» y se mantienen iguales en masculino y femenino.",
+  groups:[
+   ["-és / -esa", ["japonés","tailandés","senegalés","camerunés"], "#e8734a"],
+   ["-í (igual en masculino y femenino)", ["marroquí","iraní","israelí"], "#c2328a"],
+   ["-o / -a", ["chino","egipcio","nigeriano","australiano"], "#18a999"],
+   ["Compuestos", ["surcoreano","neozelandés","sudafricano"], "#7b3fe4"]
+  ],
+  tip:"Los compuestos se escriben en una sola palabra: «sudafricano», «surcoreano», «neozelandés».",
+  items:[
+   ["China","chino"],["Japón","japonés"],["India","indio"],["Marruecos","marroquí"],
+   ["Egipto","egipcio"],["Senegal","senegalés"],["Australia","australiano"],["Corea del Sur","surcoreano"],
+   ["Turquía","turco"],["Nigeria","nigeriano"],["Argelia","argelino"],["Filipinas","filipino"],
+   ["Tailandia","tailandés"],["Vietnam","vietnamita"],["Irán","iraní"],["Israel","israelí"],
+   ["Nueva Zelanda","neozelandés"],["Sudáfrica","sudafricano"],["Camerún","camerunés"],
+   ["Etiopía","etíope"],["Kenia","keniano",["keniata"]],["Pakistán","pakistaní"]
+  ].map(mk)
+ },
+ {
+  icon:"✈️", title:"Vuelta al mundo", place:"Desafío final", stamp:"✈️", final:true, hearts:5,
+  intro:"¡Último desafío! Te esperan lugares de todos los destinos que has recorrido, mezclados. Alternarás preguntas de elegir y de escribir. Tienes 5 corazones.",
+  recap:true,
+  items:[]
+ }
+];
+LEVELS[5].items = [].concat(...LEVELS.slice(0,5).map(l => l.items));
+
+/* ===================== ESTADO ===================== */
+const KEY = "viaje_gentilicios_v1";
+const N_LEVELS = LEVELS.length;
+let save = {name:"", stars:new Array(N_LEVELS).fill(0), sound:true};
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.stars && s.stars.length===N_LEVELS) save = Object.assign(save, s); } catch(e){}
+function persist(){ try { localStorage.setItem(KEY, JSON.stringify(save)); } catch(e){} }
+
+let cur = null;
+
+const $ = id => document.getElementById(id);
+function show(id){
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  $("s-"+id).classList.add("active");
+  window.scrollTo(0,0);
+}
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+let actx = null;
+function beep(freqs, dur){
+  if (!save.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    let t = actx.currentTime;
+    freqs.forEach(f => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = "triangle"; o.frequency.value = f;
+      g.gain.setValueAtTime(.15, t); g.gain.exponentialRampToValueAtTime(.001, t+dur);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+dur);
+      t += dur*.9;
+    });
+  } catch(e){}
+}
+const sOk = () => beep([660,880],.14);
+const sKo = () => beep([220,160],.2);
+const sWin = () => beep([523,659,784,1046],.16);
+
+/* ===================== MAPA ===================== */
+function isUnlocked(i){ return i===0 || save.stars[i-1] > 0; }
+function renderMap(){
+  $("mapName").textContent = "🧳 " + (save.name || "Viajero/a");
+  const got = save.stars.filter(s=>s>0).length;
+  $("mapKeys").textContent = "🛂 " + got + "/" + N_LEVELS;
+  $("btnSound").textContent = save.sound ? "🔊" : "🔇";
+  $("stamps").innerHTML = LEVELS.map((L,i) =>
+    `<div class="stamp ${save.stars[i]>0?'on':''}" title="${L.title}">${save.stars[i]>0 ? L.stamp : "❔"}</div>`).join("");
+  const g = $("mapGrid"); g.innerHTML = "";
+  LEVELS.forEach((L,i) => {
+    const b = document.createElement("button");
+    const st = save.stars[i];
+    const open = isUnlocked(i);
+    b.className = "node " + (st>0 ? "done" : open ? "open" : "locked") + (L.final ? " boss" : "");
+    b.disabled = !open;
+    const stars = st>0 ? "⭐".repeat(st) + "☆".repeat(3-st) : (open ? "¡Viajar!" : "🔒");
+    b.innerHTML = `<span class="ic">${L.icon}</span><span><b>${L.title}</b><small>${L.place}</small></span><span class="st">${stars}</span>`;
+    b.onclick = () => openLevel(i);
+    g.appendChild(b);
+  });
+}
+
+/* ===================== LECCIÓN ===================== */
+function openLevel(i){
+  const L = LEVELS[i];
+  $("learnPlace").textContent = L.icon + " " + L.place;
+  let html = `<div class="center"><div class="big-emoji">${L.icon}</div><h2>${L.title}</h2></div><p>${L.intro}</p>`;
+  if (L.recap){
+    html += `<div class="typebox" style="border-color:#f5b700"><h3>🧠 Antes de despegar</h3>
+      <p>Terminaciones habituales: <b>-ano</b>, <b>-ino</b>, <b>-és</b>, <b>-eño</b>, <b>-ense</b>, <b>-o</b>. Algunos gentilicios acaban igual en masculino y femenino (<i>belga, canadiense, marroquí</i>).</p>
+      <p>Se escriben con <b>minúscula</b>. Si te equivocas con una tilde, ¡te avisaremos!</p></div>`;
+  } else {
+    L.groups.forEach(gr => {
+      html += `<div class="typebox" style="border-color:${gr[2]}">
+        <h3 style="color:${gr[2]}">${gr[0]}</h3>
+        <div>${gr[1].map(e=>`<span class="chip">${e}</span>`).join("")}</div>
+      </div>`;
+    });
+    html += `<p>${L.tip}</p>`;
+  }
+  html += `<div class="typebox"><h3>Género y número</h3><p>El gentilicio concuerda con el sustantivo: niña francesa, niños franceses; niño almeriense, niñas almerienses. El lugar lleva mayúscula; el gentilicio, minúscula.</p></div>`;
+  html += `<div class="row"><button class="btn" id="btnGo">¡Despegamos! ✈️</button></div>`;
+  $("learnCard").innerHTML = html;
+  $("btnGo").onclick = () => startPlay(i);
+  show("learn");
+}
+
+/* ===================== JUEGO ===================== */
+function startPlay(i){
+  const L = LEVELS[i];
+  const maxHearts = L.hearts || 4;
+  const count = L.final ? 12 : 10;
+  const items = shuffle(L.items).slice(0, count);
+  const modes = items.map((_, k) => L.final ? (k%2===0 ? "c" : "t") : (k<5 ? "c" : "t"));
+  cur = {i, L, items, modes, n:0, hearts:maxHearts, max:maxHearts, errors:0, locked:false};
+  $("playPlace").textContent = L.icon + " " + L.place;
+  show("play");
+  renderQuestion();
+}
+function renderHearts(){
+  $("hearts").textContent = "❤️".repeat(cur.hearts) + "🖤".repeat(cur.max - cur.hearts);
+}
+function makeOptions(item){
+  const bad = new Set(formsOf(item).map(strip));
+  const seen = new Set();
+  const cands = shuffle(cur.L.items).filter(it => {
+    const k = strip(it.g);
+    if (bad.has(k) || seen.has(k)) return false;
+    seen.add(k); return true;
+  }).slice(0,3).map(it => it.g);
+  return shuffle(cands.concat([item.g]));
+}
+function renderQuestion(){
+  const item = cur.items[cur.n];
+  const mode = cur.modes[cur.n];
+  cur.locked = false;
+  renderHearts();
+  $("barFill").style.width = (cur.n / cur.items.length * 100) + "%";
+  $("feedback").className = "feedback"; $("feedback").innerHTML = "";
+  $("btnNext").style.display = "none";
+  $("qText").textContent = `Pregunta ${cur.n+1} de ${cur.items.length} · ` + (mode==="c" ? "Elige la respuesta" : "Escribe la respuesta");
+  $("qPlace").textContent = "📍 " + item.p;
+  $("qPrompt").textContent = "¿Cómo se llama una persona que nace en este lugar?";
+  const A = $("answers"), TB = $("typeBox"), inp = $("typeInput");
+  if (mode === "c"){
+    TB.style.display = "none"; A.style.display = "grid"; A.innerHTML = "";
+    makeOptions(item).forEach(g => {
+      const b = document.createElement("button");
+      b.className = "ans"; b.textContent = g;
+      b.onclick = () => answerChoice(g, b);
+      A.appendChild(b);
+    });
+  } else {
+    A.style.display = "none"; A.innerHTML = "";
+    TB.style.display = "block";
+    inp.value = ""; inp.disabled = false; inp.className = "";
+    $("btnCheck").style.display = "inline-block";
+    setTimeout(() => inp.focus(), 50);
+  }
+}
+function finishAnswer(good, info){
+  const item = cur.items[cur.n];
+  const fb = $("feedback");
+  if (good){
+    sOk();
+    let extra = "";
+    if (info && info.exact === false) extra = `<p>⚠️ ¡Ojo con las tildes! Se escribe «<b>${item.g}</b>».</p>`;
+    fb.className = "feedback ok";
+    fb.innerHTML = `<b>✅ ¡Correcto!</b><p>Gentilicio de ${item.p}: <b>${showG(item)}</b>.</p><p>Concordancia: niño ${item.g}, niña ${fem(item.g)}, niños ${plural(item.g)}, niñas ${plural(fem(item.g))}.</p>${extra}${item.note ? `<p>${item.note}</p>` : ""}`;
+  } else {
+    sKo(); cur.hearts--; cur.errors++; renderHearts();
+    fb.className = "feedback ko";
+    fb.innerHTML = `<b>❌ Casi...</b><p>El gentilicio de ${item.p} es <b>${showG(item)}</b>.</p>${item.note ? `<p>${item.note}</p>` : ""}`;
+  }
+  const nb = $("btnNext");
+  nb.style.display = "inline-block";
+  const last = cur.n === cur.items.length - 1;
+  nb.textContent = cur.hearts <= 0 ? "Continuar" : (last ? "¡Aterrizar! 🛬" : "Siguiente ➜");
+  nb.focus();
+}
+function answerChoice(g, btn){
+  if (cur.locked) return;
+  cur.locked = true;
+  const item = cur.items[cur.n];
+  const good = (g === item.g);
+  Array.from($("answers").children).forEach(b => {
+    b.disabled = true;
+    if (b.textContent === item.g) b.classList.add("right");
+  });
+  if (!good) btn.classList.add("wrong");
+  finishAnswer(good, {exact:true});
+}
+function answerType(){
+  if (cur.locked) return;
+  const item = cur.items[cur.n];
+  const inp = $("typeInput");
+  const r = judge(inp.value, item);
+  if (r.empty){ inp.focus(); return; }
+  cur.locked = true;
+  inp.disabled = true;
+  inp.classList.add(r.ok ? "right" : "wrong");
+  $("btnCheck").style.display = "none";
+  finishAnswer(r.ok, r);
+}
+function next(){
+  if (cur.hearts <= 0) return finish(false);
+  if (cur.n >= cur.items.length - 1) return finish(true);
+  cur.n++;
+  renderQuestion();
+}
+function finish(won){
+  const rc = $("resultCard");
+  if (!won){
+    rc.innerHTML = `<div class="big-emoji">💔</div><h2>¡Te has quedado sin corazones!</h2>
+      <p>No pasa nada: los grandes viajeros también se pierden alguna vez. Repasa las terminaciones y vuelve a intentarlo.</p>
+      <div class="row">
+        <button class="btn" id="rRetry">Reintentar</button>
+        <button class="btn sec" id="rLearn">Repasar</button>
+        <button class="btn sec" id="rMap">Mapa</button>
+      </div>`;
+    show("result");
+    $("rRetry").onclick = () => startPlay(cur.i);
+    $("rLearn").onclick = () => openLevel(cur.i);
+    $("rMap").onclick = () => { renderMap(); show("map"); };
+    return;
+  }
+  const ratio = cur.hearts / cur.max;
+  const stars = ratio === 1 ? 3 : ratio >= 0.5 ? 2 : 1;
+  const wasNew = save.stars[cur.i] === 0;
+  if (stars > save.stars[cur.i]) save.stars[cur.i] = stars;
+  persist();
+  sWin();
+  const allDone = save.stars.every(s => s>0);
+  const stampMsg = wasNew ? `<p style="font-size:1.2rem">🛂 <b>¡Nuevo sello en tu pasaporte!</b> <span style="font-size:1.8rem">${cur.L.stamp}</span></p>` : "";
+  rc.innerHTML = `<div class="big-emoji">${cur.L.final ? "🏆" : "🎉"}</div>
+    <h2>${cur.L.final ? "¡Has dado la vuelta al mundo!" : "¡Destino superado!"}</h2>
+    <div class="stars">${"⭐".repeat(stars)}${"☆".repeat(3-stars)}</div>
+    <p>Errores: ${cur.errors}</p>${stampMsg}
+    <div class="row" id="rBtns"></div>`;
+  const rb = $("rBtns");
+  const add = (txt, cls, fn) => { const b=document.createElement("button"); b.className="btn "+cls; b.textContent=txt; b.onclick=fn; rb.appendChild(b); };
+  if (stars < 3) add("Mejorar mis estrellas", "sec", () => startPlay(cur.i));
+  if (allDone) add("🏆 Ver mi diploma", "", showFinal);
+  else if (cur.i < N_LEVELS-1) add("Siguiente destino ➜", "", () => openLevel(cur.i+1));
+  add("Mapa", "sec", () => { renderMap(); show("map"); });
+  show("result");
+}
+function showFinal(){
+  $("dipName").textContent = save.name || "Viajero/a";
+  const total = save.stars.reduce((a,b)=>a+b,0);
+  $("dipStars").textContent = "Estrellas conseguidas: " + total + " de " + (N_LEVELS*3) + " ⭐";
+  show("final");
+}
+
+/* ===================== EVENTOS ===================== */
+$("btnStart").onclick = () => {
+  const n = $("playerName").value.trim();
+  if (n) save.name = n;
+  persist(); renderMap(); show("map");
+};
+$("playerName").addEventListener("keydown", e => { if (e.key==="Enter") $("btnStart").click(); });
+$("btnCheck").onclick = answerType;
+$("typeInput").addEventListener("keydown", e => {
+  if (e.key==="Enter"){
+    e.preventDefault();
+    if (cur && cur.locked) $("btnNext").click(); else answerType();
+  }
+});
+$("btnNext").onclick = next;
+$("btnQuit").onclick = () => { if (confirm("¿Salir del destino? Perderás el progreso de esta partida.")) { renderMap(); show("map"); } };
+$("btnSound").onclick = () => { save.sound = !save.sound; persist(); renderMap(); };
+$("btnReset").onclick = () => {
+  if (confirm("¿Seguro que quieres borrar todo el progreso?")) {
+    save.stars = new Array(N_LEVELS).fill(0); persist(); renderMap();
+  }
+};
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => {
+  const t = b.getAttribute("data-go");
+  if (t==="map") renderMap();
+  show(t);
+});
+
+/* Arranque */
+$("playerName").value = save.name || "";
+if (save.name && save.stars.some(s=>s>0)) { renderMap(); show("map"); }
+</script>
+</body>
+</html>
