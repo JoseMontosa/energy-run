@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Acentuación Obby: El Suelo es Lava (Roblox Edition)</title>
+<script>
+var API = null;
+function findAPI(win) {
+    var findAPITries = 0;
+    while ((win.API == null) && (win.parent != null) && (win.parent != win)) {
+        findAPITries++;
+        if (findAPITries > 7) return null;
+        win = win.parent;
+    }
+    return win.API;
+}
+function initSCORM() {
+    API = findAPI(window);
+    if (API != null) {
+        API.LMSInitialize("");
+        var status = API.LMSGetValue("cmi.core.lesson_status");
+        if (status == "not attempted" || status == "unknown") {
+            API.LMSSetValue("cmi.core.lesson_status", "incomplete");
+            API.LMSCommit("");
+        }
+    }
+}
+function setScore(score) {
+    if (API != null) {
+        API.LMSSetValue("cmi.core.score.raw", score.toString());
+        API.LMSSetValue("cmi.core.score.min", "0");
+        API.LMSSetValue("cmi.core.score.max", "100");
+        API.LMSCommit("");
+    }
+}
+function setStatus(status) {
+    if (API != null) {
+        API.LMSSetValue("cmi.core.lesson_status", status);
+        API.LMSCommit("");
+    }
+}
+function finishSCORM() {
+    if (API != null) {
+        API.LMSFinish("");
+    }
+}
+
+</script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@700;900&display=swap');
+
+  body {
+    margin: 0; padding: 0; background-color: #111; color: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 100vh; font-family: 'Nunito', sans-serif; overflow: hidden;
+    user-select: none;
+  }
+
+  #game-container {
+    position: relative; width: 900px; height: 600px;
+    background: linear-gradient(to bottom, #4A90E2 0%, #87CEFA 60%, #ff4500 100%);
+    border: 8px solid #222; border-radius: 4px; overflow: hidden;
+    box-shadow: 0 10px 40px rgba(255, 69, 0, 0.5);
+    image-rendering: pixelated;
+  }
+
+  canvas { display: block; width: 100%; height: 100%; }
+
+  .overlay {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.7); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; padding: 20px;
+    box-sizing: border-box; z-index: 10;
+  }
+
+  /* Estilo de UI de menús tipo Roblox */
+  h1 { 
+    font-family: 'Fredoka One', cursive; color: #fff; font-size: 55px; 
+    margin-bottom: 10px; text-shadow: 4px 4px 0 #222, -2px -2px 0 #222; 
+    letter-spacing: 2px; 
+  }
+  h1 span { color: #e74c3c; }
+  
+  .theory-box {
+    background: rgba(30, 30, 30, 0.9); color: #fff; padding: 20px 30px; 
+    border-radius: 8px; text-align: left; margin-bottom: 20px; 
+    width: 100%; max-width: 700px; border: 3px solid #555;
+    box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+  }
+  
+  .theory-box h3 { margin-top: 0; color: #f1c40f; font-family: 'Fredoka One'; font-size: 24px; text-transform: uppercase;}
+  .theory-box ul { list-style: none; padding: 0; margin: 0; font-size: 16px; }
+  .theory-box li { margin-bottom: 15px; padding: 12px; border-radius: 4px; font-weight: bold; border: 2px solid #333;}
+  
+  .aguda-bg { background: rgba(76, 175, 80, 0.2); border-left: 6px solid #4caf50 !important; }
+  .llana-bg { background: rgba(33, 150, 243, 0.2); border-left: 6px solid #2196f3 !important; }
+  .esdrujula-bg { background: rgba(255, 152, 0, 0.2); border-left: 6px solid #ff9800 !important; }
+
+  .controls { font-size: 18px; color: #ecf0f1; font-weight: 900; margin: 15px 0; text-shadow: 2px 2px 0 #000; background: rgba(0,0,0,0.5); padding: 10px 20px; border-radius: 20px;}
+
+  button {
+    background: #27ae60; color: white; border: 3px solid #145a32; padding: 15px 50px; 
+    font-size: 26px; font-family: 'Fredoka One', cursive; cursor: pointer; 
+    border-radius: 8px; box-shadow: 0 6px 0 #145a32; transition: transform 0.1s;
+    text-transform: uppercase;
+  }
+  button:active { transform: translateY(6px); box-shadow: 0 0 0 #145a32; }
+  
+  button.danger { background: #c0392b; border-color: #7b241c; box-shadow: 0 6px 0 #7b241c; margin-top: 20px;}
+  button.danger:active { box-shadow: 0 0 0 #7b241c; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div id="game-container">
+  <canvas id="gameCanvas" width="900" height="600"></canvas>
+  
+  <div id="screen-start" class="overlay">
+    <h1>ACENTUACIÓN <span>OBBY</span></h1>
+    <div class="theory-box">
+      <h3>📜 Reglas de Supervivencia</h3>
+      <ul>
+        <li class="aguda-bg">🟢 AGUDAS: Tónica en la <b>última</b> sílaba. Llevan tilde si terminan en N, S o vocal (Ej: ca-fé, pa-pel).</li>
+        <li class="llana-bg">🔵 LLANAS: Tónica en la <b>penúltima</b>. Llevan tilde si <b>NO</b> terminan en N, S o vocal (Ej: ár-bol, ca-sa).</li>
+        <li class="esdrujula-bg">🟠 ESDRÚJULAS: Tónica en la <b>antepenúltima</b>. Llevan tilde <b>SIEMPRE</b> (Ej: mú-si-ca).</li>
+      </ul>
+      <p style="text-align: center; margin-top: 15px; color: #ff6b6b; font-weight: 900; font-size: 18px;">
+        ⚠️ Súbete al bloque correcto antes de que acabe el tiempo o caerás a la lava.
+      </p>
+    </div>
+    <div class="controls">🎮 FLECHAS / A-D para moverte | ESPACIO para saltar</div>
+    <button id="btn-start">▶ JUGAR AHORA</button>
+  </div>
+
+  <div id="screen-gameover" class="overlay hidden">
+    <h1 style="color: #e74c3c; font-size: 70px;">¡OOF!</h1>
+    <h2 id="final-score" style="font-size: 30px; font-family: 'Fredoka One';">Rondas superadas: 0</h2>
+    <div class="theory-box" style="text-align: center;">
+      <h3 style="color: #f1c40f;">¿Qué ha pasado?</h3>
+      <p id="correction-text" style="font-size: 22px; font-weight: bold; margin: 15px 0; color: #fff;"></p>
+    </div>
+    <button class="danger" id="btn-restart">RESPAWN</button>
+  </div>
+</div>
+
+<script>
+  window.onload = function() {
+      if (typeof initSCORM === 'function') initSCORM();
+  };
+
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const wordsDB = [
+    { w: "CA-FÉ", type: 0, tilde: "Sí, termina en vocal" }, { w: "PA-PEL", type: 0, tilde: "No, termina en L" },
+    { w: "CAN-CIÓN", type: 0, tilde: "Sí, termina en N" }, { w: "A-MOR", type: 0, tilde: "No, termina en R" },
+    { w: "RE-LOJ", type: 0, tilde: "No, termina en J" }, { w: "COM-PÁS", type: 0, tilde: "Sí, termina en S" },
+    { w: "ÁR-BOL", type: 1, tilde: "Sí, no termina en n,s,vocal" }, { w: "CA-SA", type: 1, tilde: "No, termina en vocal" },
+    { w: "LÁ-PIZ", type: 1, tilde: "Sí, no termina en n,s,vocal" }, { w: "PE-RRO", type: 1, tilde: "No, termina en vocal" },
+    { w: "FÁ-CIL", type: 1, tilde: "Sí, termina en L" }, { w: "CÉS-PED", type: 1, tilde: "Sí, termina en D" },
+    { w: "MÚ-SI-CA", type: 2, tilde: "Siempre llevan tilde" }, { w: "PÁ-JA-RO", type: 2, tilde: "Siempre llevan tilde" },
+    { w: "RÁ-PI-DO", type: 2, tilde: "Siempre llevan tilde" }, { w: "LÁ-GRI-MA", type: 2, tilde: "Siempre llevan tilde" },
+    { w: "BRÚ-JU-LA", type: 2, tilde: "Siempre llevan tilde" }, { w: "MÉ-DI-CO", type: 2, tilde: "Siempre llevan tilde" }
+  ];
+
+  let score = 0; let lives = 3; let round = 1;
+  let currentWord = null;
+  let state = 'menu'; 
+  let timer = 5.0; 
+  let dropTimer = 0;
+
+  // Jugador rediseñado a un "Noob" más blocky
+  const player = {
+    x: 425, y: 100, w: 40, h: 65,
+    vx: 0, vy: 0, speed: 6, jumpPower: -13,
+    gravity: 0.65, grounded: false
+  };
+
+  const keys = { ArrowLeft: false, ArrowRight: false, a: false, d: false, ' ': false };
+
+  let platforms = [];
+  const platColors = ['#27ae60', '#2980b9', '#d35400']; // Colores estilo plástico
+  const platNames = ['AGUDA', 'LLANA', 'ESDRÚJULA'];
+  
+  // SISTEMA DE AUDIO (Web Audio API)
+  let actx = null;
+  let nextTick = 0;
+
+  function initAudio() {
+    if(!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if(actx.state === 'suspended') actx.resume();
+  }
+
+  // Latido de estrés que acelera
+  function handleStressMusic() {
+    if (!actx || state !== 'playing') return;
+    let now = actx.currentTime;
+    
+    if (now >= nextTick) {
+      // El latido va más rápido cuanto menos tiempo queda
+      let pace = Math.max(0.12, timer / 12); 
+      nextTick = now + pace;
+      
+      let osc = actx.createOscillator();
+      let gain = actx.createGain();
+      osc.connect(gain); gain.connect(actx.destination);
+      
+      if (timer < 2.0) {
+        // Alarma aguda en los últimos 2 segundos
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(600, now);
+        osc.frequency.exponentialRampToValueAtTime(300, now + 0.1);
+        gain.gain.setValueAtTime(0.08, now);
+      } else {
+        // Latido grave al principio
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(100, now);
+        osc.frequency.exponentialRampToValueAtTime(50, now + 0.1);
+        gain.gain.setValueAtTime(0.15, now);
+      }
+      
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+      osc.start(now); osc.stop(now + 0.1);
+    }
+  }
+
+  function playJump() {
+    if(!actx) return;
+    let osc = actx.createOscillator();
+    let gain = actx.createGain();
+    osc.connect(gain); gain.connect(actx.destination);
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(300, actx.currentTime);
+    osc.frequency.linearRampToValueAtTime(600, actx.currentTime + 0.15);
+    gain.gain.setValueAtTime(0.1, actx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.01, actx.currentTime + 0.15);
+    osc.start(); osc.stop(actx.currentTime + 0.15);
+  }
+
+  // Sonido mítico de "OOF" de Roblox recreado
+  function playOOF() {
+    if(!actx) return;
+    let osc = actx.createOscillator();
+    let gain = actx.createGain();
+    osc.connect(gain); gain.connect(actx.destination);
+    osc.type = 'square';
+    
+    // El OOF tiene un pico que baja muy rápido
+    osc.frequency.setValueAtTime(450, actx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(150, actx.currentTime + 0.25);
+    
+    gain.gain.setValueAtTime(0.2, actx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, actx.currentTime + 0.25);
+    
+    osc.start(); osc.stop(actx.currentTime + 0.25);
+  }
+
+  function initPlatforms() {
+    platforms = [
+      { id: 0, x: 50, y: 460, w: 220, h: 60, falling: false, fallSpeed: 0 },
+      { id: 1, x: 340, y: 460, w: 220, h: 60, falling: false, fallSpeed: 0 },
+      { id: 2, x: 630, y: 460, w: 220, h: 60, falling: false, fallSpeed: 0 }
+    ];
+  }
+
+  window.addEventListener('keydown', e => {
+    if (keys.hasOwnProperty(e.key)) keys[e.key] = true;
+    if (keys.hasOwnProperty(e.key.toLowerCase())) keys[e.key.toLowerCase()] = true;
+  });
+  window.addEventListener('keyup', e => {
+    if (keys.hasOwnProperty(e.key)) keys[e.key] = false;
+    if (keys.hasOwnProperty(e.key.toLowerCase())) keys[e.key.toLowerCase()] = false;
+  });
+
+  document.getElementById('btn-start').addEventListener('click', startGame);
+  document.getElementById('btn-restart').addEventListener('click', startGame);
+
+  function startGame() {
+    initAudio(); // Permiso de audio al hacer clic
+    document.getElementById('screen-start').classList.add('hidden');
+    document.getElementById('screen-gameover').classList.add('hidden');
+    score = 0; lives = 3; round = 1;
+    resetRound();
+    state = 'playing';
+  }
+
+  function resetRound() {
+    initPlatforms();
+    player.x = 425; player.y = 100; player.vy = 0;
+    currentWord = wordsDB[Math.floor(Math.random() * wordsDB.length)];
+    timer = Math.max(2.5, 6.0 - (round * 0.2)); // Mínimo 2.5 seg, empieza en 6
+    state = 'playing';
+  }
+
+  function gameOver() {
+    state = 'gameover';
+    document.getElementById('screen-gameover').classList.remove('hidden');
+    document.getElementById('final-score').innerText = `Rondas superadas: ${score}`;
+    let typeName = platNames[currentWord.type];
+    document.getElementById('correction-text').innerText = 
+      `La palabra ${currentWord.w} es ${typeName}.\n(${currentWord.tilde})`;
+      
+    if (typeof setStatus === 'function') {
+        setScore(Math.min(100, Math.floor(score * 10)));
+        setStatus("failed");
+        finishSCORM();
+    }
+  }
+
+  function update() {
+    if (state === 'menu' || state === 'gameover') return;
+
+    handleStressMusic(); // Música dinámica
+
+    if (keys.ArrowLeft || keys.a) player.x -= player.speed;
+    if (keys.ArrowRight || keys.d) player.x += player.speed;
+    
+    if (player.x < 0) player.x = 0;
+    if (player.x + player.w > canvas.width) player.x = canvas.width - player.w;
+
+    player.vy += player.gravity;
+    player.y += player.vy;
+    player.grounded = false;
+
+    platforms.forEach(plat => {
+      if (player.vy > 0 && 
+          player.y + player.h >= plat.y && 
+          player.y + player.h <= plat.y + 25 &&
+          player.x + player.w > plat.x && 
+          player.x < plat.x + plat.w) {
+        player.y = plat.y - player.h;
+        player.vy = plat.falling ? plat.fallSpeed : 0; // Si cae, el jugador cae con ella
+        player.grounded = true;
+      }
+    });
+
+    if (keys[' '] && player.grounded) {
+      player.vy = player.jumpPower;
+      playJump();
+    }
+
+    // Muerte por lava
+    if (player.y > canvas.height) {
+      playOOF();
+      lives--;
+      if (lives > 0) {
+        resetRound();
+      } else {
+        gameOver();
+      }
+    }
+
+    if (state === 'playing') {
+      timer -= 1/60; 
+      if (timer <= 0) {
+        timer = 0;
+        state = 'dropping';
+        dropTimer = 1.5; 
+        
+        platforms.forEach(plat => {
+          if (plat.id !== currentWord.type) plat.falling = true;
+        });
+      }
+    } else if (state === 'dropping') {
+      dropTimer -= 1/60;
+      platforms.forEach(plat => {
+        if (plat.falling) {
+          plat.fallSpeed += 0.5; // Aceleración de caída
+          plat.y += plat.fallSpeed;
+        }
+      });
+
+      if (dropTimer <= 0) {
+        if (player.y < canvas.height - 100) {
+          score++; round++;
+          
+          if (score >= 10 && typeof setStatus === 'function') {
+              setScore(100);
+              setStatus("passed");
+              // Continuamos jugando para hacer record
+          }
+          
+          resetRound();
+        }
+      }
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Nubes de fondo (Estilo Skybox clásico)
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+    ctx.fillRect(100, 100, 150, 40); ctx.fillRect(120, 80, 100, 40);
+    ctx.fillRect(600, 200, 200, 50); ctx.fillRect(630, 170, 120, 50);
+
+    // Lava estilo neón
+    let time = Date.now() / 200;
+    ctx.fillStyle = '#c0392b';
+    ctx.beginPath();
+    ctx.moveTo(0, canvas.height);
+    for(let i=0; i<=canvas.width; i+=20) {
+      let wave = Math.sin(i*0.05 + time) * 12;
+      ctx.lineTo(i, canvas.height - 40 + wave);
+    }
+    ctx.lineTo(canvas.width, canvas.height);
+    ctx.fill();
+    // Brillos de lava
+    ctx.fillStyle = '#f1c40f';
+    for(let i=0; i<=canvas.width; i+=50) {
+      let wave = Math.cos(i*0.05 + time) * 20;
+      ctx.fillRect(i, canvas.height - 20 + wave, 8, 8);
+    }
+
+    if (state === 'menu') return;
+
+    // Interfaz estilo Roblox Topbar
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(0, 0, canvas.width, 50);
+    ctx.fillStyle = '#fff';
+    ctx.font = '20px "Fredoka One"';
+    ctx.textAlign = 'left';
+    ctx.fillText(`Ronda: ${round}   |   Score: ${score}`, 20, 32);
+    
+    ctx.textAlign = 'right';
+    let heartStr = "🟥".repeat(lives);
+    ctx.fillText(`Vidas: ${heartStr}`, canvas.width - 20, 32);
+
+    // Palabra Central
+    if (currentWord) {
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fff';
+      ctx.font = '55px "Fredoka One"';
+      ctx.shadowColor = '#000'; ctx.shadowBlur = 0; ctx.shadowOffsetX = 4; ctx.shadowOffsetY = 4;
+      ctx.fillText(currentWord.w, canvas.width/2, 130);
+      ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
+    }
+
+    // Temporizador tenso
+    if (state === 'playing') {
+      ctx.fillStyle = timer < 2.0 ? '#e74c3c' : '#f1c40f';
+      ctx.font = '60px "Fredoka One"';
+      
+      // Efecto temblor si queda poco tiempo
+      let shakeX = (timer < 2.0) ? (Math.random() * 4 - 2) : 0;
+      let shakeY = (timer < 2.0) ? (Math.random() * 4 - 2) : 0;
+      
+      ctx.shadowColor = '#000'; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 3;
+      ctx.fillText(timer.toFixed(1), (canvas.width/2) + shakeX, 200 + shakeY);
+      ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
+    }
+
+    // Dibujar Plataformas (Estilo Bloques "Studs" de Roblox)
+    platforms.forEach(plat => {
+      ctx.fillStyle = platColors[plat.id];
+      ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+      
+      // Borde lateral para dar 3D
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.fillRect(plat.x, plat.y + plat.h - 10, plat.w, 10);
+      ctx.fillRect(plat.x + plat.w - 10, plat.y, 10, plat.h);
+
+      // Dibujar los "Studs" (conectores de lego clásicos en la parte superior)
+      ctx.fillStyle = 'rgba(255,255,255,0.2)';
+      for(let sx = plat.x + 10; sx < plat.x + plat.w - 10; sx += 20) {
+        ctx.fillRect(sx, plat.y + 4, 12, 4); // Brillo
+        ctx.fillStyle = 'rgba(0,0,0,0.1)';
+        ctx.fillRect(sx, plat.y + 8, 12, 4); // Sombra
+        ctx.fillStyle = 'rgba(255,255,255,0.2)';
+      }
+
+      ctx.fillStyle = '#fff';
+      ctx.font = '22px "Fredoka One"';
+      ctx.textAlign = 'center';
+      ctx.shadowColor = '#000'; ctx.shadowOffsetX = 2; ctx.shadowOffsetY = 2;
+      ctx.fillText(platNames[plat.id], plat.x + plat.w/2, plat.y + 40);
+      ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
+    });
+
+    // --- DIBUJAR JUGADOR ("NOOB" DE ROBLOX R6) ---
+    // Brazo izquierdo (detrás)
+    ctx.fillStyle = '#f1c40f'; // Amarillo
+    ctx.fillRect(player.x - 12, player.y + 20, 16, 25);
+    
+    // Pierna Izquierda (Verde)
+    ctx.fillStyle = '#27ae60';
+    ctx.fillRect(player.x + 2, player.y + 40, 16, 25);
+    
+    // Pierna Derecha (Verde)
+    ctx.fillStyle = '#1e8449'; // Más oscuro para profundidad
+    ctx.fillRect(player.x + 22, player.y + 40, 16, 25);
+    
+    // Torso (Azul)
+    ctx.fillStyle = '#2980b9';
+    ctx.fillRect(player.x, player.y + 15, 40, 30);
+    // Relieve del torso
+    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    ctx.fillRect(player.x, player.y + 40, 40, 5);
+
+    // Brazo derecho (delante)
+    ctx.fillStyle = '#f39c12'; // Amarillo oscuro
+    ctx.fillRect(player.x + 36, player.y + 20, 16, 25);
+
+    // Cabeza (Amarilla)
+    ctx.fillStyle = '#f1c40f';
+    ctx.fillRect(player.x + 5, player.y - 15, 30, 30);
+    
+    // Cara "OOF"
+    ctx.fillStyle = '#000';
+    ctx.fillRect(player.x + 12, player.y - 5, 4, 4); // ojo izq
+    ctx.fillRect(player.x + 24, player.y - 5, 4, 4); // ojo der
+    
+    // Si cae, pone cara triste/OOF, si no, sonrisa
+    if(player.y > canvas.height - 150 && state !== 'menu') {
+       ctx.fillRect(player.x + 16, player.y + 4, 8, 6); // boca abierta OOF
+    } else {
+       ctx.beginPath();
+       ctx.arc(player.x + 20, player.y + 2, 6, 0.2, Math.PI-0.2); // sonrisa
+       ctx.stroke();
+    }
+  }
+
+  function gameLoop() {
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
+  }
+
+  gameLoop();
+</script>
+</body>
+</html>
