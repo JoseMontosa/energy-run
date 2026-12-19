@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entrenador SdA1</title>
+    <style>
+        :root { --bg-color: #0b1120; --text-color: #e2e8f0; --primary: #38bdf8; --secondary: #4ade80; --danger: #f87171; --panel-bg: #1e293b; --panel-border: #334155; --accent: #fcd34d; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg-color); color: var(--text-color); margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        h1, h2, h3 { color: var(--primary); text-align: center; margin-top: 0; }
+        .screen { display: none; width: 100%; max-width: 900px; background: var(--panel-bg); padding: 30px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); border: 1px solid var(--panel-border); margin-top: 20px; }
+        .screen.active { display: block; }
+        button { background: var(--primary); color: #0f172a; font-weight: bold; border: none; padding: 12px 24px; cursor: pointer; border-radius: 6px; font-size: 1.1em; margin: 10px; transition: transform 0.1s; }
+        button:hover { filter: brightness(1.1); transform: translateY(-2px); }
+        button:disabled { background: #64748b; cursor: not-allowed; transform: none; filter: none; }
+        button.action-btn { background: var(--secondary); }
+        button.hint-btn { background: #f59e0b; color: #fff; font-size: 0.9em; padding: 8px 16px; display: flex; align-items: center; gap: 5px; margin: 0; }
+        .problem-text { font-size: 1.3em; background: #0f172a; padding: 20px; border-left: 4px solid var(--primary); border-radius: 4px; margin-bottom: 20px; line-height: 1.5; }
+        .input-group { margin: 15px 0; }
+        .input-group label { display: block; font-weight: bold; margin-bottom: 5px; color: var(--accent); }
+        input[type="text"], input[type="number"] { width: 100%; padding: 10px; font-size: 1.1em; background: #0f172a; color: #fff; border: 1px solid var(--panel-border); border-radius: 6px; box-sizing: border-box; }
+        input[type="number"] { width: 120px; text-align: center; }
+        .msg { font-weight: bold; margin: 15px 0; text-align: center; min-height: 24px; font-size: 1.1em; }
+        .error { color: var(--danger); }
+        .success { color: var(--secondary); }
+        .hint-box { background: #451a03; border: 1px solid #b45309; padding: 10px; border-radius: 6px; margin: 15px 0; display: none; color: #fde68a; font-style: italic; }
+        .progress-hud { display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 900px; margin-bottom: 10px; }
+        .hud-item { font-size: 1.2em; font-weight: bold; color: var(--secondary); background: var(--panel-bg); padding: 8px 15px; border-radius: 6px; border: 1px solid var(--panel-border); }
+        .score-hud { color: var(--accent); }
+        .phase-indicator { display: flex; justify-content: space-between; margin-bottom: 20px; background: #0f172a; padding: 10px; border-radius: 6px; }
+        .phase-step { color: #64748b; font-weight: bold; font-size: 0.9em; padding: 5px 10px; border-radius: 4px; }
+        .phase-step.active { background: var(--primary); color: #0f172a; }
+        .phase-step.done { color: var(--secondary); }
+        .row-flex { display: flex; gap: 15px; align-items: center; flex-wrap: wrap; margin-bottom: 15px; }
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px; }
+        .stat-card { background: #0f172a; padding: 15px; border-radius: 6px; border: 1px solid var(--panel-border); text-align: center; }
+        .stat-value { font-size: 1.5em; font-weight: bold; color: var(--primary); margin-top: 5px; }
+
+        /* TECLADO MATEMÁTICO DIGITIAL STYLES */
+        .math-display {
+            background: #000;
+            color: #38bdf8;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 2em;
+            text-align: center;
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid var(--primary);
+            min-height: 40px;
+            margin-bottom: 20px;
+            letter-spacing: 2px;
+            box-shadow: inset 0 0 10px rgba(56, 189, 248, 0.2);
+        }
+        .keypad-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            max-width: 450px;
+            margin: 0 auto 20px auto;
+        }
+        .keypad-btn {
+            background: #0f172a;
+            color: #fff;
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            font-size: 1.5em;
+            padding: 15px 0;
+            margin: 0;
+            cursor: pointer;
+            transition: all 0.1s;
+        }
+        .keypad-btn:hover {
+            background: #334155;
+            transform: scale(1.05);
+        }
+        .keypad-btn.op-btn {
+            background: #1e3a8a;
+            color: #38bdf8;
+            border-color: #3b82f6;
+        }
+        .keypad-btn.op-btn:hover { background: #2563eb; color: #fff; }
+        .keypad-btn.ctrl-btn {
+            background: #7f1d1d;
+            color: #f87171;
+            border-color: #ef4444;
+        }
+        .keypad-btn.ctrl-btn:hover { background: #dc2626; color: #fff; }
+    </style>
+</head>
+<body>
+    <div class="progress-hud" id="hud" style="display: none;">
+        <div class="hud-item" id="probNum">PROBLEMA 1 / 6</div>
+        <div class="hud-item score-hud" id="probScore">RENDIMIENTO: 100%</div>
+        <button onclick="toggleAudio()" style="margin:0; padding: 8px; font-size:0.9em;">Sonido: <span id="sndStatus">ON</span></button>
+    </div>
+    <div id="screenIntro" class="screen active">
+        <h1>MISIÓN: RESUELVE EL PROBLEMA</h1>
+        <h2>Comprende, planifica, calcula y comprueba</h2>
+        <div class="problem-text" style="font-size: 1.1em; border-color: var(--secondary);">
+            <p>Bienvenido al Centro de Entrenamiento Matemático.</p>
+            <p>En cada misión deberás enfrentarte a un problema siguiendo estrictamente estos pasos:</p>
+            <ol>
+                <li><strong>LEER</strong> el enunciado con atención.</li>
+                <li>Identificar <strong>QUÉ TE PREGUNTAN</strong>.</li>
+                <li>Seleccionar los <strong>DATOS</strong> necesarios (e ignorar los innecesarios).</li>
+                <li><strong>PLANIFICAR</strong> qué operaciones necesitas hacer.</li>
+                <li><strong>RESOLVER</strong> los cálculos.</li>
+                <li>Redactar una <strong>RESPUESTA</strong> final.</li>
+                <li><strong>COMPROBAR</strong> si el resultado es razonable.</li>
+            </ol>
+            <p style="color: var(--danger); font-weight: bold;">ATENCIÓN: Cada error que cometas restará porcentaje a tu rendimiento en el problema de forma IRREVERSIBLE.</p>
+            <p style="color: #f59e0b; font-weight: bold;">NUEVO: Dispones de un botón de PISTA (💡). Usarlo resta puntos, pero no cuenta como error.</p>
+            <p style="color: var(--accent); font-weight: bold;">Si finalizas un problema con menos del 80%, deberás repetirlo con otros datos.</p>
+        </div>
+        <center><button onclick="startTraining()">COMENZAR ENTRENAMIENTO</button></center>
+    </div>
+    <div id="screenGame" class="screen">
+        <div class="phase-indicator" id="phaseInd">
+            <div class="phase-step" id="ind_1">1 LEER</div>
+            <div class="phase-step" id="ind_2">2 PREGUNTA</div>
+            <div class="phase-step" id="ind_3">3 DATOS</div>
+            <div class="phase-step" id="ind_4">4 PLAN</div>
+            <div class="phase-step" id="ind_5">5 RESOLVER</div>
+            <div class="phase-step" id="ind_6">6 RESPONDER</div>
+            <div class="phase-step" id="ind_7">7 COMPROBAR</div>
+        </div>
+        <button id="btnShowText" onclick="toggleProblemText()" style="display:none; font-size:0.8em; margin-top:-10px;">VER ENUNCIADO</button>
+        <div class="problem-text" id="problemText"></div>
+        <div id="workspace"></div>
+        <div style="display:flex; justify-content:center; margin-top:10px;">
+            <button id="btnHint" class="hint-btn" onclick="useHint()">💡 PISTA (-3 %)</button>
+        </div>
+        <div class="hint-box" id="hintBox"></div>
+        <div class="msg" id="msgArea"></div>
+        
+        <center>
+            <button id="btnAction" class="action-btn" onclick="processPhase()">CONTINUAR</button>
+        </center>
+    </div>
+    <div id="screenProbResult" class="screen">
+        <h1 id="probResultTitle"></h1>
+        <div class="problem-text" id="probResultMsg" style="text-align: center;"></div>
+        <center><button onclick="nextQueue()">CONTINUAR ENTRENAMIENTO</button></center>
+    </div>
+    <div id="screenFinal" class="screen">
+        <h1>INFORME DE RESOLUCIÓN DE PROBLEMAS</h1>
+        <div id="finalReportContent"></div>
+    </div>
+    <script>
+let scormAPI = null;
+function findAPI(win) {
+    let attempts = 0;
+    while ((win.API == null) && (win.parent != null) && (win.parent != win)) {
+        attempts++;
+        if (attempts > 7) return null;
+        win = win.parent;
+    }
+    return win.API;
+}
+function initSCORM() {
+    scormAPI = findAPI(window);
+    if (scormAPI) {
+        scormAPI.LMSInitialize("");
+        scormAPI.LMSSetValue("cmi.core.lesson_status", "incomplete");
+    }
+}
+function setScore(score) {
+    if (scormAPI) {
+        scormAPI.LMSSetValue("cmi.core.score.raw", score);
+        scormAPI.LMSSetValue("cmi.core.score.min", "0");
+        scormAPI.LMSSetValue("cmi.core.score.max", "100");
+        if (score >= 80) scormAPI.LMSSetValue("cmi.core.lesson_status", "passed");
+        else scormAPI.LMSSetValue("cmi.core.lesson_status", "failed");
+        scormAPI.LMSCommit("");
+    }
+}
+function setSuspendData(data) {
+    if (scormAPI) {
+        scormAPI.LMSSetValue("cmi.suspend_data", data);
+        scormAPI.LMSCommit("");
+    }
+}
+function finishSCORM() { if (scormAPI) scormAPI.LMSFinish(""); }
+window.onload = initSCORM;
+window.onunload = finishSCORM;
+
+</script>
+    <script>
+        let audioCtx = null;
+        let soundOn = true;
+        function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+        function toggleAudio() { soundOn = !soundOn; document.getElementById('sndStatus').innerText = soundOn ? "ON" : "OFF"; }
+        function playTone(freq, type, dur) {
+            if(!soundOn || !audioCtx) return;
+            try {
+                let osc = audioCtx.createOscillator();
+                let gain = audioCtx.createGain();
+                osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(); osc.stop(audioCtx.currentTime + dur);
+            } catch(e){}
+        }
+        function sndCorrect() { playTone(600, 'sine', 0.1); setTimeout(()=>playTone(800, 'sine', 0.2), 100); }
+        function sndError() { playTone(200, 'sawtooth', 0.3); }
+        function sndPhase() { playTone(500, 'triangle', 0.1); }
+        function sndPass() { playTone(400, 'square', 0.1); setTimeout(()=>playTone(600, 'square', 0.1), 100); setTimeout(()=>playTone(800, 'square', 0.3), 200); }
+        function sndFail() { playTone(300, 'sawtooth', 0.3); setTimeout(()=>playTone(200, 'sawtooth', 0.4), 300); }
+        function sndHint() { playTone(700, 'sine', 0.15); }
+        function sndKey() { playTone(450, 'sine', 0.05); }
+
+        function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+        const problemTemplates = [
+            {
+                id: 1, type: "basico",
+                gen: function(attempt) {
+                    let v = randInt(1,3);
+                    if(attempt === 1) v = 3;
+                    if(v===1) { 
+                        let cant = randInt(15, 30); let precio = randInt(3, 8); 
+                        return { 
+                            text: `Una papelería vende cuadernos a ${precio} € cada uno. Hoy han vendido ${cant} cuadernos. ¿Cuánto dinero han ingresado por la venta de cuadernos?`, 
+                            ansQ: ["ingresado", "dinero", "ganado", "euros", "venta"], 
+                            dataReq: [{lbl: "Precio por cuaderno (€)", val: precio}, {lbl: "Cuadernos vendidos", val: cant}], 
+                            planSteps: [{ check: (exp) => checkSingleOp(exp, precio, '*', cant) || checkSingleOp(exp, cant, '*', precio) }],
+                            result: cant*precio, 
+                            semG: [["€", "euro", "euros"], ["cuadernos", "ingresado", "ganado", "venta"]], 
+                            checkTest: {txt: `Si ingresaron ${cant*precio} € y cada uno vale ${precio} €, ¿cuántos vendieron?`, val: cant} 
+                        }; 
+                    }
+                    if(v===2) { 
+                        let total = randInt(120, 200); let gastos = randInt(40, 80); 
+                        return { 
+                            text: `Mario tenía ahorrados ${total} € en su hucha. Se ha comprado unas zapatillas que cuestan ${gastos} €. ¿Cuánto dinero le queda en la hucha?`, 
+                            ansQ: ["queda", "dinero", "sobra", "hucha", "euros"], 
+                            dataReq: [{lbl: "Dinero ahorrado (€)", val: total}, {lbl: "Precio zapatillas (€)", val: gastos}], 
+                            planSteps: [{ check: (exp) => checkSingleOp(exp, total, '-', gastos) }],
+                            result: total-gastos, 
+                            semG: [["€", "euro", "euros"], ["queda", "quedan", "sobra", "sobran", "hucha"]], 
+                            checkTest: {txt: `Si le quedan ${total-gastos} € y gastó ${gastos} €, ¿cuánto tenía al principio?`, val: total} 
+                        }; 
+                    }
+                    let kilos = (attempt === 1) ? 27 : randInt(20, 40); 
+                    let sacos = (attempt === 1) ? 4 : randInt(3, 6);
+                    return { 
+                        text: `Un agricultor tiene ${kilos} kilos de patatas y quiere repartirlos a partes iguales en ${sacos} sacos. ¿Cuántos kilos pondrá en cada saco?`, 
+                        ansQ: ["kilos", "saco", "pesa", "cada"], 
+                        dataReq: [{lbl: "Kilos totales", val: kilos}, {lbl: "Número de sacos", val: sacos}], 
+                        planSteps: [{ check: (exp) => checkSingleOp(exp, kilos, '/', sacos) }],
+                        result: kilos/sacos, 
+                        semG: [["kg", "kilo", "kilos", "kilogramo", "kilogramos"], ["saco", "sacos", "cada"]], 
+                        checkTest: {txt: `Si hay ${sacos} sacos con ${kilos/sacos} kg cada uno, ¿cuántos kg hay en total?`, val: kilos} 
+                    };
+                }
+            },
+            {
+                id: 2, type: "dos_op",
+                gen: function() {
+                    let v = randInt(1,2);
+                    if(v===1) { 
+                        let p1 = randInt(12, 25); let p2 = randInt(8, 15); let pag = randInt(50, 100); 
+                        while(pag < p1+p2) pag += 20; 
+                        let sum = p1 + p2;
+                        return { 
+                            text: `Lucía compra un libro por ${p1} € y un estuche por ${p2} €. Si paga con un billete de ${pag} €, ¿cuánto le devolverán?`, 
+                            ansQ: ["devolverán", "vuelta", "sobra", "cambio"], 
+                            dataReq: [{lbl: "Precio libro (€)", val: p1}, {lbl: "Precio estuche (€)", val: p2}, {lbl: "Billete entregado (€)", val: pag}], 
+                            planSteps: [
+                                { check: (exp) => checkSingleOp(exp, p1, '+', p2) || checkSingleOp(exp, p2, '+', p1) },
+                                { check: (exp) => checkSingleOp(exp, pag, '-', sum) }
+                            ],
+                            result: pag-sum, 
+                            semG: [["€", "euro", "euros"], ["devuelven", "devolveran", "cambio", "sobra", "vuelta"]], 
+                            checkTest: {txt: `Gasto total (${sum} €) + Cambio (${pag-sum} €) = ¿Cuánto entregó?`, val: pag} 
+                        }; 
+                    }
+                    let cajas = randInt(4, 8); let uds = randInt(10, 20); let usadas = randInt(15, 30); 
+                    let tot = cajas * uds;
+                    return { 
+                        text: `En la escuela hay ${cajas} cajas de tizas. Cada caja tiene ${uds} tizas. Si los profesores ya han usado ${usadas} tizas en total, ¿cuántas tizas quedan sin usar?`, 
+                        ansQ: ["tizas", "quedan", "sobran", "sin usar"], 
+                        dataReq: [{lbl: "Número de cajas", val: cajas}, {lbl: "Tizas por caja", val: uds}, {lbl: "Tizas usadas", val: usadas}], 
+                        planSteps: [
+                            { check: (exp) => checkSingleOp(exp, cajas, '*', uds) || checkSingleOp(exp, uds, '*', cajas) },
+                            { check: (exp) => checkSingleOp(exp, tot, '-', usadas) }
+                        ],
+                        result: tot-usadas, 
+                        semG: [["tiza", "tizas"], ["queda", "quedan", "sobran", "sin usar"]], 
+                        checkTest: {txt: `Si quedan ${tot-usadas} tizas y gastaron ${usadas}, ¿cuántas había en total?`, val: tot} 
+                    };
+                }
+            },
+            {
+                id: 3, type: "inutiles",
+                gen: function() {
+                    let km = randInt(150, 300); let horas = randInt(2, 4); let edad = randInt(35, 50); let coches = randInt(2, 5); 
+                    return { 
+                        text: `Un conductor de ${edad} años viaja con su familia en ${coches} coches. En su ruta, recorre ${km} kilómetros en ${horas} horas yendo a la misma velocidad. ¿Cuántos kilómetros recorre en una hora?`, 
+                        ansQ: ["kilómetros", "hora", "velocidad", "recorre"], 
+                        dataReq: [{lbl: "Distancia total (km)", val: km}, {lbl: "Tiempo (horas)", val: horas}], 
+                        dataFake: [{lbl: "Edad conductor", val: edad}, {lbl: "Número de coches", val: coches}], 
+                        planSteps: [{ check: (exp) => checkSingleOp(exp, km, '/', horas) }],
+                        result: km/horas, 
+                        semG: [["km", "kilometro", "kilometros", "kilómetros"], ["hora", "horas"]], 
+                        checkTest: {txt: `Si hace ${km/horas} km en 1 hora, ¿cuánto hará en ${horas} horas?`, val: km} 
+                    };
+                }
+            },
+            {
+                id: 4, type: "tres_pasos",
+                gen: function() {
+                    let a = randInt(20, 40); let b = randInt(10, 20); let c = randInt(15, 25); let div = randInt(2, 4); 
+                    let sum = a+b+c; 
+                    while(sum % div !== 0) { c++; sum = a+b+c; } 
+                    let step1 = a + b;
+                    return { 
+                        text: `Tres amigos juntan sus cromos. Ana tiene ${a}, Luis tiene ${b} y Carlos tiene ${c}. Deciden juntarlos todos y repartirlos a partes iguales entre ${div} álbumes. ¿Cuántos cromos pondrán en cada álbum?`, 
+                        ansQ: ["cromos", "álbum", "álbumes", "pondrán", "cada"], 
+                        dataReq: [{lbl: "Cromos Ana", val: a}, {lbl: "Cromos Luis", val: b}, {lbl: "Cromos Carlos", val: c}, {lbl: "Número de álbumes", val: div}], 
+                        planSteps: [
+                            { check: (exp) => checkSingleOp(exp, a, '+', b) || checkSingleOp(exp, b, '+', a) },
+                            { check: (exp) => checkSingleOp(exp, step1, '+', c) || checkSingleOp(exp, c, '+', step1) },
+                            { check: (exp) => checkSingleOp(exp, sum, '/', div) }
+                        ],
+                        result: sum/div, 
+                        semG: [["cromo", "cromos"], ["album", "albumes", "álbum", "álbumes", "cada"]], 
+                        checkTest: {txt: `Si ponen ${sum/div} cromos en ${div} álbumes, ¿cuántos cromos juntaron en total?`, val: sum} 
+                    };
+                }
+            },
+            {
+                id: 5, type: "deducir",
+                gen: function() {
+                    let precio = randInt(40, 80); let desc = randInt(5, 15); let orig = precio * 2; 
+                    return { 
+                        text: `Una tienda vende una bicicleta que originalmente costaba el doble de ${precio} €. Hoy tiene una rebaja directa de ${desc} €. ¿Cuál es el precio final de la bicicleta con la rebaja?`, 
+                        ansQ: ["precio", "final", "rebaja", "cuesta"], 
+                        dataReq: [{lbl: "Mitad del precio original", val: precio}, {lbl: "Rebaja (€)", val: desc}], 
+                        planSteps: [
+                            { check: (exp) => checkSingleOp(exp, precio, '*', 2) || checkSingleOp(exp, 2, '*', precio) },
+                            { check: (exp) => checkSingleOp(exp, orig, '-', desc) }
+                        ],
+                        result: orig-desc, 
+                        semG: [["€", "euro", "euros"], ["precio", "cuesta", "final"]], 
+                        checkTest: {txt: `Si el precio final es ${orig-desc} € y le rebajaron ${desc} €, ¿cuál era el precio original?`, val: orig} 
+                    };
+                }
+            },
+            {
+                id: 6, type: "integracion",
+                gen: function() {
+                    let entradas = randInt(4, 7); let precioE = randInt(8, 12); let palomitas = randInt(3, 5); let precioP = randInt(3, 5); 
+                    let totE = entradas * precioE;
+                    let totP = palomitas * precioP;
+                    let total = totE + totP; 
+                    return { 
+                        text: `Un grupo de amigos va al cine. Compran ${entradas} entradas a ${precioE} € cada una, y deciden comprar ${palomitas} cubos de palomitas a ${precioP} € cada cubo. Además, el cine tiene 5 salas. ¿Cuánto dinero gastan en total entre entradas y palomitas?`, 
+                        ansQ: ["dinero", "gastan", "total", "cuestan"], 
+                        dataReq: [{lbl: "Entradas", val: entradas}, {lbl: "Precio por entrada", val: precioE}, {lbl: "Cubos de palomitas", val: palomitas}, {lbl: "Precio por cubo", val: precioP}], 
+                        dataFake: [{lbl: "Salas de cine", val: 5}], 
+                        planSteps: [
+                            { check: (exp) => checkSingleOp(exp, entradas, '*', precioE) || checkSingleOp(exp, precioE, '*', entradas) },
+                            { check: (exp) => checkSingleOp(exp, palomitas, '*', precioP) || checkSingleOp(exp, precioP, '*', palomitas) },
+                            { check: (exp) => checkSingleOp(exp, totE, '+', totP) || checkSingleOp(exp, totP, '+', totE) }
+                        ],
+                        result: total, 
+                        semG: [["€", "euro", "euros"], ["gastan", "total", "cuestan"]], 
+                        checkTest: {txt: `Si las entradas costaron ${totE} € y en total gastaron ${total} €, ¿cuánto gastaron en palomitas?`, val: totP} 
+                    };
+                }
+            }
+        ];
+
+        // Helper to validate single operation expression against expected numbers and operator
+        function checkSingleOp(exprStr, n1, op, n2) {
+            // Parse exprStr e.g. "27 ÷ 4" -> ["27", "/", "4"]
+            let tokens = exprStr.trim().split(" ");
+            if(tokens.length !== 3) return false;
+            let v1 = parseFloat(tokens[0]);
+            let o = tokens[1];
+            let v2 = parseFloat(tokens[2]);
+            return (Math.abs(v1 - n1) < 0.001 && o === op && Math.abs(v2 - n2) < 0.001);
+        }
+
+        let queue = [];
+        let currP = null;
+        let currIndex = 0;
+        let totalRequired = 6;
+        let pScore = 100;
+        let currentPhase = 1;
+        let currentPlanStep = 0; // Tracking multi-step planning
+        let mathExpr = ""; // Expression string built on math keypad e.g. "27 ÷ 4"
+        let pistasUsadas = { leer: 0, pregunta: 0, datos: 0, plan: 0, resolver: 0, responder: 0, comprobar: 0 };
+        let pistasPenalty = 0;
+        let hintState = 0;
+        
+        let globalStats = { comprension:[], datos:[], planificacion:[], calculo:[], respuesta:[], comprobacion:[], pistasCount: 0, pistasPenalty: 0, probScores:{} };
+
+        const hintTexts = [
+            ["Lee despacio el enunciado completo antes de continuar.", "Fíjate especialmente en la última pregunta.", "Busca qué cantidad o información concreta te pide averiguar."],
+            ["Relee la última frase del problema.", "Pregúntate: ¿qué dato no conozco y tengo que descubrir?", "Escribe con tus palabras qué cantidad debes calcular."],
+            ["Busca solo los datos relacionados con lo que te preguntan.", "No todos los números del enunciado tienen que utilizarse.", "Piensa qué datos necesitas para poder realizar la primera operación."],
+            ["Piensa qué cantidad necesitas obtener primero.", "Busca en el enunciado qué números intervienen en ese cálculo.", "Elige las cifras y el signo de operación adecuados para construir el cálculo."],
+            ["Revisa la operación que has planteado.", "Calcula paso a paso y comprueba cada resultado antes de continuar.", "Vuelve a calcular la operación usando el resultado del paso anterior."],
+            ["Tu respuesta debe contestar exactamente a lo que pregunta el problema.", "Incluye el resultado numérico y su unidad, si corresponde.", "Escribe una frase breve que indique qué cantidad corresponde a cada objeto o situación del problema."],
+            ["Usa el resultado obtenido para reconstruir los datos del enunciado.", "Comprueba si al hacer la operación inversa recuperas la cantidad inicial.", "Pregúntate si el resultado tiene sentido en la situación descrita."]
+        ];
+
+        function initQueue() {
+            queue = [];
+            for(let i=0; i<6; i++) { queue.push({ id: problemTemplates[i].id, tpl: problemTemplates[i], attempt: 1, originalIndex: i+1 }); }
+            currIndex = 1;
+            globalStats = { comprension:[], datos:[], planificacion:[], calculo:[], respuesta:[], comprobacion:[], pistasCount: 0, pistasPenalty: 0, probScores:{} };
+        }
+
+        function startTraining() {
+            initAudio();
+            initQueue();
+            document.getElementById('screenIntro').classList.remove('active');
+            document.getElementById('hud').style.display = 'flex';
+            loadProblemFromQueue();
+        }
+
+        function loadProblemFromQueue() {
+            if(queue.length === 0) { finishGlobal(); return; }
+            let item = queue[0];
+            currP = item.tpl.gen(item.attempt);
+            currP.meta = item;
+            pScore = 100;
+            currentPhase = 1;
+            currentPlanStep = 0;
+            mathExpr = "";
+            pistasUsadas = { leer: 0, pregunta: 0, datos: 0, plan: 0, resolver: 0, responder: 0, comprobar: 0 };
+            pistasPenalty = 0;
+            hintState = 0;
+            
+            document.getElementById('probNum').innerText = `PROBLEMA ${item.originalIndex} / ${totalRequired}`;
+            if(item.attempt > 1) document.getElementById('probNum').innerText += ` (Intento ${item.attempt})`;
+            
+            updateHUD();
+            renderPhase();
+            document.getElementById('screenProbResult').classList.remove('active');
+            document.getElementById('screenGame').classList.add('active');
+        }
+
+        function updateHUD() {
+            document.getElementById('probScore').innerText = `RENDIMIENTO: ${pScore}%`;
+            if (pScore < 80) document.getElementById('probScore').style.color = 'var(--danger)';
+            else document.getElementById('probScore').style.color = 'var(--accent)';
+            for(let i=1; i<=7; i++) {
+                let el = document.getElementById(`ind_${i}`);
+                el.className = "phase-step";
+                if(i < currentPhase) el.classList.add("done");
+                if(i === currentPhase) el.classList.add("active");
+            }
+        }
+
+        function penalize(points, category) {
+            pScore -= points;
+            if(pScore < 0) pScore = 0;
+            if(!currP.stats) currP.stats = {};
+            if(!currP.stats[category]) currP.stats[category] = 0;
+            currP.stats[category] -= points;
+            updateHUD();
+        }
+
+        function toggleProblemText() {
+            let el = document.getElementById('problemText');
+            if(el.style.display === 'none') { el.style.display = 'block'; document.getElementById('btnShowText').innerText = "OCULTAR ENUNCIADO"; }
+            else { el.style.display = 'none'; document.getElementById('btnShowText').innerText = "VER ENUNCIADO"; }
+        }
+
+        function resetHintUI() {
+            hintState = 0;
+            let btn = document.getElementById('btnHint');
+            btn.innerText = "💡 PISTA (-3 %)";
+            btn.disabled = false;
+            document.getElementById('hintBox').style.display = 'none';
+        }
+
+        function useHint() {
+            if(hintState >= 3) return;
+            sndHint();
+            let phaseKeys = ['leer', 'pregunta', 'datos', 'plan', 'resolver', 'responder', 'comprobar'];
+            let pk = phaseKeys[currentPhase-1];
+            pistasUsadas[pk]++;
+            globalStats.pistasCount++;
+            
+            let pnlty = 0;
+            if(hintState === 0) pnlty = 3;
+            else if(hintState === 1) pnlty = 5;
+            else if(hintState === 2) pnlty = 10;
+            
+            pScore -= pnlty;
+            pistasPenalty += pnlty;
+            globalStats.pistasPenalty += pnlty;
+            if(pScore < 0) pScore = 0;
+            updateHUD();
+            
+            let hb = document.getElementById('hintBox');
+            hb.innerHTML = hintTexts[currentPhase-1][hintState];
+            hb.style.display = 'block';
+            
+            hintState++;
+            let btn = document.getElementById('btnHint');
+            if(hintState === 1) btn.innerText = "💡 OTRA PISTA (-5 %)";
+            else if(hintState === 2) btn.innerText = "💡 ÚLTIMA PISTA (-10 %)";
+            else if(hintState >= 3) { btn.innerText = "💡 PISTAS AGOTADAS"; btn.disabled = true; }
+        }
+
+        // MATH KEYPAD CONTROLS
+        function keyInput(val) {
+            sndKey();
+            if(val === 'C') {
+                mathExpr = "";
+            } else if(val === 'DEL') {
+                if(mathExpr.length > 0) {
+                    if(mathExpr.endsWith(" ")) mathExpr = mathExpr.slice(0, -3);
+                    else mathExpr = mathExpr.slice(0, -1);
+                }
+            } else if(['+', '-', '*', '/'].includes(val)) {
+                // Ignore if empty or already ends with operator
+                if(mathExpr.length > 0 && !mathExpr.endsWith(" ")) {
+                    let opSym = val;
+                    if(val === '+') opSym = " + ";
+                    else if(val === '-') opSym = " − ";
+                    else if(val === '*') opSym = " × ";
+                    else if(val === '/') opSym = " ÷ ";
+                    mathExpr += opSym;
+                }
+            } else {
+                // Number digit
+                mathExpr += val;
+            }
+            updateMathDisplay();
+        }
+
+        function updateMathDisplay() {
+            let disp = document.getElementById('mathDisp');
+            if(disp) {
+                disp.innerText = mathExpr === "" ? " " : mathExpr;
+            }
+        }
+
+        function renderPhase() {
+            let ws = document.getElementById('workspace');
+            let msg = document.getElementById('msgArea');
+            let btn = document.getElementById('btnAction');
+            msg.innerHTML = "";
+            ws.innerHTML = "";
+            resetHintUI();
+            
+            if (currentPhase === 1) {
+                document.getElementById('problemText').style.display = 'block';
+                document.getElementById('problemText').innerText = currP.text;
+                document.getElementById('btnShowText').style.display = 'none';
+                ws.innerHTML = `<h3>FASE 1: LECTURA COMPRENSIVA</h3><p>Lee el problema con atención. Cuando lo hayas entendido, continúa.</p>`;
+                btn.innerText = "HE LEÍDO EL PROBLEMA";
+            }
+            else if (currentPhase === 2) {
+                document.getElementById('problemText').style.display = 'none';
+                document.getElementById('btnShowText').style.display = 'inline-block';
+                document.getElementById('btnShowText').innerText = "VER ENUNCIADO";
+                ws.innerHTML = `<h3>FASE 2: ¿QUÉ ME PREGUNTAN?</h3>
+                <div class="input-group">
+                    <label>Escribe con tus palabras qué tienes que averiguar:</label>
+                    <input type="text" id="inQ" placeholder="Escribe aquí..." autocomplete="off">
+                </div>`;
+                btn.innerText = "VERIFICAR";
+                setTimeout(()=>document.getElementById('inQ').focus(), 100);
+            }
+            else if (currentPhase === 3) {
+                let html = `<h3>FASE 3: ¿QUÉ DATOS NECESITO?</h3><p>Identifica los datos relevantes del problema y descarta los que no sirvan.</p>`;
+                let allData = [...currP.dataReq];
+                if(currP.dataFake) allData = allData.concat(currP.dataFake);
+                allData.sort(()=>Math.random()-0.5);
+                currP.orderedData = allData;
+                
+                html += `<div style="display:flex; flex-direction:column; gap:10px;">`;
+                allData.forEach((d, i) => {
+                    html += `<div class="row-flex" style="background:#0f172a; padding:10px; border-radius:4px;">
+                        <span style="flex:1;">${d.lbl}:</span>
+                        <select id="sel_req_${i}" style="padding:5px;">
+                            <option value="">¿Es necesario?</option>
+                            <option value="yes">Sí</option>
+                            <option value="no">No</option>
+                        </select>
+                        <input type="number" id="val_data_${i}" placeholder="Valor" disabled>
+                    </div>`;
+                });
+                html += `</div>`;
+                ws.innerHTML = html;
+                btn.innerText = "VERIFICAR DATOS";
+                allData.forEach((d, i) => {
+                    document.getElementById(`sel_req_${i}`).addEventListener('change', (e) => {
+                        let inp = document.getElementById(`val_data_${i}`);
+                        if(e.target.value === 'yes') { inp.disabled = false; inp.focus(); }
+                        else { inp.disabled = true; inp.value = ''; }
+                    });
+                });
+            }
+            else if (currentPhase === 4) {
+                mathExpr = "";
+                let totalSteps = currP.planSteps.length;
+                let stepLabel = totalSteps > 1 ? ` (PASO ${currentPlanStep + 1} DE ${totalSteps})` : "";
+                
+                ws.innerHTML = `<h3>FASE 4: PLANIFICO${stepLabel}</h3>
+                <p>Construye la operación matemática que necesitas en este paso pulsando el teclado digital.</p>
+                <div class="math-display" id="mathDisp"> </div>
+                
+                <div class="keypad-grid">
+                    <button class="keypad-btn" onclick="keyInput('1')">1</button>
+                    <button class="keypad-btn" onclick="keyInput('2')">2</button>
+                    <button class="keypad-btn" onclick="keyInput('3')">3</button>
+                    <button class="keypad-btn" onclick="keyInput('4')">4</button>
+                    <button class="keypad-btn" onclick="keyInput('5')">5</button>
+                    
+                    <button class="keypad-btn" onclick="keyInput('6')">6</button>
+                    <button class="keypad-btn" onclick="keyInput('7')">7</button>
+                    <button class="keypad-btn" onclick="keyInput('8')">8</button>
+                    <button class="keypad-btn" onclick="keyInput('9')">9</button>
+                    <button class="keypad-btn" onclick="keyInput('0')">0</button>
+                    
+                    <button class="keypad-btn op-btn" onclick="keyInput('+')">+</button>
+                    <button class="keypad-btn op-btn" onclick="keyInput('-')">−</button>
+                    <button class="keypad-btn op-btn" onclick="keyInput('*')">×</button>
+                    <button class="keypad-btn op-btn" onclick="keyInput('/')">÷</button>
+                    <button class="keypad-btn ctrl-btn" onclick="keyInput('DEL')">⌫</button>
+                </div>
+                <center><button class="keypad-btn ctrl-btn" style="padding:8px 30px; font-size:1em; width:auto;" onclick="keyInput('C')">C (Limpiar todo)</button></center>`;
+                btn.innerText = "VALIDAR PLAN";
+            }
+            else if (currentPhase === 5) {
+                ws.innerHTML = `<h3>FASE 5: RESUELVO</h3>
+                <p>Realiza los cálculos que has planificado y escribe el resultado final numérico.</p>
+                <div class="input-group" style="text-align:center;">
+                    <label>Resultado numérico final:</label>
+                    <input type="text" id="inCalc" autocomplete="off" style="font-size:1.5em; width:150px;">
+                </div>`;
+                btn.innerText = "VERIFICAR CÁLCULO";
+                setTimeout(()=>document.getElementById('inCalc').focus(), 100);
+            }
+            else if (currentPhase === 6) {
+                ws.innerHTML = `<h3>FASE 6: RESPONDO</h3>
+                <p>Redacta una respuesta completa y coherente a la pregunta del problema.</p>
+                <div class="input-group">
+                    <label>Respuesta:</label>
+                    <input type="text" id="inAns" placeholder="Ej: Pondrá 6,75 kg en cada saco" autocomplete="off">
+                </div>`;
+                btn.innerText = "VERIFICAR RESPUESTA";
+                setTimeout(()=>document.getElementById('inAns').focus(), 100);
+            }
+            else if (currentPhase === 7) {
+                ws.innerHTML = `<h3>FASE 7: COMPRUEBO</h3>
+                <p>Vamos a comprobar si tu resultado tiene sentido. Completa este dato reconstruido a partir de tu solución:</p>
+                <div class="row-flex" style="justify-content:center; background:#0f172a; padding:15px; border-radius:6px; border:1px solid var(--primary);">
+                    <span>${currP.checkTest.txt}</span>
+                    <input type="number" id="inCheck" style="width:80px;">
+                </div>`;
+                btn.innerText = "COMPROBAR Y FINALIZAR";
+                setTimeout(()=>document.getElementById('inCheck').focus(), 100);
+            }
+        }
+
+        // TEXT NORMALIZATION
+        function normalizeText(text) {
+            return text.toLowerCase()
+                .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+                .replace(/[^a-z0-9\s,.]/g, "")
+                .replace(/\s+/g, " ")
+                .trim();
+        }
+
+        // SEMANTIC VALIDATION
+        function validateSemanticAnswer(text, requiredResult, semanticGroups) {
+            let t = normalizeText(text);
+            
+            let nums = text.match(/\d+([.,]\d+)?/g);
+            let hasNumber = false;
+            if(nums) {
+                for(let n of nums) {
+                    let val = parseFloat(n.replace(',', '.'));
+                    if(Math.abs(val - requiredResult) < 0.001) {
+                        hasNumber = true;
+                        break;
+                    }
+                }
+            }
+            if(!hasNumber) return false;
+
+            for(let group of semanticGroups) {
+                let found = false;
+                for(let word of group) {
+                    let w = normalizeText(word);
+                    let tokens = t.split(" ");
+                    if(tokens.includes(w) || t.includes(w)) {
+                        found = true; break;
+                    }
+                }
+                if(!found) return false;
+            }
+            return true;
+        }
+
+        function checkKeywords(text, keywords) {
+            let t = normalizeText(text);
+            return keywords.some(k => t.includes(normalizeText(k)));
+        }
+
+        function processPhase() {
+            let ws = document.getElementById('workspace');
+            let msg = document.getElementById('msgArea');
+            
+            if (currentPhase === 1) {
+                sndPhase(); currentPhase++; updateHUD(); renderPhase(); return;
+            }
+            else if (currentPhase === 2) {
+                let v = document.getElementById('inQ').value;
+                if(v.trim() === "") return;
+                if(checkKeywords(v, currP.ansQ)) {
+                    sndPhase(); msg.innerHTML = ""; currentPhase++; updateHUD(); renderPhase();
+                } else {
+                    sndError(); penalize(15, 'comprension');
+                    msg.innerHTML = `<span class="error">Relee la última pregunta del enunciado. Tu resumen no menciona qué debes buscar.</span>`;
+                }
+            }
+            else if (currentPhase === 3) {
+                let allGood = true;
+                let errMsg = "";
+                currP.orderedData.forEach((d, i) => {
+                    let reqVal = document.getElementById(`sel_req_${i}`).value;
+                    let isFake = currP.dataFake && currP.dataFake.includes(d);
+                    if(isFake) {
+                        if(reqVal !== 'no') { allGood=false; errMsg="Cuidado, has marcado como necesario un dato que es irrelevante."; penalize(5, 'datos'); }
+                    } else {
+                        if(reqVal !== 'yes') { allGood=false; errMsg="Falta marcar datos que sí son necesarios."; penalize(10, 'datos'); }
+                        else {
+                            let num = parseFloat(document.getElementById(`val_data_${i}`).value.replace(',', '.'));
+                            if(num !== d.val) { allGood=false; errMsg=`El valor introducido para "${d.lbl}" es incorrecto. Búscalo bien en el texto.`; penalize(10, 'datos'); }
+                        }
+                    }
+                });
+                if(allGood) { sndPhase(); msg.innerHTML = ""; currentPhase++; updateHUD(); renderPhase(); }
+                else { sndError(); msg.innerHTML = `<span class="error">${errMsg}</span>`; }
+            }
+            else if (currentPhase === 4) {
+                // Validate expression built on keypad
+                let raw = mathExpr.trim();
+                if(raw === "") {
+                    msg.innerHTML = `<span class="error">Construye primero la operación usando los botones.</span>`;
+                    return;
+                }
+                
+                // Convert visual operators to internal symbols for check
+                let normalizedExpr = raw.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/');
+                
+                // Validate incomplete e.g. "27 ÷"
+                let parts = normalizedExpr.split(" ");
+                if(parts.length < 3 || parts[parts.length-1] === "") {
+                    msg.innerHTML = `<span class="error">❌ Completa correctamente la operación antes de validarla.</span>`;
+                    return;
+                }
+                
+                let currentChecker = currP.planSteps[currentPlanStep].check;
+                if(currentChecker(normalizedExpr)) {
+                    sndPhase();
+                    currentPlanStep++;
+                    if(currentPlanStep < currP.planSteps.length) {
+                        // Move to next step in phase 4
+                        msg.innerHTML = `<span class="success">✅ Paso ${currentPlanStep} correcto. Continúa con el siguiente paso.</span>`;
+                        setTimeout(() => { renderPhase(); }, 600);
+                    } else {
+                        // Phase 4 complete
+                        msg.innerHTML = ""; currentPhase++; updateHUD(); renderPhase();
+                    }
+                } else {
+                    sndError(); penalize(15, 'planificacion');
+                    msg.innerHTML = `<span class="error">❌ Esa operación no permite resolver correctamente este paso.</span>`;
+                }
+            }
+            else if (currentPhase === 5) {
+                let s = document.getElementById('inCalc').value.replace(',', '.');
+                let v = parseFloat(s);
+                if(isNaN(v)) return;
+                if(Math.abs(v - currP.result) < 0.001) { sndPhase(); msg.innerHTML = ""; currentPhase++; updateHUD(); renderPhase(); }
+                else { sndError(); penalize(5, 'calculo'); msg.innerHTML = `<span class="error">Revisa el cálculo matemático.</span>`; }
+            }
+            else if (currentPhase === 6) {
+                let v = document.getElementById('inAns').value;
+                if(v.trim() === "") return;
+                if(validateSemanticAnswer(v, currP.result, currP.semG)) { 
+                    sndPhase(); msg.innerHTML = ""; currentPhase++; updateHUD(); renderPhase(); 
+                }
+                else { 
+                    sndError(); penalize(15, 'respuesta'); 
+                    msg.innerHTML = `<span class="error">Tu respuesta no es completa o le falta el valor numérico.</span>`; 
+                }
+            }
+            else if (currentPhase === 7) {
+                let v = parseFloat(document.getElementById('inCheck').value.replace(',', '.'));
+                if(isNaN(v)) return;
+                if(Math.abs(v - currP.checkTest.val) < 0.001) { msg.innerHTML = ""; finishProblem(); }
+                else { sndError(); penalize(10, 'comprobacion'); msg.innerHTML = `<span class="error">Ese dato no coincide. Revisa la comprobación.</span>`; }
+            }
+        }
+
+        function safePush(cat, val) {
+            let v = 100 + (val || 0);
+            globalStats[cat].push(v);
+        }
+
+        function finishProblem() {
+            document.getElementById('screenGame').classList.remove('active');
+            let screenRes = document.getElementById('screenProbResult');
+            screenRes.classList.add('active');
+            
+            let item = queue.shift();
+            
+            if (pScore >= 80) {
+                sndPass();
+                document.getElementById('probResultTitle').innerText = "PROBLEMA SUPERADO";
+                document.getElementById('probResultTitle').style.color = "var(--secondary)";
+                document.getElementById('probResultMsg').innerHTML = `Has resuelto el problema con un rendimiento del <strong>${pScore}%</strong>. ¡Buen trabajo!`;
+                
+                let s = currP.stats || {};
+                safePush('comprension', s.comprension);
+                safePush('datos', s.datos);
+                safePush('planificacion', s.planificacion);
+                safePush('calculo', s.calculo);
+                safePush('respuesta', s.respuesta);
+                safePush('comprobacion', s.comprobacion);
+                
+                globalStats.probScores[item.originalIndex] = pScore;
+                
+            } else {
+                sndFail();
+                document.getElementById('probResultTitle').innerText = "PROBLEMA NO SUPERADO";
+                document.getElementById('probResultTitle').style.color = "var(--danger)";
+                document.getElementById('probResultMsg').innerHTML = `Rendimiento: <strong>${pScore}%</strong>.<br><br>Has llegado al final, pero has cometido demasiados errores o usado demasiadas pistas.<br>Debes resolver un problema similar de nuevo para entrenar.`;
+                
+                item.attempt++;
+                queue.push(item);
+            }
+            
+            setSuspendData(JSON.stringify({ pending: queue.length }));
+        }
+
+        function nextQueue() {
+            if(queue.length > 0) {
+                loadProblemFromQueue();
+            } else {
+                finishGlobal();
+            }
+        }
+
+        function avg(arr) { if(arr.length===0) return 0; return Math.round(arr.reduce((a,b)=>a+b,0)/arr.length); }
+
+        function finishGlobal() {
+            document.getElementById('hud').style.display = 'none';
+            document.getElementById('screenIntro').classList.remove('active');
+            document.getElementById('screenGame').classList.remove('active');
+            document.getElementById('screenProbResult').classList.remove('active');
+            document.getElementById('screenFinal').classList.add('active');
+            
+            let sumScores = 0;
+            for(let i=1; i<=6; i++) sumScores += (globalStats.probScores[i] || 0);
+            let globalScore = Math.round(sumScores / 6);
+            
+            let ac = avg(globalStats.comprension);
+            let ad = avg(globalStats.datos);
+            let ap = avg(globalStats.planificacion);
+            let aCalc = avg(globalStats.calculo);
+            let ar = avg(globalStats.respuesta);
+            let aCh = avg(globalStats.comprobacion);
+            
+            let html = `
+                <div class="stats-grid">
+                    <div class="stat-card">Comprensión<div class="stat-value">${ac}%</div></div>
+                    <div class="stat-card">Datos<div class="stat-value">${ad}%</div></div>
+                    <div class="stat-card">Planificación<div class="stat-value">${ap}%</div></div>
+                    <div class="stat-card">Cálculo<div class="stat-value">${aCalc}%</div></div>
+                    <div class="stat-card">Respuesta<div class="stat-value">${ar}%</div></div>
+                    <div class="stat-card">Comprobación<div class="stat-value">${aCh}%</div></div>
+                </div>
+                <h2 style="margin-top:30px; font-size: 2em; color: var(--secondary);">NOTA GLOBAL: ${globalScore}%</h2>
+                
+                <div style="background: #1e293b; padding: 15px; border-radius: 8px; border: 1px solid #f59e0b; margin-top:20px; text-align:center;">
+                    <h3 style="color:#f59e0b; margin-bottom:10px; margin-top:0;">USO DE PISTAS</h3>
+                    <p style="margin:5px 0;">Pistas utilizadas .......... <strong>${globalStats.pistasCount}</strong></p>
+                    <p style="margin:5px 0;">Penalización por pistas .... <strong>-${globalStats.pistasPenalty} %</strong></p>
+                </div>
+            `;
+            
+            let lowest = Math.min(ac, ad, ap, aCalc, ar, aCh);
+            html += `<div style="background: #0f172a; padding: 20px; border-radius: 8px; border: 1px solid var(--primary); text-align: center; margin-top:20px; font-size:1.2em;">`;
+            if (globalScore === 100) html += "Sabes comprender, planificar, resolver y comprobar problemas matemáticos a la perfección.";
+            else if (lowest === ac) html += "Relee siempre la pregunta antes de operar.";
+            else if (lowest === ad) html += "No todos los números del enunciado tienen que utilizarse. Selecciona mejor.";
+            else if (lowest === ap) html += "Antes de calcular, piensa qué dato necesitas obtener primero. Cuidado con el plan.";
+            else if (lowest === aCalc) html += "Repasa tus operaciones matemáticas, tienes pequeños errores de cálculo.";
+            else if (lowest === ar) html += "No basta con obtener un número. Debes responder exactamente a la pregunta.";
+            else if (lowest === aCh) html += "Comprueba si tu resultado reconstruye correctamente los datos del enunciado.";
+            else html += "Buen trabajo, has completado el entrenamiento.";
+            html += `</div>
+            <center><button onclick="location.reload()" style="margin-top:30px;">VOLVER A ENTRENAR</button></center>`;
+            
+            document.getElementById('finalReportContent').innerHTML = html;
+            setScore(globalScore);
+        }
+    </script>
+</body>
+</html>
