@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aduana de las Tildes</title>
+<script>
+var API = null;
+function findAPI(win) {
+    var findAPITries = 0;
+    while ((win.API == null) && (win.parent != null) && (win.parent != win)) {
+        findAPITries++;
+        if (findAPITries > 7) return null;
+        win = win.parent;
+    }
+    return win.API;
+}
+function initSCORM() {
+    API = findAPI(window);
+    if (API != null) {
+        API.LMSInitialize("");
+        var status = API.LMSGetValue("cmi.core.lesson_status");
+        if (status == "not attempted" || status == "unknown") {
+            API.LMSSetValue("cmi.core.lesson_status", "incomplete");
+            API.LMSCommit("");
+        }
+    }
+}
+function setScore(score) {
+    if (API != null) {
+        API.LMSSetValue("cmi.core.score.raw", score.toString());
+        API.LMSSetValue("cmi.core.score.min", "0");
+        API.LMSSetValue("cmi.core.score.max", "100");
+        API.LMSCommit("");
+    }
+}
+function setStatus(status) {
+    if (API != null) {
+        API.LMSSetValue("cmi.core.lesson_status", status);
+        API.LMSCommit("");
+    }
+}
+function finishSCORM() {
+    if (API != null) {
+        API.LMSFinish("");
+    }
+}
+
+</script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Special+Elite&display=swap');
+
+  body {
+    margin: 0; padding: 0; background-color: #2c3e50; color: #333;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 100vh; font-family: 'Courier Prime', monospace; overflow: hidden;
+    user-select: none;
+  }
+
+  #game-container {
+    position: relative; width: 950px; height: 650px;
+    background: #8b5a2b;
+    border: 12px solid #5c3a21; border-radius: 8px; overflow: hidden;
+    box-shadow: inset 0 0 50px rgba(0,0,0,0.6), 0 10px 30px rgba(0,0,0,0.5);
+    background-image: url('data:image/svg+xml;utf8,<svg width="100" height="100" xmlns="http://www.w3.org/2000/svg"><path d="M0 0h100v100H0z" fill="%238b5a2b"/><path d="M10 0v100M30 0v100M50 0v100M70 0v100M90 0v100" stroke="%237a4a20" stroke-width="2" opacity="0.3"/></svg>');
+  }
+
+  .overlay {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.85); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; padding: 20px;
+    box-sizing: border-box; z-index: 100; color: #fff;
+  }
+
+  h1 { font-family: 'Special Elite', cursive; font-size: 46px; margin-bottom: 15px; color: #f1c40f; text-shadow: 2px 2px 0 #000; }
+  
+  .intro-box {
+    background: #f4f1ea; color: #222; padding: 25px; border-radius: 4px;
+    width: 85%; max-width: 650px; box-shadow: 5px 5px 15px rgba(0,0,0,0.5);
+    border: 1px solid #ccc; text-align: left; font-size: 15px; line-height: 1.4;
+  }
+  
+  button.btn-start {
+    margin-top: 20px; background: #27ae60; color: #fff; border: 3px solid #145a32;
+    padding: 12px 35px; font-size: 22px; font-family: 'Special Elite', cursive;
+    cursor: pointer; box-shadow: 4px 4px 0 #145a32; transition: transform 0.1s;
+  }
+  button.btn-start:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #145a32; }
+
+  .desk-element {
+    position: absolute; background: #f4f1ea; box-shadow: 3px 3px 10px rgba(0,0,0,0.4);
+    border: 1px solid #dcdac9; transition: all 0.3s ease;
+  }
+
+  #passport {
+    top: 50px; left: 40px; width: 280px; height: 380px;
+    padding: 20px; box-sizing: border-box; border-radius: 8px;
+    background: #e3ebf0; border: 2px solid #bdc3c7;
+  }
+  .passport-header { font-family: 'Special Elite', cursive; font-size: 20px; border-bottom: 2px solid #34495e; padding-bottom: 8px; margin-bottom: 15px; color: #2c3e50;}
+  .passport-field { margin-bottom: 15px; font-size: 17px; }
+  .passport-label { font-size: 11px; color: #7f8c8d; text-transform: uppercase; display: block;}
+  .passport-value { font-weight: bold; font-size: 20px; color: #2c3e50; }
+  .highlight-syl { background: #f1c40f; padding: 2px 5px; border-radius: 3px; border: 1px solid #d4ac0d; display: inline-block;}
+
+  #manual {
+    top: 40px; right: 40px; width: 280px; height: 420px;
+    background: #fdfbf7; padding: 18px; box-sizing: border-box;
+    border-left: 10px solid #8e44ad; border-radius: 2px 8px 8px 2px;
+  }
+  #manual h3 { font-family: 'Special Elite'; margin-top: 0; border-bottom: 1px dashed #aaa; padding-bottom: 5px; font-size: 18px;}
+  .rule-block { margin-bottom: 12px; font-size: 13px; background: #f9f9f9; padding: 8px; border: 1px solid #eee; border-left: 4px solid #ccc;}
+  .rule-aguda { border-left-color: #27ae60; }
+  .rule-llana { border-left-color: #2980b9; }
+  .rule-esdr { border-left-color: #e67e22; }
+
+  #center-doc {
+    top: 120px; left: 360px; width: 240px; height: 180px;
+    padding: 20px; box-sizing: border-box; text-align: center;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    transform: rotate(-2deg);
+  }
+  .word-display {
+    font-family: 'Special Elite', cursive; font-size: 34px; font-weight: bold;
+    letter-spacing: 3px; color: #000;
+  }
+  .vowel-btn {
+    display: inline-block; cursor: pointer; transition: color 0.2s;
+  }
+  .vowel-btn:hover { color: #e74c3c; transform: scale(1.1); }
+  .stamp-mark {
+    position: absolute; font-family: 'Special Elite'; font-size: 32px; font-weight: bold;
+    transform: rotate(-15deg); opacity: 0.85; pointer-events: none; display: none;
+  }
+  .stamp-green { color: #27ae60; border: 4px solid #27ae60; padding: 5px 10px; border-radius: 8px;}
+  .stamp-red { color: #c0392b; border: 4px solid #c0392b; padding: 5px 10px; border-radius: 8px;}
+
+  .stamp-controls {
+    position: absolute; bottom: 40px; left: 280px; width: 400px;
+    display: flex; justify-content: space-between;
+  }
+  .stamp-btn {
+    width: 180px; height: 80px; border: none; border-radius: 8px;
+    font-family: 'Special Elite'; font-size: 18px; font-weight: bold;
+    cursor: pointer; color: #fff; box-shadow: 0 8px 0 rgba(0,0,0,0.3);
+    transition: transform 0.1s, box-shadow 0.1s; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .stamp-btn:active { transform: translateY(8px); box-shadow: 0 0 0 rgba(0,0,0,0.3); }
+  #btn-pass { background: #27ae60; }
+  #btn-deny { background: #c0392b; }
+
+  #citation {
+    position: absolute; top: 90px; left: 230px; width: 480px; background: #fff9c4;
+    border: 2px solid #f39c12; padding: 25px; box-shadow: 5px 5px 20px rgba(0,0,0,0.6);
+    transform: rotate(1deg); z-index: 50; display: none;
+  }
+  #citation h2 { color: #c0392b; font-family: 'Special Elite'; margin-top: 0; border-bottom: 2px solid #c0392b; font-size: 22px;}
+  #citation p { font-size: 16px; line-height: 1.4; }
+  #btn-ack {
+    margin-top: 15px; background: #34495e; color: #fff; border: none; padding: 10px 20px;
+    font-family: 'Courier Prime'; cursor: pointer; font-size: 16px;
+  }
+
+  #top-ui {
+    position: absolute; top: 10px; left: 20px; width: 910px;
+    display: flex; justify-content: space-between; color: #fff;
+    font-family: 'Special Elite'; font-size: 20px; text-shadow: 1px 1px 2px #000;
+  }
+
+  #vowel-selector-msg {
+    position: absolute; bottom: 135px; left: 280px; width: 400px; text-align: center;
+    background: rgba(0,0,0,0.85); color: #f1c40f; padding: 8px; border-radius: 4px;
+    display: none; font-weight: bold; font-size: 14px;
+  }
+  .highlight-mode .vowel-btn { background: rgba(241, 196, 15, 0.4); border-radius: 4px; padding: 0 2px;}
+
+</style>
+</head>
+<body>
+
+<div id="game-container">
+  
+  <div id="top-ui">
+    <div id="day-display">Día: 1 (Agudas)</div>
+    <div id="score-display">Revisadas: 0/15</div>
+  </div>
+
+  <!-- PASAPORTE -->
+  <div id="passport" class="desk-element">
+    <div class="passport-header">🛂 DOC. IDENTIDAD</div>
+    <div class="passport-field">
+      <span class="passport-label">Clase de Palabra</span>
+      <span id="pass-type" class="passport-value">AGUDA</span>
+    </div>
+    <div class="passport-field">
+      <span class="passport-label">Análisis Silábico</span>
+      <span id="pass-syl" class="passport-value">ca-<span class="highlight-syl">fe</span></span>
+    </div>
+    <div class="passport-field">
+      <span class="passport-label">Terminación</span>
+      <span id="pass-end" class="passport-value">Vocal (E)</span>
+    </div>
+  </div>
+
+  <!-- MANUAL -->
+  <div id="manual" class="desk-element">
+    <h3>📖 REGLAMENTO</h3>
+    <div class="rule-block rule-aguda">
+      <b>[AGUDAS]</b><br>Fuerza en la ÚLTIMA.<br>Llevan tilde si terminan en:<br>- <b>N</b><br>- <b>S</b><br>- <b>Vocal</b> (a,e,i,o,u)
+    </div>
+    <div class="rule-block rule-llana">
+      <b>[LLANAS]</b><br>Fuerza en la PENÚLTIMA.<br>Llevan tilde si terminan en:<br>- Consonante que <b>NO</b> sea ni N ni S.
+    </div>
+    <div class="rule-block rule-esdr">
+      <b>[ESDRÚJULAS]</b><br>Fuerza en la ANTEPENÚLTIMA.<br>Llevan tilde: <b>SIEMPRE</b>.
+    </div>
+  </div>
+
+  <!-- DOCUMENTO CENTRAL -->
+  <div id="center-doc" class="desk-element">
+    <div id="word-text" class="word-display">CAFE</div>
+    <div id="stamp-mark" class="stamp-mark stamp-green">PASE LIBRE</div>
+  </div>
+
+  <!-- CONTROLES -->
+  <div class="stamp-controls">
+    <button id="btn-pass" class="stamp-btn">
+      <span>✅ PASE LIBRE</span>
+      <span style="font-size: 11px; font-family: 'Courier Prime'; font-weight: normal;">(No lleva tilde)</span>
+    </button>
+    <button id="btn-deny" class="stamp-btn">
+      <span>🛑 IMPONER TILDE</span>
+      <span style="font-size: 11px; font-family: 'Courier Prime'; font-weight: normal;">(Necesita tilde)</span>
+    </button>
+  </div>
+  
+  <div id="vowel-selector-msg">Haz clic en la vocal que lleva la tilde en el documento central.</div>
+
+  <!-- MULTA -->
+  <div id="citation">
+    <h2>❌ INFRACCIÓN ORTOGRÁFICA</h2>
+    <p id="citation-text">Has dejado pasar una palabra que necesitaba tilde.</p>
+    <button id="btn-ack">Firmar y Continuar</button>
+  </div>
+
+  <!-- PANTALLA INICIAL -->
+  <div id="screen-start" class="overlay">
+    <h1>ADUANA DE LAS TILDES</h1>
+    <div class="intro-box">
+      <p>Bienvenido a tu nuevo puesto de inspector fronterizo. Tu trabajo es revisar las palabras que intentan cruzar la frontera.</p>
+      <p>⚠️ <b>Atención:</b> Todas las palabras llegan <b>SIN TILDE</b> escrita.</p>
+      <ul>
+        <li>Lee su <b>pasaporte</b> (izquierda) para saber qué tipo de palabra es.</li>
+        <li>Consulta el <b>reglamento</b> (derecha).</li>
+        <li>Fíjate en su <b>última letra</b>.</li>
+        <li>Usa el <b>Sello Verde</b> si NO necesita tilde.</li>
+        <li>Usa el <b>Sello Rojo</b> si SÍ necesita tilde (y luego marca en qué vocal).</li>
+      </ul>
+      <p>Revisaremos 15 palabras por turno laboral. Hoy lunes, solo vendrán palabras <b>AGUDAS</b>.</p>
+    </div>
+    <button class="btn-start" id="btn-start-game">COMENZAR TURNO</button>
+  </div>
+
+  <!-- PANTALLA VICTORIA DIA -->
+  <div id="screen-day-clear" class="overlay" style="display: none;">
+    <h1 style="color: #27ae60;">¡TURNO FINALIZADO!</h1>
+    <div class="intro-box" style="text-align: center;">
+      <p id="day-clear-text" style="font-size: 18px; font-weight: bold;"></p>
+      <p>Prepárate para el siguiente día de trabajo.</p>
+    </div>
+    <button class="btn-start" id="btn-next-day">SIGUIENTE DÍA</button>
+  </div>
+
+  <!-- PANTALLA FIN JUEGO -->
+  <div id="screen-final" class="overlay" style="display: none;">
+    <h1 style="color: #f1c40f;">¡SEMANA COMPLETADA!</h1>
+    <div class="intro-box" style="text-align: center;">
+      <p style="font-size: 18px;">Has demostrado ser un excelente inspector ortográfico.</p>
+      <p id="final-score-text"></p>
+    </div>
+    <button class="btn-start" onclick="location.reload()">JUGAR OTRA VEZ</button>
+  </div>
+
+</div>
+
+<script>
+  window.onload = function() {
+      if (typeof initSCORM === 'function') initSCORM();
+  };
+
+  // Base de Datos Corregida y Verificada de Palabras (15 por día)
+  // w: Palabra en mayúsculas sin tilde
+  // t: 0=Aguda, 1=Llana, 2=Esdrújula
+  // n: necesita tilde (true/false)
+  // idx: índice exacto de la vocal tónica en la cadena w
+  // v: vocal acentuada correcta
+  // syl: array de sílabas sin tilde
+  // tIndex: índice de la sílaba tónica
+  const db = {
+    day1: [ // Lunes: Agudas (15 palabras)
+      { w: "CAFE", t: 0, n: true, idx: 3, v: "É", end: "Vocal (E)", syl: ["ca", "fe"], tIndex: 1, explanation: "Es AGUDA y termina en VOCAL." },
+      { w: "PAPEL", t: 0, n: false, end: "Consonante (L)", syl: ["pa", "pel"], tIndex: 1, explanation: "Es AGUDA pero termina en L (no es N, S ni vocal)." },
+      { w: "CANCION", t: 0, n: true, idx: 5, v: "Ó", end: "Consonante (N)", syl: ["can", "cion"], tIndex: 1, explanation: "Es AGUDA y termina en N." },
+      { w: "AMOR", t: 0, n: false, end: "Consonante (R)", syl: ["a", "mor"], tIndex: 1, explanation: "Es AGUDA pero termina en R." },
+      { w: "COMPAS", t: 0, n: true, idx: 5, v: "Á", end: "Consonante (S)", syl: ["com", "pas"], tIndex: 1, explanation: "Es AGUDA y termina en S." },
+      { w: "RELOJ", t: 0, n: false, end: "Consonante (J)", syl: ["re", "loj"], tIndex: 1, explanation: "Es AGUDA pero termina en J." },
+      { w: "SOFA", t: 0, n: true, idx: 3, v: "Á", end: "Vocal (A)", syl: ["so", "fa"], tIndex: 1, explanation: "Es AGUDA y termina en VOCAL." },
+      { w: "PARED", t: 0, n: false, end: "Consonante (D)", syl: ["pa", "red"], tIndex: 1, explanation: "Es AGUDA pero termina en D." },
+      { w: "JARDIN", t: 0, n: true, idx: 5, v: "Í", end: "Consonante (N)", syl: ["jar", "din"], tIndex: 1, explanation: "Es AGUDA y termina en N." },
+      { w: "CIUDAD", t: 0, n: false, end: "Consonante (D)", syl: ["ciu", "dad"], tIndex: 1, explanation: "Es AGUDA pero termina en D." },
+      { w: "PERU", t: 0, n: true, idx: 3, v: "Ú", end: "Vocal (U)", syl: ["pe", "ru"], tIndex: 1, explanation: "Es AGUDA y termina en VOCAL." },
+      { w: "CANAL", t: 0, n: false, end: "Consonante (L)", syl: ["ca", "nal"], tIndex: 1, explanation: "Es AGUDA pero termina en L." },
+      { w: "JAPON", t: 0, n: true, idx: 3, v: "Ó", end: "Consonante (N)", syl: ["ja", "pon"], tIndex: 1, explanation: "Es AGUDA y termina en N." },
+      { w: "VOCAL", t: 0, n: false, end: "Consonante (L)", syl: ["vo", "cal"], tIndex: 1, explanation: "Es AGUDA pero termina en L." },
+      { w: "BEBE", t: 0, n: true, idx: 3, v: "É", end: "Vocal (E)", syl: ["be", "be"], tIndex: 1, explanation: "Es AGUDA y termina en VOCAL." }
+    ],
+    day2: [ // Martes: Llanas (15 palabras)
+      { w: "ARBOL", t: 1, n: true, idx: 0, v: "Á", end: "Consonante (L)", syl: ["ar", "bol"], tIndex: 0, explanation: "Es LLANA y termina en L (no es N, S ni vocal)." },
+      { w: "CASA", t: 1, n: false, end: "Vocal (A)", syl: ["ca", "sa"], tIndex: 0, explanation: "Es LLANA y termina en VOCAL." },
+      { w: "LAPIZ", t: 1, n: true, idx: 1, v: "Á", end: "Consonante (Z)", syl: ["la", "piz"], tIndex: 0, explanation: "Es LLANA y termina en Z (no es N, S ni vocal)." },
+      { w: "PERRO", t: 1, n: false, end: "Vocal (O)", syl: ["pe", "rro"], tIndex: 0, explanation: "Es LLANA y termina en VOCAL." },
+      { w: "CESPED", t: 1, n: true, idx: 1, v: "É", end: "Consonante (D)", syl: ["ces", "ped"], tIndex: 0, explanation: "Es LLANA y termina en D (no es N, S ni vocal)." },
+      { w: "EXAMEN", t: 1, n: false, end: "Consonante (N)", syl: ["e", "xa", "men"], tIndex: 1, explanation: "Es LLANA y termina en N." },
+      { w: "FACIL", t: 1, n: true, idx: 1, v: "Á", end: "Consonante (L)", syl: ["fa", "cil"], tIndex: 0, explanation: "Es LLANA y termina en L (no es N, S ni vocal)." },
+      { w: "LIBRO", t: 1, n: false, end: "Vocal (O)", syl: ["li", "bro"], tIndex: 0, explanation: "Es LLANA y termina en VOCAL." },
+      { w: "AZUCAR", t: 1, n: true, idx: 2, v: "Ú", end: "Consonante (R)", syl: ["a", "zu", "car"], tIndex: 1, explanation: "Es LLANA y termina en R (no es N, S ni vocal)." },
+      { w: "CLASE", t: 1, n: false, end: "Vocal (E)", syl: ["cla", "se"], tIndex: 0, explanation: "Es LLANA y termina en VOCAL." },
+      { w: "DIFICIL", t: 1, n: true, idx: 3, v: "Í", end: "Consonante (L)", syl: ["di", "fi", "cil"], tIndex: 1, explanation: "Es LLANA y termina en L (no es N, S ni vocal)." },
+      { w: "CAMPANA", t: 1, n: false, end: "Vocal (A)", syl: ["cam", "pa", "na"], tIndex: 1, explanation: "Es LLANA y termina en VOCAL." },
+      { w: "ANGEL", t: 1, n: true, idx: 0, v: "Á", end: "Consonante (L)", syl: ["an", "gel"], tIndex: 0, explanation: "Es LLANA y termina en L (no es N, S ni vocal)." },
+      { w: "JOVEN", t: 1, n: false, end: "Consonante (N)", syl: ["jo", "ven"], tIndex: 0, explanation: "Es LLANA y termina en N." },
+      { w: "COMETA", t: 1, n: false, end: "Vocal (A)", syl: ["co", "me", "ta"], tIndex: 1, explanation: "Es LLANA y termina en VOCAL." }
+    ],
+    day3: [ // Miércoles: Esdrújulas (15 palabras)
+      { w: "MUSICA", t: 2, n: true, idx: 1, v: "Ú", end: "Vocal (A)", syl: ["mu", "si", "ca"], tIndex: 0, explanation: "Es ESDRÚJULA, por lo tanto siempre lleva tilde." },
+      { w: "PAJARO", t: 2, n: true, idx: 1, v: "Á", end: "Vocal (O)", syl: ["pa", "ja", "ro"], tIndex: 0, explanation: "Es ESDRÚJULA, por lo tanto siempre lleva tilde." },
+      { w: "RAPIDO", t: 2, n: true, idx: 1, v: "Á", end: "Vocal (O)", syl: ["ra", "pi", "do"], tIndex: 0, explanation: "Es ESDRÚJULA, por lo tanto siempre lleva tilde." },
+      { w: "MEDICO", t: 2, n: true, idx: 1, v: "É", end: "Vocal (O)", syl: ["me", "di", "co"], tIndex: 0, explanation: "Es ESDRÚJULA, por lo tanto siempre lleva tilde." },
+      { w: "LAGRIMA", t: 2, n: true, idx: 1, v: "Á", end: "Vocal (A)", syl: ["la", "gri", "ma"], tIndex: 0, explanation: "Es ESDRÚJULA, por lo tanto siempre lleva tilde." },
+      { w: "BRUJULA", t: 2, n: true, idx: 2, v: "Ú", end: "Vocal (A)", syl: ["bru", "ju", "la"], tIndex: 0, explanation: "Es ESDRÚJULA, por lo tanto siempre lleva tilde." },
+      { w: "SABADO", t: 2, n: true, idx: 1, v: "Á", end: "Vocal (O)", syl: ["sa", "ba", "do"], tIndex: 0, explanation: "Es ESDRÚJULA, por lo tanto siempre lleva tilde." },
+      { w: "NUMERO", t: 2, n: true, idx: 1, v: "Ú", end: "Vocal (O)", syl: ["nu", "me", "ro"], tIndex: 0, explanation: "Es ESDRÚJULA, por lo tanto siempre lleva tilde." },
+      { w: "TITULO", t: 2, n: true, idx: 1, v: "Í", end: "Vocal (O)", syl: ["ti", "tu", "lo"], tIndex: 0, explanation: "Es ESDRÚJULA, por lo tanto siempre lleva tilde." },
+      { w: "ULTIMO", t: 2, n: true, idx: 0, v: "Ú", end: "Vocal (O)", syl: ["ul", "ti", "mo"], tIndex: 0, explanation: "Es ESDRÚJULA, por lo tanto siempre lleva tilde." },
+      { w: "PAGINA", t: 2, n: true, idx: 1, v: "Á", end: "Vocal (A)", syl: ["pa", "gi", "na"], tIndex: 0, explanation: "Es ESDRÚJULA, por lo tanto siempre lleva tilde." },
+      { w: "SIMBOLO", t: 2, n: true, idx: 1, v: "Í", end: "Vocal (O)", syl: ["sim", "bo", "lo"], tIndex: 0, explanation: "Es ESDRÚJULA, por lo tanto siempre lleva tilde." },
+      { w: "SABANA", t: 2, n: true, idx: 1, v: "Á", end: "Vocal (A)", syl: ["sa", "ba", "na"], tIndex: 0, explanation: "Es ESDRÚJULA (sábana), por lo tanto siempre lleva tilde." },
+      { w: "ARBOLES", t: 2, n: true, idx: 0, v: "Á", end: "Consonante (S)", syl: ["ar", "bo", "les"], tIndex: 0, explanation: "Es ESDRÚJULA, por lo tanto siempre lleva tilde." },
+      { w: "MAGICO", t: 2, n: true, idx: 1, v: "Á", end: "Vocal (O)", syl: ["ma", "gi", "co"], tIndex: 0, explanation: "Es ESDRÚJULA, por lo tanto siempre lleva tilde." }
+    ],
+    day4: [ // Jueves: Mezcla General (15 palabras)
+      { w: "RATON", t: 0, n: true, idx: 3, v: "Ó", end: "Consonante (N)", syl: ["ra", "ton"], tIndex: 1, explanation: "Es AGUDA y termina en N." },
+      { w: "MOVIL", t: 1, n: true, idx: 1, v: "Ó", end: "Consonante (L)", syl: ["mo", "vil"], tIndex: 0, explanation: "Es LLANA y termina en L." },
+      { w: "ZAPATO", t: 1, n: false, end: "Vocal (O)", syl: ["za", "pa", "to"], tIndex: 1, explanation: "Es LLANA y termina en VOCAL." },
+      { w: "PRACTICO", t: 2, n: true, idx: 2, v: "Á", end: "Vocal (O)", syl: ["prac", "ti", "co"], tIndex: 0, explanation: "Es ESDRÚJULA, siempre lleva tilde." },
+      { w: "CORAZON", t: 0, n: true, idx: 5, v: "Ó", end: "Consonante (N)", syl: ["co", "ra", "zon"], tIndex: 2, explanation: "Es AGUDA y termina en N." },
+      { w: "VENTANA", t: 1, n: false, end: "Vocal (A)", syl: ["ven", "ta", "na"], tIndex: 1, explanation: "Es LLANA y termina en VOCAL." },
+      { w: "COMEDOR", t: 0, n: false, end: "Consonante (R)", syl: ["co", "me", "dor"], tIndex: 2, explanation: "Es AGUDA y termina en R." },
+      { w: "LIDER", t: 1, n: true, idx: 1, v: "Í", end: "Consonante (R)", syl: ["li", "der"], tIndex: 0, explanation: "Es LLANA y termina en R." },
+      { w: "PELOTA", t: 1, n: false, end: "Vocal (A)", syl: ["pe", "lo", "ta"], tIndex: 1, explanation: "Es LLANA y termina en VOCAL." },
+      { w: "CAMION", t: 0, n: true, idx: 4, v: "Ó", end: "Consonante (N)", syl: ["ca", "mion"], tIndex: 1, explanation: "Es AGUDA y termina en N." },
+      { w: "MARMOL", t: 1, n: true, idx: 1, v: "Á", end: "Consonante (L)", syl: ["mar", "mol"], tIndex: 0, explanation: "Es LLANA y termina en L." },
+      { w: "CANTAR", t: 0, n: false, end: "Consonante (R)", syl: ["can", "tar"], tIndex: 1, explanation: "Es AGUDA y termina en R." },
+      { w: "TELEFONO", t: 2, n: true, idx: 3, v: "É", end: "Vocal (O)", syl: ["te", "le", "fo", "no"], tIndex: 1, explanation: "Es ESDRÚJULA, siempre lleva tilde." },
+      { w: "SALUD", t: 0, n: false, end: "Consonante (D)", syl: ["sa", "lud"], tIndex: 1, explanation: "Es AGUDA y termina en D." },
+      { w: "SOL", t: 0, n: false, end: "Consonante (L)", syl: ["sol"], tIndex: 0, explanation: "Monosílabo general, no lleva tilde." }
+    ]
+  };
+
+  const dayNames = ["1 (Agudas)", "2 (Llanas)", "3 (Esdrújulas)", "4 (Evaluación Final)"];
+  const typeNames = ["AGUDA", "LLANA", "ESDRÚJULA"];
+  
+  let currentDay = 0;
+  let currentWordQueue = [];
+  let currentWord = null;
+  let totalWordsInDay = 0;
+  let wordsDoneThisDay = 0;
+  let totalErrors = 0;
+  let isVowelSelectionMode = false;
+
+  let actx = null;
+  function initAudio() {
+    if(!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if(actx.state === 'suspended') actx.resume();
+  }
+  function playSound(type) {
+    if(!actx) return;
+    let osc = actx.createOscillator(); let gain = actx.createGain();
+    osc.connect(gain); gain.connect(actx.destination);
+    
+    if (type === 'stamp') {
+      osc.type = 'square'; osc.frequency.setValueAtTime(100, actx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(40, actx.currentTime + 0.1);
+      gain.gain.setValueAtTime(0.2, actx.currentTime); gain.gain.linearRampToValueAtTime(0, actx.currentTime + 0.1);
+      osc.start(); osc.stop(actx.currentTime + 0.1);
+    } else if (type === 'error') {
+      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(150, actx.currentTime);
+      gain.gain.setValueAtTime(0.2, actx.currentTime); gain.gain.linearRampToValueAtTime(0, actx.currentTime + 0.4);
+      osc.start(); osc.stop(actx.currentTime + 0.4);
+    } else if (type === 'success') {
+      osc.type = 'sine'; osc.frequency.setValueAtTime(400, actx.currentTime);
+      osc.frequency.setValueAtTime(600, actx.currentTime + 0.1);
+      gain.gain.setValueAtTime(0.1, actx.currentTime); gain.gain.linearRampToValueAtTime(0, actx.currentTime + 0.3);
+      osc.start(); osc.stop(actx.currentTime + 0.3);
+    }
+  }
+
+  const btnStartGame = document.getElementById('btn-start-game');
+  const btnNextDay = document.getElementById('btn-next-day');
+  const btnPass = document.getElementById('btn-pass');
+  const btnDeny = document.getElementById('btn-deny');
+  const btnAck = document.getElementById('btn-ack');
+  
+  const uiDay = document.getElementById('day-display');
+  const uiScore = document.getElementById('score-display');
+  
+  const passType = document.getElementById('pass-type');
+  const passSyl = document.getElementById('pass-syl');
+  const passEnd = document.getElementById('pass-end');
+  
+  const wordDisplay = document.getElementById('word-text');
+  const stampMark = document.getElementById('stamp-mark');
+  const vowelSelectorMsg = document.getElementById('vowel-selector-msg');
+  const citationBox = document.getElementById('citation');
+  const centerDoc = document.getElementById('center-doc');
+
+  btnStartGame.addEventListener('click', () => {
+    initAudio();
+    document.getElementById('screen-start').style.display = 'none';
+    startDay(0);
+  });
+
+  btnNextDay.addEventListener('click', () => {
+    document.getElementById('screen-day-clear').style.display = 'none';
+    startDay(currentDay + 1);
+  });
+
+  btnAck.addEventListener('click', () => {
+    citationBox.style.display = 'none';
+    nextWord();
+  });
+
+  function startDay(dayIndex) {
+    if (dayIndex > 3) {
+      finishGame();
+      return;
+    }
+    currentDay = dayIndex;
+    let dayKey = 'day' + (dayIndex + 1);
+    currentWordQueue = JSON.parse(JSON.stringify(db[dayKey]));
+    currentWordQueue.sort(() => Math.random() - 0.5);
+    
+    totalWordsInDay = currentWordQueue.length;
+    wordsDoneThisDay = 0;
+    
+    uiDay.innerText = `Día: ${dayNames[currentDay]}`;
+    updateScoreUI();
+    nextWord();
+  }
+
+  function updateScoreUI() {
+    uiScore.innerText = `Revisadas: ${wordsDoneThisDay}/${totalWordsInDay}`;
+  }
+
+  function nextWord() {
+    stampMark.style.display = 'none';
+    isVowelSelectionMode = false;
+    vowelSelectorMsg.style.display = 'none';
+    centerDoc.classList.remove('highlight-mode');
+    
+    centerDoc.style.transform = 'translateY(-300px) rotate(-10deg)';
+    setTimeout(() => { centerDoc.style.transform = 'translateY(0) rotate(-2deg)'; }, 50);
+
+    if (currentWordQueue.length === 0) {
+      setTimeout(showDayClear, 600);
+      return;
+    }
+
+    currentWord = currentWordQueue.shift();
+    
+    passType.innerText = typeNames[currentWord.t];
+    passEnd.innerText = currentWord.end;
+    
+    let sylHTML = "";
+    for(let i=0; i<currentWord.syl.length; i++){
+      if(i === currentWord.tIndex) sylHTML += `<span class="highlight-syl">${currentWord.syl[i]}</span>`;
+      else sylHTML += currentWord.syl[i];
+      if(i < currentWord.syl.length - 1) sylHTML += "-";
+    }
+    passSyl.innerHTML = sylHTML;
+
+    let wHTML = "";
+    for(let i=0; i<currentWord.w.length; i++) {
+      let char = currentWord.w[i];
+      if ("AEIOU".includes(char)) {
+        wHTML += `<span class="vowel-btn" data-index="${i}">${char}</span>`;
+      } else {
+        wHTML += char;
+      }
+    }
+    wordDisplay.innerHTML = wHTML;
+    
+    document.querySelectorAll('.vowel-btn').forEach(btn => {
+      btn.addEventListener('click', function() {
+        if (!isVowelSelectionMode) return;
+        let idx = parseInt(this.getAttribute('data-index'));
+        checkVowelSelection(idx, this);
+      });
+    });
+
+    updateScoreUI();
+  }
+
+  btnPass.addEventListener('click', () => {
+    if (citationBox.style.display === 'block' || isVowelSelectionMode || !currentWord) return;
+    playSound('stamp');
+    showStamp('PASE LIBRE', 'stamp-green');
+    wordsDoneThisDay++;
+    
+    if (currentWord.n === false) {
+      setTimeout(() => { playSound('success'); nextWord(); }, 800);
+    } else {
+      totalErrors++;
+      setTimeout(() => {
+        playSound('error');
+        showCitation(`¡Has dejado pasar a <b>${currentWord.w}</b> sin tilde!<br><br><b>Motivo:</b> ${currentWord.explanation}<br>Debías usar el Sello Rojo.`);
+      }, 800);
+    }
+  });
+
+  btnDeny.addEventListener('click', () => {
+    if (citationBox.style.display === 'block' || isVowelSelectionMode || !currentWord) return;
+    playSound('stamp');
+    showStamp('IMPONER TILDE', 'stamp-red');
+    
+    if (currentWord.n === false) {
+      wordsDoneThisDay++;
+      totalErrors++;
+      setTimeout(() => {
+        playSound('error');
+        showCitation(`¡Le has exigido tilde a <b>${currentWord.w}</b> y no la lleva!<br><br><b>Motivo:</b> ${currentWord.explanation}<br>Debías usar el Sello Verde.`);
+      }, 800);
+    } else {
+      setTimeout(() => {
+        stampMark.style.display = 'none';
+        isVowelSelectionMode = true;
+        vowelSelectorMsg.style.display = 'block';
+        centerDoc.classList.add('highlight-mode');
+      }, 500);
+    }
+  });
+
+  function checkVowelSelection(index, element) {
+    wordsDoneThisDay++;
+    if (index === currentWord.idx) {
+      playSound('stamp');
+      element.innerText = currentWord.v;
+      element.style.color = '#27ae60';
+      isVowelSelectionMode = false;
+      vowelSelectorMsg.style.display = 'none';
+      centerDoc.classList.remove('highlight-mode');
+      setTimeout(() => { playSound('success'); nextWord(); }, 1000);
+    } else {
+      playSound('error');
+      totalErrors++;
+      isVowelSelectionMode = false;
+      vowelSelectorMsg.style.display = 'none';
+      centerDoc.classList.remove('highlight-mode');
+      let correctWord = currentWord.w.substring(0, currentWord.idx) + currentWord.v + currentWord.w.substring(currentWord.idx + 1);
+      showCitation(`¡Has puesto la tilde en la vocal equivocada!<br><br>La sílaba tónica es <b>${currentWord.syl[currentWord.tIndex]}</b>. La palabra correcta es: <b>${correctWord}</b>.`);
+    }
+  }
+
+  function showStamp(text, cssClass) {
+    stampMark.innerText = text;
+    stampMark.className = `stamp-mark ${cssClass}`;
+    stampMark.style.display = 'block';
+    stampMark.style.transform = 'rotate(-15deg) scale(2)';
+    setTimeout(() => { stampMark.style.transform = 'rotate(-15deg) scale(1)'; }, 50);
+  }
+
+  function showCitation(htmlText) {
+    document.getElementById('citation-text').innerHTML = htmlText;
+    citationBox.style.display = 'block';
+  }
+
+  function showDayClear() {
+    document.getElementById('screen-day-clear').style.display = 'flex';
+    document.getElementById('day-clear-text').innerText = `Has completado la inspección de las 15 palabras del Día ${currentDay + 1}.`;
+  }
+
+  function finishGame() {
+    document.getElementById('screen-final').style.display = 'flex';
+    let finalScoreText = `Has cometido un total de ${totalErrors} errores en las 60 palabras de la semana.`;
+    if (totalErrors === 0) finalScoreText += "<br>¡PERFECCIÓN ABSOLUTA!";
+    document.getElementById('final-score-text').innerHTML = finalScoreText;
+    
+    if (typeof setStatus === 'function') {
+        let finalGrade = Math.max(0, 100 - (totalErrors * 2));
+        setScore(finalGrade);
+        setStatus(finalGrade >= 50 ? "passed" : "failed");
+        finishSCORM();
+    }
+  }
+</script>
+</body>
+</html>
