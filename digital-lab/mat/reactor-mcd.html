@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reactor MCD</title>
+    <style>
+        :root {
+            --bg-color: #0d1117;
+            --text-color: #c9d1d9;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --danger: #f85149;
+            --panel-bg: #161b22;
+        }
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1, h2, h3 { color: var(--primary); text-align: center; }
+        .screen { display: none; width: 100%; max-width: 800px; background: var(--panel-bg); padding: 30px; border-radius: 10px; box-shadow: 0 0 15px rgba(88, 166, 255, 0.2); border: 1px solid #30363d; margin-top: 40px;}
+        .screen.active { display: block; }
+        button {
+            background-color: var(--primary); color: #000; font-weight: bold; border: none; padding: 10px 20px;
+            cursor: pointer; border-radius: 5px; font-size: 1.1em; margin-top: 15px;
+        }
+        button:hover { background-color: #79c0ff; }
+        .fact-box { font-size: 1.5em; text-align: center; margin: 20px 0; background: #000; padding: 15px; border-radius: 5px; border: 1px solid #30363d; }
+        .factor-row { display: flex; align-items: center; justify-content: space-between; margin: 10px 0; padding: 10px; background: #21262d; border-radius: 5px; }
+        .factor-row label { font-size: 1.2em; font-weight: bold;}
+        input[type="number"] { width: 60px; padding: 5px; font-size: 1.1em; text-align: center; background: #000; color: #fff; border: 1px solid var(--primary); border-radius: 4px;}
+        .msg { font-weight: bold; margin-top: 15px; text-align: center; min-height: 24px; font-size: 1.1em;}
+        .error { color: var(--danger); }
+        .success { color: var(--secondary); }
+        .progress { position: fixed; top: 10px; right: 20px; font-size: 1.2em; font-weight: bold; color: var(--secondary); background: #000; padding: 5px 10px; border-radius: 5px;}
+        .power-calc { font-size: 1.2em; margin: 15px 0; display: flex; justify-content: center; align-items: center; gap: 10px; }
+    </style>
+</head>
+<body>
+    <div class="progress" id="progressTxt" style="display: none;">RETO 1 / 10</div>
+    
+    <div id="screenTheory" class="screen active">
+        <h1>🧩 REACTOR MCD</h1>
+        <h2>Encuentra los factores comunes y calcula el máximo común divisor</h2>
+        <div style="border: 1px solid #3fb950; padding: 15px; margin: 20px 0; border-radius: 8px;">
+            <h3 style="color: #3fb950; margin-top:0;">📘 ¿CÓMO CALCULAMOS EL MCD?</h3>
+            <p style="text-align:center; font-size:1.4em; background: #000; padding: 10px; border-radius: 5px;">12 = 2² · 3<br>18 = 2 · 3²</p>
+            <ol style="font-size: 1.1em; line-height: 1.6;">
+                <li>Buscamos los factores primos que aparecen en <strong>LOS DOS</strong> números.</li>
+                <li>Ignoramos los factores que aparecen solo en uno.</li>
+                <li>De cada factor común elegimos el <strong>MENOR EXPONENTE</strong>.</li>
+                <li>Multiplicamos los factores seleccionados.</li>
+            </ol>
+            <p style="text-align:center; font-size:1.4em; background: #000; padding: 10px; border-radius: 5px;">MCD = 2 · 3<br><br>MCD = 6</p>
+            <h2 style="color: #f85149; margin-bottom: 5px;">¡ATENCIÓN!</h2>
+            <div style="text-align:center; font-size:1.1em; background: #21262d; padding: 15px; border-radius: 5px; margin-bottom:10px;">
+                <p style="margin: 5px 0;"><strong style="color: #f85149;">m.c.m.</strong> = Todos los factores + mayor exponente</p>
+                <p style="margin: 5px 0;"><strong style="color: #58a6ff;">MCD</strong> = <u>Solo los factores comunes + menor exponente</u></p>
+            </div>
+        </div>
+        <center><button onclick="startGame()">▶ EMPEZAR</button></center>
+    </div>
+
+    <div id="screen1" class="screen">
+        <h2>🎯 CONSTRUYE EL MCD</h2>
+        <div class="fact-box" id="factBox1"></div>
+        <div id="factorsList"></div>
+        <div class="msg" id="msg1"></div>
+        <center>
+            <button id="btnCheck1" onclick="checkScreen1()">VERIFICAR</button>
+            <button id="btnNextTo2" onclick="goScreen2()" style="display:none; background-color: var(--secondary);">🧮 CALCULAR RESULTADO</button>
+        </center>
+    </div>
+
+    <div id="screen2" class="screen">
+        <h2>🧮 CALCULA EL RESULTADO</h2>
+        <div class="fact-box" id="factBox2"></div>
+        <div id="powersCalc"></div>
+        <div class="power-calc" id="finalProductBox" style="display:none; background: #21262d; padding: 15px; border-radius: 8px;">
+            Multiplicación final: <input type="number" id="finalMult">
+        </div>
+        <div class="msg" id="msg2"></div>
+        <center>
+            <button id="btnCheck2" onclick="checkScreen2()">VERIFICAR</button>
+            <button id="btnNextChallenge" onclick="nextChallenge()" style="display:none; background-color: var(--secondary);">▶ SIGUIENTE RETO</button>
+        </center>
+    </div>
+
+    <div id="screenEnd" class="screen">
+        <h1>📊 INFORME FINAL</h1>
+        <div id="report" style="font-size: 1.1em; line-height: 1.6;"></div>
+    </div>
+
+    <script>
+let scormAPI = null;
+
+function findAPI(win) {
+    let attempts = 0;
+    while ((win.API == null) && (win.parent != null) && (win.parent != win)) {
+        attempts++;
+        if (attempts > 7) return null;
+        win = win.parent;
+    }
+    return win.API;
+}
+
+function initSCORM() {
+    scormAPI = findAPI(window);
+    if (scormAPI) {
+        scormAPI.LMSInitialize("");
+        scormAPI.LMSSetValue("cmi.core.lesson_status", "incomplete");
+    }
+}
+
+function setScore(score) {
+    if (scormAPI) {
+        scormAPI.LMSSetValue("cmi.core.score.raw", score);
+        scormAPI.LMSSetValue("cmi.core.score.min", "0");
+        scormAPI.LMSSetValue("cmi.core.score.max", "100");
+        if (score >= 80) {
+            scormAPI.LMSSetValue("cmi.core.lesson_status", "passed");
+        } else {
+            scormAPI.LMSSetValue("cmi.core.lesson_status", "failed");
+        }
+        scormAPI.LMSCommit("");
+    }
+}
+
+function finishSCORM() {
+    if (scormAPI) {
+        scormAPI.LMSFinish("");
+    }
+}
+
+window.onload = initSCORM;
+window.onunload = finishSCORM;
+</script>
+    <script>
+        const challenges = [
+            { a: 12, b: 18, factA: "12 = 2² · 3", factB: "18 = 2 · 3²", factorsA: {2:2, 3:1}, factorsB: {2:1, 3:2}, allFactors: [2,3] },
+            { a: 16, b: 24, factA: "16 = 2⁴", factB: "24 = 2³ · 3", factorsA: {2:4}, factorsB: {2:3, 3:1}, allFactors: [2,3] },
+            { a: 20, b: 30, factA: "20 = 2² · 5", factB: "30 = 2 · 3 · 5", factorsA: {2:2, 5:1}, factorsB: {2:1, 3:1, 5:1}, allFactors: [2,3,5] },
+            { a: 18, b: 27, factA: "18 = 2 · 3²", factB: "27 = 3³", factorsA: {2:1, 3:2}, factorsB: {3:3}, allFactors: [2,3] },
+            { a: 24, b: 36, factA: "24 = 2³ · 3", factB: "36 = 2² · 3²", factorsA: {2:3, 3:1}, factorsB: {2:2, 3:2}, allFactors: [2,3] },
+            { a: 30, b: 45, factA: "30 = 2 · 3 · 5", factB: "45 = 3² · 5", factorsA: {2:1, 3:1, 5:1}, factorsB: {3:2, 5:1}, allFactors: [2,3,5] },
+            { a: 36, b: 48, factA: "36 = 2² · 3²", factB: "48 = 2⁴ · 3", factorsA: {2:2, 3:2}, factorsB: {2:4, 3:1}, allFactors: [2,3] },
+            { a: 40, b: 60, factA: "40 = 2³ · 5", factB: "60 = 2² · 3 · 5", factorsA: {2:3, 5:1}, factorsB: {2:2, 3:1, 5:1}, allFactors: [2,3,5] },
+            { a: 42, b: 70, factA: "42 = 2 · 3 · 7", factB: "70 = 2 · 5 · 7", factorsA: {2:1, 3:1, 7:1}, factorsB: {2:1, 5:1, 7:1}, allFactors: [2,3,5,7] },
+            { a: 54, b: 72, factA: "54 = 2 · 3³", factB: "72 = 2³ · 3²", factorsA: {2:1, 3:3}, factorsB: {2:3, 3:2}, allFactors: [2,3] }
+        ];
+
+        let currentLevel = 0;
+        let constructedMCD = {};
+        
+        let stats = {
+            errCommon: 0, errNotCommon: 0, errForget: 0, errExp: 0, errPow: 0, errMult: 0, score: 0
+        };
+
+        let actAudioContext = null;
+        function initAudio() {
+            if (!actAudioContext) {
+                actAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playTone(freq, type, duration) {
+            if(!actAudioContext) return;
+            try {
+                const osc = actAudioContext.createOscillator();
+                const gain = actAudioContext.createGain();
+                osc.type = type; osc.frequency.setValueAtTime(freq, actAudioContext.currentTime);
+                gain.gain.setValueAtTime(0.1, actAudioContext.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, actAudioContext.currentTime + duration);
+                osc.connect(gain); gain.connect(actAudioContext.destination);
+                osc.start(); osc.stop(actAudioContext.currentTime + duration);
+            } catch(e) {}
+        }
+
+        function mcd(a, b) {
+            while (b !== 0) { let r = a % b; a = b; b = r; }
+            return Math.abs(a);
+        }
+
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function startGame() {
+            initAudio();
+            document.getElementById('progressTxt').style.display = 'block';
+            loadChallenge();
+        }
+
+        function loadChallenge() {
+            let ch = challenges[currentLevel];
+            document.getElementById('progressTxt').innerText = `RETO ${currentLevel + 1} / 10`;
+            document.getElementById('factBox1').innerHTML = `${ch.factA}<br>${ch.factB}`;
+            
+            let html = '';
+            ch.allFactors.forEach(f => {
+                html += `<div class="factor-row">
+                    <label>Factor ${f}</label>
+                    <div style="display:flex; align-items:center; gap: 15px;">
+                        <label style="cursor:pointer; font-size:1em;"><input type="checkbox" id="chk_${f}" style="transform: scale(1.5); margin-right: 8px;"> ¿Incluir?</label>
+                        <span>Exponente: <input type="number" id="exp_${f}" min="1" max="5"></span>
+                    </div>
+                </div>`;
+            });
+            document.getElementById('factorsList').innerHTML = html;
+            document.getElementById('msg1').innerHTML = '';
+            document.getElementById('btnCheck1').style.display = 'inline-block';
+            document.getElementById('btnNextTo2').style.display = 'none';
+            showScreen('screen1');
+        }
+
+        function checkScreen1() {
+            let ch = challenges[currentLevel];
+            let allGood = true;
+            let msg = "";
+            constructedMCD = {};
+            
+            for (let f of ch.allFactors) {
+                let isChecked = document.getElementById(`chk_${f}`).checked;
+                let expInput = document.getElementById(`exp_${f}`).value;
+                let inA = ch.factorsA[f] || 0;
+                let inB = ch.factorsB[f] || 0;
+                let isCommon = inA > 0 && inB > 0;
+                
+                if (isChecked) {
+                    if (!isCommon) {
+                        msg = "❌ Ese factor no aparece en los dos números. Para el MCD solo usamos factores comunes.";
+                        stats.errNotCommon++;
+                        playTone(150, 'sawtooth', 0.3);
+                        document.getElementById('msg1').innerHTML = `<span class="error">${msg}</span>`;
+                        return;
+                    }
+                    if (expInput === "") {
+                        msg = "❌ Escribe el exponente para el factor incluido.";
+                        playTone(150, 'sawtooth', 0.3);
+                        document.getElementById('msg1').innerHTML = `<span class="error">${msg}</span>`;
+                        return;
+                    }
+                    
+                    let expVal = parseInt(expInput);
+                    let minExp = Math.min(inA, inB);
+                    
+                    if (expVal !== minExp) {
+                        stats.errExp++;
+                        if (expVal == Math.max(inA, inB) && inA !== inB) {
+                            msg = "❌ Atención: esa es la regla del m.c.m. Para el MCD debes elegir el MENOR exponente.";
+                        } else {
+                            msg = "❌ Exponente incorrecto. Recuerda: elegimos el menor exponente.";
+                        }
+                        playTone(150, 'sawtooth', 0.3);
+                        document.getElementById('msg1').innerHTML = `<span class="error">${msg}</span>`;
+                        return;
+                    }
+                    constructedMCD[f] = expVal;
+                } else {
+                    if (isCommon) {
+                        msg = "❌ Falta un factor que aparece en ambas factorizaciones.";
+                        stats.errForget++;
+                        playTone(150, 'sawtooth', 0.3);
+                        document.getElementById('msg1').innerHTML = `<span class="error">${msg}</span>`;
+                        return;
+                    }
+                }
+            }
+            
+            playTone(600, 'sine', 0.2);
+            let mcdStr = "MCD = " + Object.keys(constructedMCD).map(k => constructedMCD[k] > 1 ? `${k}<sup>${constructedMCD[k]}</sup>` : k).join(" · ");
+            document.getElementById('msg1').innerHTML = `<span class="success">✅ MCD BIEN CONSTRUIDO<br><br><span style="font-size:1.5em; background:#000; padding:10px; border-radius:5px;">${mcdStr}</span></span>`;
+            document.getElementById('btnCheck1').style.display = 'none';
+            document.getElementById('btnNextTo2').style.display = 'inline-block';
+        }
+
+        function goScreen2() {
+            let ch = challenges[currentLevel];
+            let mcdStr = "MCD = " + Object.keys(constructedMCD).map(k => constructedMCD[k] > 1 ? `${k}<sup>${constructedMCD[k]}</sup>` : k).join(" · ");
+            document.getElementById('factBox2').innerHTML = `<span style="font-size:0.8em;color:#8b949e;">${ch.factA}<br>${ch.factB}</span><br><br><span style="color:var(--secondary)">${mcdStr}</span>`;
+            
+            let html = '';
+            for (let f in constructedMCD) {
+                let exp = constructedMCD[f];
+                if (exp > 1) {
+                    html += `<div class="power-calc">${f}<sup>${exp}</sup> = <input type="number" id="pow_${f}"></div>`;
+                }
+            }
+            document.getElementById('powersCalc').innerHTML = html;
+            
+            if (Object.keys(constructedMCD).length > 1) {
+                document.getElementById('finalProductBox').style.display = 'flex';
+                document.getElementById('finalMult').value = "";
+            } else {
+                document.getElementById('finalProductBox').style.display = 'none';
+            }
+            
+            document.getElementById('msg2').innerHTML = '';
+            document.getElementById('btnCheck2').style.display = 'inline-block';
+            document.getElementById('btnNextChallenge').style.display = 'none';
+            showScreen('screen2');
+        }
+
+        function checkScreen2() {
+            let ch = challenges[currentLevel];
+            let prod = 1;
+            
+            for (let f in constructedMCD) {
+                let exp = constructedMCD[f];
+                let expectedVal = Math.pow(f, exp);
+                if (exp > 1) {
+                    let userVal = parseInt(document.getElementById(`pow_${f}`).value);
+                    if (isNaN(userVal) || userVal !== expectedVal) {
+                        stats.errPow++;
+                        playTone(150, 'sawtooth', 0.3);
+                        document.getElementById('msg2').innerHTML = `<span class="error">❌ Revisa esa potencia. Una potencia indica cuántas veces multiplicas la base por sí misma.</span>`;
+                        return;
+                    }
+                }
+                prod *= expectedVal;
+            }
+            
+            if (Object.keys(constructedMCD).length > 1) {
+                let userFinal = parseInt(document.getElementById('finalMult').value);
+                if (isNaN(userFinal) || userFinal !== prod) {
+                    stats.errMult++;
+                    playTone(150, 'sawtooth', 0.3);
+                    document.getElementById('msg2').innerHTML = `<span class="error">❌ Los factores son correctos. Revisa ahora la multiplicación final.</span>`;
+                    return;
+                }
+            }
+            
+            // INDEPENDENT EUCLIDEAN VERIFICATION
+            let realMCD = mcd(ch.a, ch.b);
+            if (prod !== realMCD) {
+                document.getElementById('msg2').innerHTML = `<span class="error">❌ ERROR GRAVE DE CÁLCULO. EL MCD NO COINCIDE. ESPERADO: ${realMCD}</span>`;
+                return; 
+            }
+            
+            playTone(800, 'sine', 0.4);
+            setTimeout(() => playTone(1200, 'sine', 0.6), 200);
+            
+            document.getElementById('msg2').innerHTML = `<span class="success"><h2>🎉 MCD CONSEGUIDO</h2><div style="font-size:1.5em; background:#000; padding:15px; border-radius:5px; border:1px solid #3fb950; display:inline-block;">MCD (${ch.a}, ${ch.b}) = ${prod}</div></span>`;
+            document.getElementById('btnCheck2').style.display = 'none';
+            document.getElementById('btnNextChallenge').style.display = 'inline-block';
+            stats.score += 10;
+        }
+
+        function nextChallenge() {
+            currentLevel++;
+            if (currentLevel < challenges.length) {
+                loadChallenge();
+            } else {
+                finishGame();
+            }
+        }
+
+        function finishGame() {
+            document.getElementById('progressTxt').style.display = 'none';
+            let finalNote = Math.max(0, 100 - (stats.errNotCommon*5 + stats.errForget*5 + stats.errExp*5 + stats.errPow*2 + stats.errMult*2));
+            setScore(finalNote);
+            
+            let html = `
+                <div style="background: #21262d; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+                    <p>✅ Retos completados: <strong>10 / 10</strong></p>
+                    <p>❌ Factores no comunes incluidos por error: <strong>${stats.errNotCommon}</strong></p>
+                    <p>❌ Factores comunes olvidados: <strong>${stats.errForget}</strong></p>
+                    <p>❌ Errores al elegir exponentes: <strong>${stats.errExp}</strong></p>
+                    <p>❌ Errores al calcular potencias: <strong>${stats.errPow}</strong></p>
+                    <p>❌ Errores en multiplicaciones: <strong>${stats.errMult}</strong></p>
+                </div>
+                <h2 style="font-size: 2em;">Puntuación de práctica: ${finalNote} %</h2>
+                <div style="background: #000; padding: 15px; border-radius: 8px; border: 1px solid var(--primary); text-align: center;">
+            `;
+            
+            if (stats.errNotCommon > 0) html += "<p>🎯 Para el MCD solo se utilizan factores que aparecen en los dos números.</p>";
+            if (stats.errExp > 0) html += "<p>🎯 No confundas MCD con m.c.m.: en el MCD elegimos el menor exponente.</p>";
+            if (stats.errPow > 0 || stats.errMult > 0) html += "<p>🎯 Sabes construir el MCD. Revisa el cálculo de potencias y multiplicaciones.</p>";
+            if (finalNote == 100) html += "<p>✅ Sabes calcular el MCD a partir de una descomposición factorial.</p>";
+            
+            html += "</div>";
+            document.getElementById('report').innerHTML = html;
+            showScreen('screenEnd');
+        }
+    </script>
+</body>
+</html>
