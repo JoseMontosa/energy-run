@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07162c">
+<meta name="description" content="Carrera espacial para ordenar letras. Duelo educativo HTML5, 5.º de Primaria, CEIP Miguel Servet de Balerma.">
+<title>Palabras en Órbita · CEIP Miguel Servet de Balerma</title>
+<style>
+:root{color-scheme:dark;--bg:#061021;--card:#10233f;--card2:#122b4e;--line:#36608b;--text:#f4faff;--muted:#bad0e6;--yellow:#ffe06a;--blue:#36d4ff;--pink:#fa71c4;--green:#63efba;--radius:20px;--font:system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+*[hidden]{display:none!important}*{box-sizing:border-box}html{min-height:100%;scroll-behavior:smooth}body{margin:0;color:var(--text);font-family:var(--font);background:radial-gradient(ellipse at 18% 0%,#173b70 0%,transparent 42%),radial-gradient(ellipse at 87% 35%,#4a1f68 0%,transparent 43%),linear-gradient(180deg,#07152d,#030a19 75%);min-height:100vh;overflow-x:hidden}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background-image:radial-gradient(#fff9 1px,transparent 1.6px),radial-gradient(#a8d7ff70 1px,transparent 1.4px);background-size:61px 71px,137px 109px;background-position:10px 20px,58px 74px;opacity:.5}
+button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ffdc65;outline-offset:3px}input,select{background:#061a33;border:1.5px solid #4b759f;color:#fff;border-radius:12px;padding:12px 14px;min-height:47px}input::placeholder{color:#8daac8}h1,h2,h3,p{margin-top:0}h1{font-size:clamp(2rem,4.5vw,3.8rem);letter-spacing:-.055em;line-height:1.08;margin-bottom:.3em}h2{font-size:clamp(1.3rem,2.4vw,2rem);line-height:1.18}h3{font-size:1.13rem}p{line-height:1.5}small,.small{font-size:.84rem;color:var(--muted)}
+.shell{max-width:1280px;margin:auto;padding:17px clamp(12px,3vw,32px) 28px}.masthead{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:12px;flex-wrap:wrap}.brand{font-weight:900;font-size:.81rem;letter-spacing:.08em;text-transform:uppercase;color:#b1e9fa}.brand i{font-style:normal;color:var(--yellow)}.utility{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.utilBtn{border:1px solid #49749e;border-radius:12px;background:#102441ee;color:white;padding:10px 13px;font-weight:750}.utilBtn:hover,.secondary:hover{background:#1b3d64}
+.screen{display:none}.screen.active{display:block;animation:slideIn .3s ease}@keyframes slideIn{from{transform:translateY(7px);opacity:.2}to{transform:translateY(0);opacity:1}}
+.hero{margin:14px 0 22px;display:grid;grid-template-columns:1.3fr .7fr;gap:17px;align-items:stretch}.eyebrow{display:inline-flex;align-items:center;gap:8px;color:#10243e;background:var(--yellow);border-radius:100px;padding:7px 12px;font-weight:900;font-size:.8rem;margin-bottom:14px;text-transform:uppercase;letter-spacing:.05em}.sub{color:#c6e7fa;font-size:1.04rem;max-width:700px}.heroArt{min-height:190px;border:1px solid #3a699b;background:radial-gradient(circle at 75% 42%,#6335b05a,transparent 45%),linear-gradient(135deg,#102a50,#13254e);border-radius:24px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}.heroArt .moon{width:128px;height:128px;border-radius:50%;background:radial-gradient(circle at 30% 23%,#f9d6ff,#9a86ff 47%,#4d4090 77%);box-shadow:0 0 50px #bf8dff80}.heroArt .orbit{position:absolute;width:270px;height:120px;border:2px solid #b1dbff85;border-radius:50%;transform:rotate(-25deg)}.heroArt .heroRocket{position:absolute;left:8%;top:24%;width:115px;transform:rotate(-13deg);filter:drop-shadow(0 10px 12px #070d27)}.heroArt .orbStar{position:absolute;color:#fffbb0;font-size:24px;animation:twinkle 2s infinite alternate}@keyframes twinkle{to{opacity:.3;transform:scale(.7)}}
+.menuGrid{display:grid;grid-template-columns:1fr .78fr;gap:18px}.box{background:linear-gradient(155deg,#102a4aee,#10223bec);border:1px solid #37618b;border-radius:var(--radius);box-shadow:0 12px 32px #0005;padding:clamp(16px,2.3vw,25px)}.formHeading{font-weight:900;margin:0 0 10px;color:#ffdd75;font-size:.84rem;letter-spacing:.06em;text-transform:uppercase}.modeRow,.choiceRow{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:19px}.modeBtn,.pickBtn{background:#092039;border:2px solid #476f9e;border-radius:12px;color:#d9ecfd;font-weight:800;min-height:45px;padding:9px 16px}.modeBtn[aria-pressed=true],.pickBtn[aria-pressed=true]{border-color:#ffe16e;background:linear-gradient(135deg,#ffe68f,#efba43);color:#082044;box-shadow:0 3px 17px #e6bb435b}.pickBtn{min-width:55px}.playerConfig{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 15px}.fieldBlock{display:grid;gap:7px}.fieldBlock label{font-size:.9rem;font-weight:750;color:#c9e6ff}.shipPicker{display:flex;flex-wrap:wrap;gap:8px}.shipOption{width:61px;height:55px;display:grid;place-items:center;border:2px solid #507aa7;border-radius:13px;background:#061b32;padding:2px;transition:transform .15s}.shipOption svg{width:48px;height:39px}.shipOption[aria-pressed=true]{border-color:#ffe57e;box-shadow:0 0 0 2px #efc54b39,0 0 20px #eabe3655;transform:translateY(-2px)}.playerBox{background:#071b32be;border:1px solid #31547c;border-radius:14px;padding:13px}.playerBox label{display:block;font-weight:850;margin-bottom:8px}.playerBox input{width:100%;margin-bottom:11px}.shipText{font-size:.78rem;color:#c7e9fd;margin:5px 0 2px;font-weight:650}
+.settingsFoot{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-top:12px}.toggle{display:inline-flex;gap:8px;align-items:center;font-size:.92rem;color:#e3efff}.toggle input{height:19px;min-height:0;width:19px;accent-color:#eeca46}.primary{border:0;border-radius:16px;background:linear-gradient(135deg,#ffe37c,#f4a93f);color:#132340;font-weight:1000;font-size:1.02rem;box-shadow:0 6px 0 #9c5e1b,0 11px 26px #ecb6495e;padding:14px 23px;min-height:51px;transition:transform .15s,filter .15s}.primary:hover{filter:brightness(1.08);transform:translateY(-2px)}.primary:active{transform:translateY(3px);box-shadow:0 2px 0 #9c5e1b}.secondary{border:1px solid #547da3;border-radius:13px;background:#123151;color:#fff;font-weight:800;padding:12px 17px;min-height:45px}.tips{padding-left:22px;line-height:1.65;color:#d1e6fa}.tips li{margin-bottom:9px}.note{border-left:4px solid #42d4ff;padding:11px 14px;background:#07355066;border-radius:5px 12px 12px 5px;color:#e2f9ff;margin-top:15px}.record{border:1px dashed #7ad4ff69;border-radius:13px;background:#072238;padding:13px 15px;line-height:1.6;margin-top:20px}.record strong{color:#ffe278}
+/* Juego */
+.playHeader{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:5px 0 12px}.progressCaption{font-weight:900;color:#d6eefd;font-size:clamp(.95rem,2vw,1.15rem)}.phaseBadge{background:#202a63;border:1px solid #6d79bd;padding:7px 12px;border-radius:100px;color:#e6dcff;font-size:.8rem;font-weight:850;white-space:nowrap}.timeBox{display:flex;gap:9px;align-items:center;background:#052946;border:2px solid #477fa6;border-radius:13px;padding:8px 13px;font-size:1.3rem;font-variant-numeric:tabular-nums;font-weight:1000}.timeBox.urgent{border-color:#ff8a86;color:#ffd2c9;animation:pulse 0.6s infinite alternate}@keyframes pulse{to{box-shadow:0 0 13px #fa5c6288}}
+.timerOuter{width:100%;height:8px;background:#163653;border-radius:12px;overflow:hidden;margin:6px 0 14px}.timerInner{height:100%;width:100%;background:linear-gradient(90deg,#43efc6,#ffe078);transition:width .09s linear}
+.race{position:relative;border:1px solid #2e6092;min-height:247px;border-radius:22px;overflow:hidden;background:radial-gradient(circle at 88% 40%,#4e319463 0%,transparent 27%),radial-gradient(circle at 25% 80%,#177b9760 0%,transparent 30%),linear-gradient(180deg,#07142b,#09162d);margin:7px 0 16px}.raceStars{position:absolute;inset:0;background-image:radial-gradient(#fff8 1.5px,transparent 1.6px),radial-gradient(#80c9f8ac 1px,transparent 1.2px);background-size:78px 67px,135px 103px;opacity:.7;animation:spaceMove 13s linear infinite;pointer-events:none}@keyframes spaceMove{to{background-position:-780px 0,-1350px 0}}.planet{position:absolute;right:-33px;top:43px;width:129px;height:129px;border-radius:50%;background:radial-gradient(circle at 29% 27%,#f4e3fb,#9174d3 37%,#42326d 78%);box-shadow:0 0 28px #b19cf0cc,0 0 90px #5454be57;z-index:1}.planet::before{content:"";position:absolute;inset:34px -18px;border:10px solid #dfbce4ad;border-radius:100%;transform:rotate(-25deg)}.finishLine{position:absolute;right:84px;top:19px;bottom:13px;width:3px;background:repeating-linear-gradient(180deg,#ffffffef 0 11px,#0b3154 11px 22px);box-shadow:0 0 12px #fff9;z-index:2}.lane{position:relative;height:112px;margin-right:82px;padding:6px 8px;z-index:3}.lane+.lane{border-top:1px dashed #6396b773}.race.single .lane{height:217px}.laneName{font-weight:900;text-transform:uppercase;letter-spacing:.05em;font-size:.77rem;color:#d8e6fa;margin-left:12px}.laneLine{position:absolute;left:14px;right:10px;bottom:35px;border-top:2px dashed #70d7f44d;pointer-events:none}.shipRacer{position:absolute;top:34px;left:calc(10px + (100% - 114px)*var(--progress));width:83px;height:65px;transition:left 1.3s cubic-bezier(.15,.83,.3,1);filter:drop-shadow(0 4px 12px #0009)}.race.single .shipRacer{top:92px}.shipRacer svg{width:100%;height:100%;overflow:visible}.shipRacer .engine{position:absolute;left:-18px;top:22px;width:34px;height:18px;border-radius:50% 25% 35% 50%;background:linear-gradient(90deg,#f65c39 7%,#ffe39d 55%,#a7f8ff);filter:blur(1px);animation:flame .14s linear infinite alternate;z-index:-1}.shipRacer.turbo .engine{width:61px;left:-42px;background:linear-gradient(90deg,#fc8f6e,#ffe29a 45%,#88e8ff);box-shadow:-12px 0 22px #ffc765a8}@keyframes flame{from{transform:scaleX(.65)}to{transform:scaleX(1.12)}}.lanePoints{position:absolute;right:15px;top:9px;border-radius:7px;background:#031528ad;padding:4px 8px;font-weight:900;font-variant-numeric:tabular-nums;color:#ffde82;font-size:.87rem}.raceEvent{position:absolute;inset:auto 0 8px;text-align:center;z-index:5;pointer-events:none;font-size:.82rem;color:#b2eafa;letter-spacing:.05em;font-weight:800}.meteor{position:absolute;z-index:3;font-size:25px;animation:meteorPass 2.4s ease-in both;pointer-events:none}@keyframes meteorPass{from{transform:translate(0,-110px) rotate(-35deg);opacity:0}30%{opacity:1}to{transform:translate(-220px,200px) rotate(-35deg);opacity:0}}
+.boardMeta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.scoreItem{font-weight:900;border-radius:99px;background:#102e4c;border:1px solid #3e739e;padding:7px 13px;color:#daefff;font-size:.83rem}.scoreItem strong{color:#ffe58b}.leader{font-weight:900;border:1px solid #e4b85c;background:#372d41;color:#ffe89b;border-radius:99px;padding:7px 13px;font-size:.83rem}
+.quizPanels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.quizPanels.single{grid-template-columns:minmax(0,1fr)}.quiz{background:linear-gradient(165deg,#163556,#10263f);border:2px solid #45759c;border-radius:20px;padding:clamp(14px,2vw,21px);min-width:0;box-shadow:0 8px 30px #0004;position:relative}.quiz.p1{border-color:#32c9e7a8}.quiz.p2{border-color:#ef75b6a8}.quizTop{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap}.quizName{font-size:1.03rem;font-weight:1000;overflow-wrap:anywhere}.quiz.p1 .quizName{color:#95f0ff}.quiz.p2 .quizName{color:#ffb6e2}.quizStreak{color:#ffe57e;font-weight:800;font-size:.85rem}.clue{background:#071c35;border-left:4px solid #ffe085;padding:11px 14px;border-radius:5px 12px 12px 5px;line-height:1.48;font-size:clamp(.95rem,1.6vw,1.09rem);min-height:80px;margin:0 0 14px}.labelMini{font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;font-weight:900;color:#acd0ef;margin-bottom:8px}.slots,.tiles{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;min-height:51px;margin-bottom:12px;align-items:center}.slot,.tile{min-width:34px;flex:0 1 43px;max-width:47px;min-height:47px;padding:0 2px;text-align:center;border-radius:9px;font-size:1.25rem;font-weight:1000;display:grid;place-items:center}.slot{color:#082035;background:#d9f3ff;border:2px solid #a2d9ed;box-shadow:0 4px 0 #4f87a9;font-size:1.22rem}.slot.empty{background:#0b2440;color:#a6c2df;border:2px dashed #56809c;box-shadow:none}.tile{background:linear-gradient(170deg,#ffdf7b,#f9b743);color:#092242;border:2px solid #f6e1aa;box-shadow:0 4px 0 #9a6a24;touch-action:manipulation;transition:transform .12s,background .13s}.tile:hover:not(:disabled){background:#fff0ac;transform:translateY(-3px)}.tile:active:not(:disabled){transform:translateY(2px);box-shadow:0 2px 0 #9a6a24}.tile.used{visibility:hidden}.panelControls{display:flex;gap:9px;justify-content:space-between;flex-wrap:wrap;align-items:center}.panelControls .secondary{padding:9px 13px;min-height:43px}.sendBtn{border:0;color:#072e2c;font-weight:900;background:linear-gradient(135deg,#7cf5c5,#38dbaa);border-radius:12px;padding:11px 14px;min-height:46px;box-shadow:0 3px 0 #1e806d}.sendBtn:disabled{box-shadow:none}.submitMessage{font-weight:750;color:#b9daf5;font-size:.88rem;margin-top:10px;min-height:25px;line-height:1.4}.quiz.locked .tile:not(.used){filter:grayscale(.4)}.answerBanner{font-size:.94rem;font-weight:900;border-radius:11px;padding:12px;margin:10px 0 0}.answerBanner.good{background:#0e503f;color:#b8ffe6;border:1px solid #54dcb0}.answerBanner.bad{background:#5b2b3c;color:#ffe0e5;border:1px solid #ec8c9d}.answerBanner.wait{background:#123a57;color:#e7f2ff;border:1px solid #4686b4}
+.roundReveal{margin:16px auto 0;background:#092d43;border:1px solid #6db6d2;padding:16px 20px;border-radius:18px;text-align:center;max-width:880px}.roundReveal h3{margin:0 0 6px;color:#ffdf80}.roundReveal p{margin-bottom:11px}.roundReveal .secondary{min-width:170px}.roundReveal .small{margin-left:10px}.countdownCover{position:fixed;inset:0;z-index:50;background:#071224eb;display:grid;place-items:center;text-align:center}.countdownText{font-weight:1000;font-size:clamp(4rem,16vw,11rem);color:#ffe48b;text-shadow:0 0 40px #ffe078bf;animation:countBoom 1s both}.countdownCaption{font-size:clamp(1.1rem,3vw,1.8rem);font-weight:900;color:#b4edff}@keyframes countBoom{from{transform:scale(1.5);opacity:.3}to{transform:scale(.75);opacity:1}}
+/* Resultados */
+.resultHero{text-align:center;padding:24px 12px;background:linear-gradient(155deg,#2c2d6c9e,#10274899);border:1px solid #6f82c2;border-radius:23px;margin:7px 0 20px}.resultHero .trophy{font-size:clamp(3rem,7vw,5rem);margin-bottom:6px}.resultHero h2{color:#ffe49b;margin:0 0 6px}.resultsGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.resultsGrid.single{grid-template-columns:1fr}.resultCard{padding:20px;border-radius:19px;background:linear-gradient(145deg,#173e62,#0e2540);border:2px solid #4d86ad}.resultCard:nth-child(2){border-color:#ba689e}.bigNumber{font-size:clamp(2rem,5vw,3rem);color:#ffe28c;font-weight:1000;letter-spacing:-.035em}.statsGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:13px 0}.statsGrid span{background:#091d32;padding:10px;border-radius:11px;text-align:center;color:#dbedfe;font-size:.8rem}.statsGrid strong{display:block;font-size:1.18rem;color:white}.missed{margin-top:15px;border:1px solid #365c86;background:#091b2f;border-radius:12px;padding:12px;max-height:305px;overflow-y:auto}.missed h3{margin:0 0 10px}.missedItem{padding:10px;border-bottom:1px solid #294c6c;font-size:.92rem;line-height:1.55}.missedItem:last-child{border-bottom:0}.missedItem strong{color:#96f4d0}.resActions{display:flex;justify-content:center;flex-wrap:wrap;gap:13px;margin:20px 0}.srOnly{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.confettiPiece{position:fixed;z-index:120;width:10px;height:15px;pointer-events:none;animation:confettiFly var(--dur) ease-in forwards;left:var(--x);top:-30px;background:var(--color);transform:rotate(var(--rot))}@keyframes confettiFly{to{transform:translate(var(--dx),112vh) rotate(760deg);opacity:.45}}.particle{position:fixed;pointer-events:none;z-index:70;border-radius:50%;width:7px;height:7px;left:var(--x);top:var(--y);background:var(--color);animation:popParticle .8s ease-out forwards}@keyframes popParticle{to{transform:translate(var(--dx),var(--dy)) scale(.1);opacity:0}}
+@media (max-width:920px){.hero,.menuGrid{grid-template-columns:1fr}.heroArt{min-height:155px}.quizPanels{grid-template-columns:1fr}.quizPanels.duo{grid-template-columns:1fr}.quiz{padding:16px}.hero{gap:10px}.resultsGrid{grid-template-columns:1fr}}
+@media(max-width:550px){.shell{padding:12px 11px 22px}.heroArt{display:none}.playerConfig{grid-template-columns:1fr}.modeRow,.choiceRow{gap:6px}.pickBtn,.modeBtn{padding:8px 13px}.race{min-height:212px}.lane{height:100px}.race.single .lane{height:195px}.planet{width:100px;height:100px;right:-28px;top:52px}.finishLine{right:60px}.lane{margin-right:62px}.shipRacer{width:68px;height:57px;top:32px}.race.single .shipRacer{top:81px}.slot,.tile{min-width:29px;flex-basis:35px;max-width:40px;min-height:41px;font-size:1.12rem}.quizTop{flex-direction:column;align-items:flex-start}.clue{min-height:0}.timeBox{font-size:1rem}.statsGrid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:380px){.slot,.tile{min-width:26px;flex-basis:30px;min-height:36px;font-size:1rem}.quiz{padding:12px}.masthead{gap:6px}.utilBtn{padding:9px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="masthead"><span class="brand">🏫 <i>CEIP</i> Miguel Servet de Balerma</span><div class="utility"><button class="utilBtn" id="soundBtn" type="button" aria-pressed="false" title="Activar o silenciar sonidos">🔊 Sonido: SÍ</button><button class="utilBtn" id="exitBtn" type="button" hidden>⌂ Volver al menú</button></div></header>
+<main>
+<section id="menuScreen" class="screen active" aria-labelledby="pageTitle">
+<div class="hero"><div><span class="eyebrow">🎓 5.º de Primaria · Lengua</span><h1 id="pageTitle">🚀 PALABRAS<br>EN ÓRBITA</h1><p class="sub">¡Reconstruye palabras pulsando letras desordenadas y propulsa tu nave hacia el planeta de las palabras! <strong>Dos naves. Dos retos diferentes en cada ronda. Una misma competición.</strong></p></div><div class="heroArt" aria-hidden="true"><div class="moon"></div><div class="orbit"></div><div class="heroRocket" id="heroRocket"></div><span class="orbStar" style="left:10%;top:11%">✦</span><span class="orbStar" style="right:10%;bottom:12%;animation-delay:.9s">✦</span><span class="orbStar" style="left:44%;bottom:12%;animation-delay:.5s">✧</span></div></div>
+<div class="menuGrid"><section class="box" aria-label="Configuración de partida">
+<div class="formHeading">01 · Elige la modalidad</div><div class="modeRow" id="modeRow"><button type="button" class="modeBtn" data-mode="1" aria-pressed="false">🛸 1 jugador</button><button type="button" class="modeBtn" data-mode="2" aria-pressed="true">⚔️ 2 jugadores</button></div>
+<div class="formHeading">02 · Pilotos y naves</div><div class="playerConfig" id="playersSetup">
+<div class="playerBox"><label for="name0">Piloto 1: alias opcional (no tu nombre real)</label><input id="name0" type="text" autocomplete="off" maxlength="16" placeholder="Piloto azul" value="Piloto Azul"><div class="shipText">Elige tu nave</div><div class="shipPicker" id="ships0"></div></div>
+<div class="playerBox" id="setupPlayer2"><label for="name1">Piloto 2: alias opcional (no tu nombre real)</label><input id="name1" type="text" autocomplete="off" maxlength="16" placeholder="Piloto rosa" value="Piloto Rosa"><div class="shipText">Elige tu nave</div><div class="shipPicker" id="ships1"></div></div></div>
+<div class="formHeading">03 · Palabras por partida</div><div class="choiceRow" id="lengthRow"><button class="pickBtn" data-length="10" aria-pressed="false">10</button><button class="pickBtn" data-length="15" aria-pressed="false">15</button><button class="pickBtn" data-length="20" aria-pressed="true">20</button><button class="pickBtn" data-length="30" aria-pressed="false">30</button><button class="pickBtn" data-length="50" aria-pressed="false">50</button></div>
+<div class="settingsFoot"><label class="toggle"><input id="musicCheck" type="checkbox"> 🎵 Música ambiental</label><span class="small">⏱️ 30 segundos por palabra</span></div>
+<div class="settingsFoot"><button id="startBtn" type="button" class="primary">🚀 ¡Despegar!</button></div>
+</section>
+<aside class="box"><h2>🎮 Cómo se juega</h2><ol class="tips"><li>Lee la <strong>pista</strong> y pulsa las letras en orden.</li><li>Usa <strong>«Borrar»</strong> si quieres cambiar una letra.</li><li>Pulsa <strong>«Confirmar»</strong> antes de que termine el cronómetro.</li><li>Cada acierto da <strong>500 a 1000 puntos</strong>. Cuanto más rápido, más lejos llega la nave.</li><li>En un duelo, las dos personas tienen las <strong>mismas palabras</strong>, pero en orden diferente. No se revelan resultados hasta que las dos hayan terminado.</li></ol><div class="note"><strong>🧠 Dificultad progresiva:</strong> empieza con 4-5 letras; termina con palabras de hasta 12 letras. Las pistas trabajan el significado de las palabras.</div><div class="record" id="recordPreview">🏆 Récord individual · 20 palabras: <strong>sin registro</strong></div><p class="small" style="margin:13px 0 0">🕹️ Funciona sin Internet. Las mejores puntuaciones individuales se guardan solo en este dispositivo.</p></aside></div>
+</section>
+<section id="playScreen" class="screen" aria-label="Partida en curso">
+<div class="playHeader"><div class="progressCaption" id="roundTitle">Ronda 1 de 20</div><span class="phaseBadge" id="phaseTitle">🚀 Despegue</span><div class="timeBox" id="timeBox" role="timer"><span aria-hidden="true">⏱️</span><span id="timeText">30,0 s</span></div></div>
+<div class="timerOuter"><div id="timerBar" class="timerInner"></div></div>
+<div class="race" id="raceScene" aria-label="Carrera espacial"><div class="raceStars"></div><div class="planet" aria-hidden="true"></div><div class="finishLine" aria-hidden="true"></div><div id="laneHolder"></div><div class="raceEvent" id="raceEvent">🌌 Destino: planeta de las palabras</div></div>
+<div class="boardMeta" id="boardMeta"></div><div class="quizPanels duo" id="quizPanels"></div><div id="revealArea" aria-live="polite"></div>
+</section>
+<section id="resultScreen" class="screen" aria-label="Resultados de la partida">
+<div class="resultHero"><div class="trophy" id="resultIcon">🏆</div><h2 id="resultTitle">¡Misión completada!</h2><p id="resultSubtitle">Has llegado al final de la carrera.</p></div>
+<div class="resultsGrid" id="resultsGrid"></div><div class="resActions"><button type="button" class="primary" id="againBtn">🔁 Otra partida</button><button type="button" class="secondary" id="menuBtn">⌂ Menú inicial</button></div>
+</section>
+</main><footer class="small" style="margin-top:19px;text-align:center;opacity:.85">CEIP Miguel Servet de Balerma · Recurso educativo HTML5 · Lengua Castellana y Literatura</footer>
+</div>
+<div id="countdownCover" class="countdownCover" hidden aria-live="assertive"><div><div id="countdownText" class="countdownText">3</div><div class="countdownCaption">PREPARA TUS MOTORES</div></div></div>
+<div id="liveNotice" class="srOnly" aria-live="polite"></div>
+<script>
+'use strict';
+// Banco curricular original. Cada entrada: palabra, definición o pista inequívoca.
+const WORD_BANK = [
+['luna','Satélite natural que vemos desde la Tierra.'],
+['nube','Conjunto visible de diminutas gotas de agua en el cielo.'],
+['mapa','Representación de un territorio sobre una superficie.'],
+['isla','Territorio rodeado de agua por todas partes.'],
+['rayo','Descarga eléctrica que se produce durante una tormenta.'],
+['vela','Objeto de cera con una mecha que sirve para iluminar.'],
+['hoja','Parte generalmente verde de una planta que realiza la fotosíntesis.'],
+['lago','Gran masa de agua rodeada de tierra.'],
+['roca','Material sólido natural que forma parte de la corteza terrestre.'],
+['rana','Anfibio que croa y suele desplazarse dando saltos.'],
+['cima','Punto más alto de una montaña.'],
+['raíz','Parte de la planta que suele absorber agua y sales del suelo.'],
+['nieve','Agua congelada que cae de las nubes en forma de copos.'],
+['árbol','Planta de tronco leñoso y ramas que puede vivir muchos años.'],
+['playa','Zona de arena o piedras situada junto al mar.'],
+['barco','Embarcación que permite transportarse por el agua.'],
+['prado','Terreno cubierto de hierba que suele servir de pasto.'],
+['fuego','Luz y calor que produce una combustión.'],
+['reloj','Objeto que sirve para medir e indicar las horas.'],
+['lápiz','Instrumento de escritura con una mina de grafito.'],
+['libro','Obra formada por páginas que se leen.'],
+['cielo','Espacio que observamos por encima del horizonte.'],
+['monte','Elevación natural de terreno, generalmente menor que una gran montaña.'],
+['selva','Bosque muy denso, habitual en regiones cálidas y húmedas.'],
+['pesca','Actividad que consiste en capturar peces.'],
+['arena','Conjunto de granos diminutos de roca, abundante en muchas playas.'],
+['fruta','Alimento vegetal como la manzana, la pera o la uva.'],
+['tarde','Parte del día comprendida entre el mediodía y la noche.'],
+['norte','Punto cardinal opuesto al sur.'],
+['abril','Cuarto mes del año.'],
+['ventana','Abertura de una pared que deja entrar luz y aire.'],
+['montaña','Gran elevación natural del terreno.'],
+['escuela','Centro al que acude el alumnado para aprender.'],
+['planeta','Cuerpo celeste que gira alrededor de una estrella.'],
+['océano','Enorme extensión de agua salada que separa continentes.'],
+['tijera','Instrumento para cortar formado por dos hojas articuladas.'],
+['verano','Estación del año que sigue a la primavera.'],
+['alarma','Señal sonora o visual que avisa de algo.'],
+['jueves','Día de la semana que va después del miércoles.'],
+['viernes','Día de la semana que precede al sábado.'],
+['sábado','Día de la semana que va después del viernes.'],
+['domingo','Último día de la semana en el calendario escolar.'],
+['cantar','Producir sonidos musicales con la voz.'],
+['músico','Persona que compone o interpreta música.'],
+['brújula','Instrumento que permite orientarse señalando el norte.'],
+['espejo','Superficie que refleja las imágenes de los objetos.'],
+['sendero','Camino estrecho que suele atravesar el campo.'],
+['tesoro','Conjunto de bienes valiosos que alguien guarda u oculta.'],
+['volcán','Abertura de la corteza terrestre por la que puede salir lava.'],
+['gigante','Que tiene un tamaño extraordinariamente grande.'],
+['cometa','Cuerpo celeste de hielo y polvo que puede mostrar una cola.'],
+['pirata','Persona que asalta barcos en el mar para robar.'],
+['camino','Vía o terreno por donde se puede ir de un lugar a otro.'],
+['sonrisa','Gesto de la boca que puede expresar alegría.'],
+['fórmula','Expresión de una regla mediante símbolos, letras o números.'],
+['círculo','Región del plano limitada por una circunferencia.'],
+['oxígeno','Gas del aire necesario para la respiración humana.'],
+['ciencia','Conjunto de conocimientos obtenidos mediante observación y estudio.'],
+['saltar','Elevarse del suelo con un impulso y volver a caer.'],
+['jardín','Terreno donde se cultivan plantas ornamentales.'],
+['paisaje','Aspecto de un territorio tal como se contempla desde un lugar.'],
+['carbón','Combustible sólido negro de origen vegetal o mineral.'],
+['botella','Recipiente de cuello estrecho para guardar líquidos.'],
+['granizo','Precipitación de pequeñas bolas de hielo.'],
+['mochila','Bolsa que normalmente se lleva colgada a la espalda.'],
+['deporte','Actividad física practicada con reglas.'],
+['semilla','Parte de una planta de la que puede nacer otra planta.'],
+['muralla','Muro de defensa que puede rodear una ciudad.'],
+['elefante','Mamífero terrestre de gran tamaño con trompa.'],
+['universo','Conjunto de todo el espacio, el tiempo, la materia y la energía.'],
+['semáforo','Señal luminosa que regula el tránsito con luces de colores.'],
+['estación','Cada uno de los cuatro períodos del año: primavera, verano, otoño e invierno.'],
+['hospital','Centro sanitario donde se atiende a personas enfermas.'],
+['farmacia','Establecimiento autorizado donde se dispensan medicamentos.'],
+['lenguaje','Capacidad humana para comunicarse mediante signos.'],
+['aventura','Experiencia fuera de lo habitual que implica emoción o riesgo.'],
+['satélite','Cuerpo que gira alrededor de otro de mayor tamaño.'],
+['película','Obra audiovisual que cuenta una historia mediante imágenes en movimiento.'],
+['diamante','Mineral muy duro y transparente, formado por carbono.'],
+['mariposa','Insecto con alas grandes que se transforma a partir de una oruga.'],
+['cangrejo','Crustáceo con caparazón y un par de pinzas.'],
+['insectos','Animales invertebrados adultos que tienen seis patas.'],
+['velocidad','Relación entre la distancia recorrida y el tiempo empleado.'],
+['geometría','Rama de las matemáticas que estudia formas y figuras.'],
+['corriente','Movimiento continuo del agua en un río.'],
+['relámpago','Destello luminoso que vemos durante una tormenta.'],
+['atmósfera','Capa de gases que rodea la Tierra.'],
+['pregunta','Enunciado que se formula para obtener una respuesta.'],
+['respuesta','Contestación que se da a una pregunta.'],
+['justicia','Principio de actuar con equidad y respetar los derechos.'],
+['igualdad','Condición de tener los mismos derechos y oportunidades.'],
+['libertad','Capacidad de decidir y actuar respetando los derechos ajenos.'],
+['animales','Seres vivos que se alimentan de otros seres vivos.'],
+['juventud','Etapa de la vida posterior a la infancia y anterior a la edad adulta.'],
+['silencio','Ausencia de sonidos apreciables.'],
+['invierno','Estación del año que sigue al otoño.'],
+['primavera','Estación del año que sigue al invierno.'],
+['diciembre','Duodécimo y último mes del año.'],
+['comunidad','Grupo de personas que comparten intereses o un territorio.'],
+['serranía','Conjunto de sierras o montañas de una región.'],
+['pingüino','Ave marina que no vuela y nada muy bien.'],
+['submarino','Vehículo capaz de navegar debajo del agua.'],
+['orquesta','Conjunto de músicos que tocan instrumentos bajo una dirección.'],
+['trompeta','Instrumento de viento metal que se toca soplando.'],
+['pianista','Persona que interpreta música con un piano.'],
+['concierto','Actuación musical ofrecida ante un público.'],
+['melodías','Sucesiones de notas musicales que forman una frase sonora.'],
+['escritura','Representación de palabras mediante signos gráficos.'],
+['sinónimo','Palabra con significado igual o muy parecido al de otra.'],
+['antónimo','Palabra cuyo significado es opuesto al de otra.'],
+['adjetivo','Palabra que expresa cualidades de un sustantivo.'],
+['pronombre','Palabra que puede sustituir a un sustantivo o grupo nominal.'],
+['artículo','Determinante que acompaña al sustantivo: el, la, un, una…'],
+['metáfora','Recurso literario que identifica una realidad con otra por semejanza.'],
+['hipérbole','Recurso expresivo que exagera una idea deliberadamente.'],
+['narrador','Voz que cuenta los hechos de una historia.'],
+['historia','Relato de acontecimientos reales o imaginarios.'],
+['periódico','Publicación que informa de noticias de actualidad.'],
+['reportaje','Texto periodístico que investiga y explica un tema con detalle.'],
+['misterio','Hecho difícil de explicar o comprender.'],
+['capítulo','Cada una de las partes en que puede dividirse una novela.'],
+['escenario','Lugar donde se desarrolla una representación teatral.'],
+['volcánico','Relacionado con los volcanes.'],
+['paraguas','Objeto portátil que sirve para protegerse de la lluvia.'],
+['esqueleto','Conjunto de huesos que sostiene el cuerpo de los vertebrados.'],
+['reciclaje','Proceso de transformar residuos en nuevos materiales.'],
+['circuito','Conjunto de elementos conectados por los que puede circular electricidad.'],
+['diccionario','Obra que recoge palabras y explica sus significados.'],
+['biblioteca','Lugar donde se guardan y prestan libros para leer o consultar.'],
+['telescopio','Instrumento óptico para observar cuerpos celestes lejanos.'],
+['microscopio','Instrumento que permite observar objetos demasiado pequeños a simple vista.'],
+['laboratorio','Espacio equipado para realizar experimentos científicos.'],
+['matemáticas','Ciencia que estudia números, cantidades y formas.'],
+['arquitectura','Arte y técnica de proyectar y construir edificios.'],
+['experimento','Prueba que se realiza para comprobar una hipótesis.'],
+['temperatura','Magnitud que indica lo caliente o frío que está algo.'],
+['naturaleza','Conjunto de seres y fenómenos del mundo físico.'],
+['ecologista','Persona que defiende la protección del medio ambiente.'],
+['constelación','Grupo aparente de estrellas que dibuja una figura en el cielo.'],
+['exploración','Acción de recorrer o examinar un lugar para conocerlo.'],
+['solidaridad','Apoyo y ayuda que se ofrece a otras personas.'],
+['compañerismo','Relación de respeto y apoyo entre quienes comparten un grupo.'],
+['convivencia','Acción de vivir junto a otras personas respetándose.'],
+['creatividad','Capacidad de producir ideas originales.'],
+['imaginación','Capacidad de representar mentalmente cosas que no están presentes.'],
+['comunicación','Intercambio de información entre personas.'],
+['electricidad','Forma de energía asociada a las cargas eléctricas.'],
+['programación','Proceso de crear instrucciones que ejecuta un ordenador.'],
+['tecnología','Conjunto de conocimientos y técnicas para resolver problemas prácticos.'],
+['información','Conjunto de datos que aportan conocimiento sobre algo.'],
+['evaporación','Paso de un líquido al estado gaseoso desde su superficie.'],
+['condensación','Cambio de estado de gas a líquido.'],
+['ecosistema','Conjunto de seres vivos y el medio en que se relacionan.'],
+['respiración','Proceso por el que los seres vivos intercambian gases con el medio.'],
+['alimentación','Acción de obtener y consumir alimentos.'],
+['democracia','Sistema político en el que el poder emana de la ciudadanía.'],
+['ciudadanía','Conjunto de personas que tienen la condición de ciudadanos.'],
+['constitución','Norma fundamental que organiza un Estado y reconoce derechos.'],
+['continente','Gran extensión de tierra emergida de nuestro planeta.'],
+['estructura','Distribución y organización de las partes de un conjunto.'],
+['explicación','Información que aclara por qué o cómo sucede algo.'],
+['protagonista','Personaje principal de una obra o historia.'],
+['descripción','Texto que expresa cómo es una persona, un objeto o un lugar.'],
+['sentimientos','Estados afectivos como alegría, tristeza, cariño o temor.'],
+['pensamiento','Actividad mental que permite formar ideas y razonar.'],
+['aprendizaje','Proceso mediante el cual se adquieren conocimientos y destrezas.'],
+['conocimiento','Información y comprensión que se adquieren al aprender.'],
+['vocabulario','Conjunto de palabras que conoce o utiliza una persona.'],
+['derivación','Formación de palabras nuevas añadiendo prefijos o sufijos.'],
+['puntuación','Conjunto de signos que ordenan y aclaran un texto escrito.'],
+['ortografía','Conjunto de normas para escribir correctamente las palabras.'],
+['acentuación','Conjunto de reglas que determinan el uso de la tilde.'],
+['interjección','Palabra que expresa emociones, como «¡ay!» u «¡oh!».'],
+['sustantivos','Palabras que nombran personas, animales, objetos, ideas o sentimientos.'],
+['determinante','Palabra que acompaña al sustantivo y precisa su significado.'],
+['preposición','Palabra invariable que relaciona otras palabras: a, de, con, por…'],
+['conjunción','Palabra invariable que une elementos: y, o, pero…'],
+['comparación','Recurso que relaciona dos elementos mediante una semejanza explícita.'],
+['exclamación','Enunciado que expresa sorpresa, alegría o emoción intensa.'],
+['interrogante','Signo que se utiliza para indicar una pregunta.'],
+['conversación','Intercambio de palabras entre dos o más personas.'],
+['conjugación','Conjunto de formas que puede adoptar un verbo.']
+];
+
+(function(){
+const $=id=>document.getElementById(id);
+const MAX_SECONDS=30, ROUND_MS=MAX_SECONDS*1000, LENGTH_OPTIONS=[10,15,20,30,50];
+const SHIPS=[
+ {name:'Cometa azul',color:'#48d8ff',wing:'#1689ca',window:'#e8fbff'},
+ {name:'Nova rosa',color:'#ff81c0',wing:'#d649a4',window:'#fff1f8'},
+ {name:'Orión verde',color:'#7ef4bb',wing:'#2cad79',window:'#e2fff0'},
+ {name:'Púlsar dorada',color:'#ffdd78',wing:'#ed944b',window:'#fff9c6'}
+];
+let config={mode:2,length:20,ships:[0,1],music:false},game=null,tickId=null,nextRoundId=null,countdownIds=[],audioCtx=null,musicId=null,musicStep=0,soundOn=true,activePanel=0;
+const grouped={short:[],middle:[],long:[],expert:[]};
+for(const pair of WORD_BANK){const len=[...pair[0]].length;grouped[len<=5?'short':len<=7?'middle':len<=9?'long':'expert'].push({word:pair[0],clue:pair[1],letters:[...pair[0].toLocaleUpperCase('es-ES')]});}
+const $screens={menu:$('menuScreen'),play:$('playScreen'),result:$('resultScreen')};
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function rnd(n){return Math.floor(Math.random()*n);}function shuffle(a){let b=a.slice();for(let i=b.length-1;i>0;i--){let j=rnd(i+1);[b[i],b[j]]=[b[j],b[i]];}return b;}
+function shipSvg(i){const c=SHIPS[i%SHIPS.length];return `<svg viewBox="0 0 110 72" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(c.name)}"><path d="M37 18 L14 4 L17 28 Z" fill="${c.wing}" stroke="#d7f8ff" stroke-width="1.5"/><path d="M39 54 L14 68 L17 44 Z" fill="${c.wing}" stroke="#d7f8ff" stroke-width="1.5"/><path d="M8 28 Q42 -1 94 32 L105 36 L94 40 Q42 73 8 44 Z" fill="${c.color}" stroke="#efffff" stroke-width="2.5"/><path d="M18 28 L5 23 L5 49 L18 44 Z" fill="${c.wing}"/><ellipse cx="68" cy="36" rx="13" ry="10" fill="${c.window}" stroke="#2e7091" stroke-width="3"/><path d="M41 24 Q55 17 74 25" fill="none" stroke="#ffffffaa" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="36" r="3" fill="#fff"/></svg>`;}
+function showScreen(name){for(const [key,el] of Object.entries($screens))el.classList.toggle('active',key===name);$('exitBtn').hidden=name==='menu';window.scrollTo({top:0,behavior:'instant'});}
+function paintMenu(){document.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.mode===config.mode)));document.querySelectorAll('[data-length]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.length===config.length)));$('setupPlayer2').hidden=config.mode===1;$('playersSetup').style.gridTemplateColumns=config.mode===1?'1fr':'1fr 1fr';for(let p=0;p<2;p++){$('ships'+p).innerHTML=SHIPS.map((s,i)=>`<button type="button" class="shipOption" aria-label="${esc(s.name)}" title="${esc(s.name)}" aria-pressed="${config.ships[p]===i}" data-p="${p}" data-s="${i}">${shipSvg(i)}</button>`).join('');}$('heroRocket').innerHTML=shipSvg(0);showRecord();}
+function recordKey(n){return 'ceip-ms-palabras-orbita-v1-best-'+n;}
+function getRecord(n){try{let r=JSON.parse(localStorage.getItem(recordKey(n)));return r&&Number.isInteger(r.points)?r:null;}catch{return null;}}
+function showRecord(){const r=getRecord(config.length);$('recordPreview').innerHTML=`🏆 Récord individual · ${config.length} palabras: <strong>${r?`${r.points.toLocaleString('es-ES')} puntos · ${r.correct} aciertos`:'sin registro'}</strong>`;}
+function setRecord(){if(config.mode!==1)return false;const p=game.players[0],before=getRecord(config.length);if(!before||p.points>before.points){try{localStorage.setItem(recordKey(config.length),JSON.stringify({points:p.points,correct:p.correct}));return true;}catch{return false;}}return false;}
+function selectPool(length){const weights=[.20,.25,.25,.30],names=['short','middle','long','expert'];let amounts=weights.map(w=>Math.floor(length*w));while(amounts.reduce((a,b)=>a+b,0)<length){let order=[3,2,1,0];amounts[order[(length-amounts.reduce((a,b)=>a+b,0)-1)%4]]++;}
+ // Cada etapa tiene al menos 2 palabras (necesario para la rotación anticopia).
+ const stages=[];for(let i=0;i<4;i++){const picked=shuffle(grouped[names[i]]).slice(0,amounts[i]);stages.push(picked);}return stages;}
+function createSchedules(length,mode){const stages=selectPool(length),s1=[],s2=[];for(const group of stages){const ordered=shuffle(group);s1.push(...ordered);if(mode===2){const shift=1+rnd(group.length-1);s2.push(...ordered.map((_,i)=>ordered[(i+shift)%group.length]));}}
+if(mode===2){if(s1.length!==length||s2.length!==length||s1.some((w,i)=>w.word===s2[i].word)||s1.map(w=>w.word).sort().join('|')!==s2.map(w=>w.word).sort().join('|'))throw new Error('No se pudo garantizar el sistema anticopia');}return [s1,s2];}
+function shuffleLetters(letters){let a=shuffle(letters.map((letter,id)=>({letter,id})));for(let attempt=0;attempt<25&&a.every((t,i)=>t.letter===letters[i]);attempt++)a=shuffle(a);if(a.every((t,i)=>t.letter===letters[i]))a.push(a.shift());return a;}
+function newPlayer(p,words){const name=$('name'+p).value.trim().slice(0,16)||(p===0?'Piloto Azul':'Piloto Rosa');return {name,ship:config.ships[p],words,points:0,correct:0,errors:0,streak:0,maxStreak:0,answers:[],tiles:[],selected:[],submission:null};}
+function clearTimers(){if(tickId){clearInterval(tickId);tickId=null;}if(nextRoundId){clearTimeout(nextRoundId);nextRoundId=null;}countdownIds.forEach(clearTimeout);countdownIds=[];$('countdownCover').hidden=true;}
+function startGame(){clearTimers();stopMusic();const schedules=createSchedules(config.length,config.mode);game={mode:config.mode,length:config.length,round:0,players:schedules.slice(0,config.mode).map((w,p)=>newPlayer(p,w)),deadline:0,roundLocked:true,stage:0,record:false};activePanel=0;renderRaceBase();showScreen('play');if(config.music)startMusic();startCountdown(()=>startRound());}
+function startCountdown(callback){$('countdownCover').hidden=false;let shown=3;$('countdownText').textContent='3';sound('count');const t=()=>{shown--;
+if(shown===0){$('countdownText').textContent='¡YA!';sound('launch');}
+else if(shown<0){$('countdownCover').hidden=true;callback();return;}
+else{$('countdownText').textContent=String(shown);sound('count');}
+countdownIds.push(setTimeout(t,780));};countdownIds.push(setTimeout(t,780));}
+function stageIndex(round,length){let counts=stageSizes(length),n=0;for(let i=0;i<counts.length;i++){n+=counts[i];if(round<n)return i;}return 3;}
+function stageSizes(length){let a=[Math.floor(.2*length),Math.floor(.25*length),Math.floor(.25*length),Math.floor(.30*length)];let n=a.reduce((u,v)=>u+v,0);while(n<length){a[[3,2,1,0][(length-n-1)%4]]++;n++;}return a;}
+const STAGE_NAMES=['🌱 Cadetes · 4-5 letras','🪐 Exploradores · 6-7 letras','🌟 Pilotos · 8-9 letras','🌌 Expertos · 10-12 letras'];
+function renderRaceBase(){$('raceScene').classList.toggle('single',game.mode===1);$('laneHolder').innerHTML=game.players.map((p,i)=>`<div class="lane" id="lane${i}"><span class="laneName">${esc(p.name)}</span><div class="laneLine"></div><div class="shipRacer" style="--progress:0" id="rocket${i}" aria-label="Nave de ${esc(p.name)}"><div class="engine" aria-hidden="true"></div>${shipSvg(p.ship)}</div><span class="lanePoints" id="lanePoints${i}">0 pt</span></div>`).join('');updateRace();}
+function updateRace(){if(!game)return;const max=game.length*1000;game.players.forEach((p,i)=>{const rocket=$('rocket'+i);if(rocket){rocket.style.setProperty('--progress',String(Math.max(0,Math.min(1,p.points/max))));rocket.classList.toggle('turbo',p.streak>=3);$('lanePoints'+i).textContent=p.points.toLocaleString('es-ES')+' pt';}});let text=game.mode===1?'🌌 Misión de vocabulario':game.players[0].points===game.players[1].points?'🤝 Naves empatadas':`👑 Lidera ${game.players[0].points>game.players[1].points?game.players[0].name:game.players[1].name}`;$('raceEvent').textContent=text;}
+function renderMeta(){const p=game.players;let a=p.map((v,i)=>`<span class="scoreItem">${esc(v.name)}: <strong>${v.points.toLocaleString('es-ES')} puntos</strong> · ✅ ${v.correct} · ❌ ${v.errors}</span>`).join('');if(game.mode===2){const diff=Math.abs(p[0].points-p[1].points);a+=`<span class="leader">${diff===0?'🤝 Empate':`🏆 ${esc(p[0].points>p[1].points?p[0].name:p[1].name)} · ventaja: ${diff.toLocaleString('es-ES')} pt`}</span>`;} $('boardMeta').innerHTML=a;}
+function startRound(){if(!game)return;game.roundLocked=false;game.stage=stageIndex(game.round,game.length);$('roundTitle').textContent=`Ronda ${game.round+1} de ${game.length}`;$('phaseTitle').textContent=STAGE_NAMES[game.stage];$('revealArea').innerHTML='';game.players.forEach((p,i)=>{p.tiles=shuffleLetters(p.words[game.round].letters);p.selected=[];p.submission=null;});renderQuizPanels();renderMeta();updateRace();game.deadline=performance.now()+ROUND_MS;drawTimer(ROUND_MS);if(tickId)clearInterval(tickId);tickId=setInterval(tick,70);tick();$('liveNotice').textContent='Ronda '+(game.round+1)+'. Lee la pista y forma la palabra.';}
+function renderQuizPanels(){const wrap=$('quizPanels');wrap.className='quizPanels '+(game.mode===1?'single':'duo');wrap.innerHTML=game.players.map((p,i)=>{const w=p.words[game.round];return `<section class="quiz p${i+1}" id="quiz${i}" aria-label="Palabra del jugador ${i+1}"><div class="quizTop"><span class="quizName">${i===0?'🔵':'🩷'} ${esc(p.name)}</span><span class="quizStreak">${p.streak>=2?'🔥 Racha x'+p.streak:'⭐ '+w.letters.length+' letras'}</span></div><div class="labelMini">🔍 Pista para descubrir la palabra</div><div class="clue">${esc(w.clue)}</div><div class="labelMini">Tu palabra</div><div class="slots" id="slots${i}" aria-label="Letras seleccionadas"></div><div class="labelMini">Pulsa las letras en orden</div><div class="tiles" id="tiles${i}"></div><div class="panelControls"><button type="button" class="secondary" data-back="${i}">↩ Borrar última</button><button type="button" class="sendBtn" data-submit="${i}" id="submit${i}" disabled>✅ Confirmar</button></div><div class="submitMessage" id="message${i}">Pulsa cada letra. Puedes borrar antes de confirmar.</div><div id="banner${i}" aria-live="polite"></div></section>`;}).join('');game.players.forEach((p,i)=>refreshLetters(i));}
+function refreshLetters(i){if(!game||game.roundLocked)return;const p=game.players[i],locked=!!p.submission,w=p.words[game.round];const chosen=p.selected.map(index=>p.tiles[index].letter);$('slots'+i).innerHTML=w.letters.map((_,k)=>`<span class="slot ${chosen[k]?'':'empty'}">${esc(chosen[k]||'·')}</span>`).join('');$('tiles'+i).innerHTML=p.tiles.map((t,idx)=>`<button type="button" class="tile ${p.selected.includes(idx)?'used':''}" data-tile="${i}:${idx}" aria-label="Letra ${t.letter}" ${locked||p.selected.includes(idx)?'disabled':''}>${esc(t.letter)}</button>`).join('');const send=$('submit'+i);send.disabled=locked||p.selected.length!==w.letters.length;const back=document.querySelector('[data-back="'+i+'"]');if(back)back.disabled=locked||p.selected.length===0;}
+function chooseTile(i,idx){if(!game||game.roundLocked)return;const p=game.players[i];if(!p||p.submission||p.selected.includes(idx)||!p.tiles[idx])return;if(p.selected.length>=p.words[game.round].letters.length)return;activePanel=i;p.selected.push(idx);refreshLetters(i);sound('tap');}
+function undoTile(i){if(!game||game.roundLocked)return;const p=game.players[i];if(!p||p.submission||!p.selected.length)return;activePanel=i;p.selected.pop();refreshLetters(i);sound('tap');}
+function submit(i){if(!game||game.roundLocked)return;const p=game.players[i];if(!p||p.submission)return;const w=p.words[game.round];if(p.selected.length!==w.letters.length)return;
+const elapsed=Math.max(0,Math.min(ROUND_MS,performance.now()-(game.deadline-ROUND_MS)));const value=p.selected.map(idx=>p.tiles[idx].letter).join('');p.submission={value,correct:value===w.letters.join(''),elapsed,timeout:false};
+$('message'+i).textContent='🔒 Respuesta registrada. Esperando el resultado de la ronda…';$('quiz'+i).classList.add('locked');refreshLetters(i);sound('lock');if(game.players.every(x=>x.submission))finishRound();}
+function tick(){if(!game||game.roundLocked)return;const rem=Math.max(0,game.deadline-performance.now());drawTimer(rem);if(rem<=0){for(const p of game.players)if(!p.submission)p.submission={value:'',correct:false,elapsed:ROUND_MS,timeout:true};finishRound();}}
+function drawTimer(rem){const s=rem/1000;$('timeText').textContent=s.toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1})+' s';$('timerBar').style.width=(rem/ROUND_MS*100)+'%';$('timeBox').classList.toggle('urgent',rem<=6000);}
+function finishRound(){if(!game||game.roundLocked)return;game.roundLocked=true;clearInterval(tickId);tickId=null;drawTimer(Math.max(0,game.deadline-performance.now()));let gained=[];game.players.forEach((p,i)=>{const r=p.submission;if(!r){p.submission={value:'',correct:false,elapsed:ROUND_MS,timeout:true};}const a=p.submission;const pts=a.correct?500+Math.max(0,Math.min(500,Math.round(500*(1-a.elapsed/ROUND_MS)))):0;p.points+=pts;gained.push(pts);if(a.correct){p.correct++;p.streak++;p.maxStreak=Math.max(p.maxStreak,p.streak);}else{p.errors++;p.streak=0;}p.answers.push({word:p.words[game.round].word,clue:p.words[game.round].clue,answer:a.value,correct:a.correct,points:pts,timeout:a.timeout});const banner=$('banner'+i);banner.innerHTML=a.correct?`<div class="answerBanner good">✅ ¡Correcto! <strong>+${pts.toLocaleString('es-ES')} puntos</strong>${p.streak>=3?' · ⚡ ¡Turbo por racha!':''}</div>`:`<div class="answerBanner bad">${a.timeout?'⏱️ Tiempo agotado':'❌ Esta vez no'} · La palabra era <strong>${esc(p.words[game.round].word.toLocaleUpperCase('es-ES'))}</strong></div>`;$('message'+i).textContent=a.correct?'Buen trabajo. La nave recibe impulso.':'Revisa la solución y continúa practicando.';$('quiz'+i).classList.add('locked');refreshLettersAfterLock(i);});updateRace();renderMeta();if(gained.some(x=>x>0)){sound('correct');particlesAt(window.innerWidth/2,Math.min(window.innerHeight*.55,460),24);}else sound('wrong');if(game.players.some(p=>p.streak>=3))showEvent('⚡ ¡TURBO DE RACHA!');else if((game.round+1)%5===0)showEvent('☄️ ¡Lluvia de meteoritos!');
+const isLast=game.round+1===game.length;const secs=isLast?'Resultados finales':'Siguiente ronda';$('revealArea').innerHTML=`<div class="roundReveal"><h3>${isLast?'🏁 ¡Última ronda completada!':'🌠 Resultado de la ronda '+(game.round+1)}</h3><p>${game.players.map((p,i)=>`${esc(p.name)}: <strong>+${gained[i].toLocaleString('es-ES')}</strong> pt`).join(' · ')}</p><button type="button" class="secondary" id="nextBtn">${isLast?'🏆 Ver resultados':'➡️ '+secs}</button><span class="small" id="autoNext">Continúa automáticamente en 4 s</span></div>`;
+$('nextBtn').addEventListener('click',advance);nextRoundId=setTimeout(advance,4200);$('liveNotice').textContent='Ronda corregida. '+game.players.map((p,i)=>p.name+' ha conseguido '+gained[i]+' puntos').join('. ');}
+function refreshLettersAfterLock(i){const p=game.players[i];$('submit'+i).disabled=true;const back=document.querySelector('[data-back="'+i+'"]');if(back)back.disabled=true;document.querySelectorAll('#tiles'+i+' button').forEach(b=>b.disabled=true);}
+function advance(){if(!game||!game.roundLocked)return;if(nextRoundId)clearTimeout(nextRoundId);nextRoundId=null;if(game.round+1>=game.length){endGame();return;}game.round++;startRound();}
+function endGame(){clearTimers();stopMusic();if(!game)return;game.record=setRecord();showScreen('result');const arr=game.players;let resultTitle='🚀 ¡Misión completada!';let descr=`${game.length} palabras resueltas en la carrera espacial.`;let icon='🌟';if(game.mode===2){const diff=arr[0].points-arr[1].points;if(diff===0){resultTitle='¡Empate espacial!';icon='🤝';descr='Las dos naves han conseguido los mismos puntos.';}else{const winner=diff>0?arr[0]:arr[1];resultTitle='🏆 ¡Gana '+winner.name+'!';icon='🏆';descr=`Ventaja de ${Math.abs(diff).toLocaleString('es-ES')} puntos. Las dos naves han resuelto las mismas palabras, en distinto orden.`;}}else{resultTitle=game.record?'🏆 ¡Nuevo récord personal!':'🚀 ¡Reto completado!';descr=`Has terminado ${game.length} palabras. ${game.record?'Tu nueva marca se ha guardado en este dispositivo.':'Puedes volver a competir para mejorar tu marca.'}`;}
+$('resultIcon').textContent=icon;$('resultTitle').textContent=resultTitle;$('resultSubtitle').textContent=descr;
+$('resultsGrid').className='resultsGrid '+(game.mode===1?'single':'');$('resultsGrid').innerHTML=arr.map((p,i)=>{const incorrect=p.answers.filter(a=>!a.correct);return `<article class="resultCard"><h3>${i===0?'🔵':'🩷'} ${esc(p.name)}</h3><div class="bigNumber">${p.points.toLocaleString('es-ES')} <small>puntos</small></div><div class="statsGrid"><span>✅ Aciertos<strong>${p.correct}</strong></span><span>❌ Errores / sin tiempo<strong>${p.errors}</strong></span><span>🎯 Precisión<strong>${Math.round(100*p.correct/game.length)} %</strong></span></div><p class="small">🔥 Mejor racha: ${p.maxStreak} · 🚀 Distancia lograda: ${Math.round(p.points/(game.length*1000)*100)} % de la pista</p><div class="missed"><h3>📘 Repaso de palabras falladas (${incorrect.length})</h3>${incorrect.length?incorrect.map(a=>`<div class="missedItem"><strong>${esc(a.word.toLocaleUpperCase('es-ES'))}</strong> — ${esc(a.clue)}<br><span class="small">${a.timeout?'⏱️ Sin respuesta':'Tu respuesta: '+esc(a.answer||'—')} · Solución: ${esc(a.word.toLocaleUpperCase('es-ES'))}</span></div>`).join(''):'<p class="small">🌟 Ninguna palabra fallada.</p>'}</div></article>`;}).join('');confetti(65);sound('win');}
+function showEvent(t){$('raceEvent').textContent=t;const scene=$('raceScene');for(let i=0;i<4;i++){let el=document.createElement('span');el.className='meteor';el.textContent=['☄️','✨','⭐'][rnd(3)];el.style.left=(35+rnd(60))+'%';el.style.top=(10+rnd(60))+'%';el.style.animationDelay=(i*.25)+'s';scene.appendChild(el);setTimeout(()=>el.remove(),3000);}setTimeout(()=>{if(game)updateRace();},1900);}
+function confetti(count){if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;const colors=['#ffe277','#6ce9ff','#a2f9c2','#f798d6','#ded5ff'];for(let i=0;i<count;i++){const el=document.createElement('i');el.className='confettiPiece';el.style.setProperty('--x',rnd(100)+'vw');el.style.setProperty('--color',colors[rnd(colors.length)]);el.style.setProperty('--rot',rnd(280)+'deg');el.style.setProperty('--dx',(rnd(240)-120)+'px');el.style.setProperty('--dur',(2+rnd(25)/10)+'s');el.style.animationDelay=(rnd(700)/1000)+'s';document.body.appendChild(el);setTimeout(()=>el.remove(),5500);}}
+function particlesAt(x,y,n){if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;for(let i=0;i<n;i++){const el=document.createElement('i');el.className='particle';el.style.setProperty('--x',(x-30+rnd(60))+'px');el.style.setProperty('--y',(y-20+rnd(40))+'px');el.style.setProperty('--dx',(rnd(230)-115)+'px');el.style.setProperty('--dy',(rnd(180)-90)+'px');el.style.setProperty('--color',['#ffe078','#60f8db','#9cd7ff'][rnd(3)]);document.body.appendChild(el);setTimeout(()=>el.remove(),900);}}
+function ensureAudio(){if(!soundOn)return null;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;if(!audioCtx)audioCtx=new C();if(audioCtx.state==='suspended')audioCtx.resume();return audioCtx;}catch{return null;}}
+function beep(freq,duration,kind='sine',volume=.035,when=0){const ctx=ensureAudio();if(!ctx)return;let o=ctx.createOscillator(),g=ctx.createGain(),now=ctx.currentTime+when;o.type=kind;o.frequency.setValueAtTime(freq,now);g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(volume,now+.017);g.gain.exponentialRampToValueAtTime(.0001,now+duration);o.connect(g);g.connect(ctx.destination);o.start(now);o.stop(now+duration+.03);}
+function sound(key){if(!soundOn)return;if(key==='tap')beep(400,.07,'sine',.017);if(key==='lock')beep(520,.13,'triangle',.023);if(key==='count')beep(350,.12,'square',.012);if(key==='launch'){beep(440,.19,'triangle',.035);beep(660,.21,'triangle',.025,.14);}if(key==='correct'){beep(550,.2,'triangle',.04);beep(790,.23,'triangle',.04,.16);beep(1040,.28,'sine',.03,.30);}if(key==='wrong'){beep(210,.21,'sawtooth',.018);beep(155,.25,'sawtooth',.013,.16);}if(key==='win'){[523,659,784,1046].forEach((f,i)=>beep(f,.4,'triangle',.03,i*.18));}}
+function startMusic(){stopMusic();if(!soundOn||!config.music)return;const melody=[262,330,392,330,294,370,440,370,262,330,392,523,440,392,330,294];musicStep=0;musicId=setInterval(()=>{if(!soundOn||!config.music)return;beep(melody[musicStep%melody.length],.37,'sine',.008);musicStep++;},640);}
+function stopMusic(){if(musicId)clearInterval(musicId);musicId=null;}
+// Manejadores delegados: sirven para ratón, pantallas táctiles y teclas Tab+Intro/Espacio.
+$('modeRow').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;config.mode=+b.dataset.mode;paintMenu();});
+$('lengthRow').addEventListener('click',e=>{const b=e.target.closest('[data-length]');if(!b)return;config.length=+b.dataset.length;paintMenu();});
+$('playersSetup').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;config.ships[+b.dataset.p]=+b.dataset.s;paintMenu();});
+$('quizPanels').addEventListener('click',e=>{const t=e.target.closest('[data-tile]');if(t){let [p,idx]=t.dataset.tile.split(':').map(Number);chooseTile(p,idx);return;}const b=e.target.closest('[data-back]');if(b){undoTile(+b.dataset.back);return;}const s=e.target.closest('[data-submit]');if(s)submit(+s.dataset.submit);});
+$('startBtn').addEventListener('click',()=>{config.music=$('musicCheck').checked;startGame();});
+$('soundBtn').addEventListener('click',()=>{soundOn=!soundOn;$('soundBtn').textContent=soundOn?'🔊 Sonido: SÍ':'🔇 Sonido: NO';$('soundBtn').setAttribute('aria-pressed',String(!soundOn));if(!soundOn)stopMusic();else if(game&&$screens.play.classList.contains('active')&&config.music)startMusic();if(soundOn)sound('tap');});
+$('exitBtn').addEventListener('click',()=>{clearTimers();stopMusic();game=null;paintMenu();showScreen('menu');});
+$('againBtn').addEventListener('click',()=>{startGame();});
+$('menuBtn').addEventListener('click',()=>{game=null;paintMenu();showScreen('menu');});
+$('quizPanels').addEventListener('focusin',e=>{const sec=e.target.closest('.quiz');if(sec)activePanel=Number(sec.id.replace('quiz',''));});
+document.addEventListener('keydown',e=>{if(!game||!$screens.play.classList.contains('active')||game.roundLocked)return;const target=e.target;if(target&&['INPUT','TEXTAREA','SELECT'].includes(target.tagName))return;if(e.key==='Backspace'){e.preventDefault();undoTile(activePanel);}else if(e.key>='1'&&e.key<='9'&&!e.altKey&&!e.ctrlKey&&!e.metaKey){const i=+e.key-1,p=game.players[activePanel];if(p&&p.tiles[i]&&!p.selected.includes(i)){e.preventDefault();chooseTile(activePanel,i);}}else if(e.key==='Enter'&&target===document.body){submit(activePanel);}});
+// Comprobaciones al cargar. El banco es independiente de Internet y contiene palabras únicas.
+function validateBank(){const seen=new Set();for(const [word,clue] of WORD_BANK){const size=[...word].length;if(size<4||size>12||!clue||seen.has(word))throw new Error('Palabra no válida o duplicada: '+word);seen.add(word);}for(const kind of Object.keys(grouped))if(grouped[kind].length<15)throw new Error('Banco insuficiente para '+kind);for(const n of LENGTH_OPTIONS){let counts=stageSizes(n);if(counts.some(x=>x<2)||counts.reduce((a,b)=>a+b,0)!==n)throw new Error('Distribución incorrecta de etapas');for(let t=0;t<25;t++){const [a,b]=createSchedules(n,2);if(a.some((x,i)=>x.word===b[i].word))throw new Error('Coincidencia simultánea');}}}
+validateBank();paintMenu();
+})();
+</script>
+</body>
+</html>
