@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zonas climáticas de la Tierra</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef6fb;font-family:Arial,Helvetica,sans-serif;color:#17324d}
+.app{max-width:1000px;margin:14px auto;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 4px 18px #0002}
+header{padding:17px 22px;background:#e8f5ff}
+h1{margin:0;font-size:30px}.sub{margin:6px 0 0;color:#4b6273}
+.bar{display:flex;gap:10px;flex-wrap:wrap;padding:11px 20px;border-top:1px solid #d9e8f1;border-bottom:1px solid #d9e8f1;background:#f8fcff}
+.pill{padding:7px 12px;border:1px solid #cbdde8;border-radius:999px;background:#fff;font-weight:700}
+main{padding:18px}.prompt{text-align:center;font-size:24px;font-weight:800;margin:0 0 5px}.help{text-align:center;color:#597080;margin:0 0 12px}
+.map{border:3px solid #315b77;border-radius:18px;overflow:hidden;max-width:900px;margin:auto}
+svg{display:block;width:100%;height:auto}.band{cursor:pointer;stroke:white;stroke-width:2;fill-opacity:.58}.band:hover{fill-opacity:.78}
+.cold{fill:#b9e7ff}.temp{fill:#9ddd7a}.warm{fill:#ffd65c}
+.land{fill:#6f8f70;stroke:#4c654e;stroke-width:1.1;pointer-events:none;opacity:.9}
+.line{stroke:#536d7d;stroke-width:1.2;stroke-dasharray:6 5;pointer-events:none}.label{font-size:13px;font-weight:bold;fill:#24485e;pointer-events:none}
+.feedback{max-width:900px;margin:13px auto 0;padding:11px;border-radius:11px;text-align:center;font-size:18px;font-weight:700;background:#f2f6f8;min-height:46px}
+.ok{background:#e5f8e9;color:#17652b}.bad{background:#fff0ef;color:#9a2e26}
+.controls{text-align:center;margin-top:12px}button{border:0;border-radius:11px;background:#225f83;color:#fff;padding:11px 18px;font-size:16px;font-weight:bold;cursor:pointer}
+.final{display:none;text-align:center;padding:30px}.big{font-size:50px;font-weight:900}.small{color:#5d7080}
+</style>
+</head>
+<body>
+<div class="app">
+<header><h1>🌍 Zonas climáticas de la Tierra</h1><p class="sub">Localiza en el mapa las principales zonas climáticas.</p></header>
+<div class="bar"><span class="pill">Pregunta <b id="qn">1</b>/10</span><span class="pill">Aciertos <b id="hits">0</b></span><span class="pill">Nota <b id="note">0</b>/10</span></div>
+<main id="game">
+<p class="prompt" id="prompt"></p><p class="help">Haz clic en la franja correcta.</p>
+<div class="map">
+<svg viewBox="0 0 1000 540" aria-label="Mapa esquemático de las zonas climáticas">
+<rect class="band cold" data-zone="coldN" x="0" y="0" width="1000" height="70"/>
+<rect class="band temp" data-zone="tempN" x="0" y="70" width="1000" height="130"/>
+<rect class="band warm" data-zone="warm" x="0" y="200" width="1000" height="140"/>
+<rect class="band temp" data-zone="tempS" x="0" y="340" width="1000" height="130"/>
+<rect class="band cold" data-zone="coldS" x="0" y="470" width="1000" height="70"/>
+<path class="land" d="M75 125 L135 82 211 84 258 111 247 148 208 160 188 194 151 198 126 171 91 159 68 140Z"/>
+<path class="land" d="M213 205 L255 221 277 264 264 309 285 350 269 407 244 449 220 405 228 353 204 308 190 260Z"/>
+<path class="land" d="M427 111 L470 87 531 96 557 119 534 145 493 143 473 165 442 155Z"/>
+<path class="land" d="M479 176 L531 164 580 186 603 231 588 284 560 342 526 380 494 334 485 278 454 238Z"/>
+<path class="land" d="M556 118 L632 91 711 104 770 126 827 153 855 184 827 215 768 204 728 228 682 210 641 224 606 190 570 176Z"/>
+<path class="land" d="M787 345 L838 324 886 341 903 375 875 408 823 402 789 375Z"/>
+<line class="line" x1="0" y1="70" x2="1000" y2="70"/><line class="line" x1="0" y1="200" x2="1000" y2="200"/>
+<line class="line" x1="0" y1="270" x2="1000" y2="270"/><line class="line" x1="0" y1="340" x2="1000" y2="340"/><line class="line" x1="0" y1="470" x2="1000" y2="470"/>
+<text class="label" x="12" y="66">Círculo polar ártico</text><text class="label" x="12" y="196">Trópico de Cáncer</text>
+<text class="label" x="12" y="266">Ecuador</text><text class="label" x="12" y="336">Trópico de Capricornio</text>
+<text class="label" x="12" y="466">Círculo polar antártico</text>
+</svg></div>
+<div class="feedback" id="fb">Selecciona una zona.</div>
+<div class="controls"><button id="next" style="display:none">Siguiente</button></div>
+</main>
+<section class="final" id="final"><h2>Actividad terminada</h2><div class="big"><span id="finalNote">0</span>/10</div><p id="msg"></p><p class="small">Puntuación de práctica. No se envían notas a Moodle. Se considera superada con 8/10.</p><button id="retry">Volver a intentar</button></section>
+</div>
+<script>
+let API=null,terminated=false;
+function findAPI(w){let n=0;while(w&&n<10){if(w.API_1484_11)return w.API_1484_11;if(w.parent===w)break;w=w.parent;n++}try{if(window.opener)return findAPI(window.opener)}catch(e){}return null}
+function scormInit(){API=findAPI(window);if(API){try{API.Initialize("");API.SetValue("cmi.completion_status","incomplete");API.SetValue("cmi.success_status","unknown");API.SetValue("cmi.score.min","0");API.SetValue("cmi.score.max","100");API.Commit("");terminated=false}catch(e){}}}
+function scormFinish(s){if(!API||terminated)return;try{API.SetValue("cmi.score.raw",String(s));API.SetValue("cmi.score.scaled",String(s/100));API.SetValue("cmi.completion_status","completed");API.SetValue("cmi.success_status",s>=80?"passed":"failed");API.Commit("");API.Terminate("");terminated=true}catch(e){}}
+const qs=[
+["Señala la zona cálida de la Tierra.",["warm"],"La zona cálida está próxima al ecuador y se sitúa entre los trópicos."],
+["Señala la zona templada del hemisferio norte.",["tempN"],"Las zonas templadas se sitúan entre las zonas cálidas y las frías."],
+["Señala la zona templada del hemisferio sur.",["tempS"],"Las zonas templadas se sitúan entre las zonas cálidas y las frías."],
+["Señala la zona fría próxima al polo norte.",["coldN"],"Las zonas frías se sitúan entre los círculos polares y los polos."],
+["Señala la zona fría próxima al polo sur.",["coldS"],"Las zonas frías se sitúan entre los círculos polares y los polos."],
+["¿Dónde son altas las temperaturas durante todo el año?",["warm"],"Es una característica de la zona cálida."],
+["¿Dónde se distinguen cuatro estaciones? Señala la franja del norte.",["tempN"],"En las zonas templadas se diferencian las cuatro estaciones."],
+["¿Dónde se distinguen cuatro estaciones? Señala la franja del sur.",["tempS"],"En las zonas templadas se diferencian las cuatro estaciones."],
+["¿Dónde son muy bajas las temperaturas? Señala el extremo norte.",["coldN"],"Las zonas frías presentan temperaturas muy bajas."],
+["¿Dónde son muy bajas las temperaturas? Señala el extremo sur.",["coldS"],"Las zonas frías presentan temperaturas muy bajas."]
+];
+let order=[],i=0,h=0,locked=false;
+const $=x=>document.getElementById(x);
+function shuffle(a){for(let j=a.length-1;j>0;j--){let k=Math.floor(Math.random()*(j+1));[a[j],a[k]]=[a[k],a[j]]}return a}
+function start(){if(terminated)scormInit();order=shuffle([...Array(qs.length).keys()]);i=0;h=0;locked=false;$("game").style.display="block";$("final").style.display="none";$("hits").textContent=0;$("note").textContent=0;show()}
+function show(){locked=false;$("next").style.display="none";$("qn").textContent=i+1;$("prompt").textContent=qs[order[i]][0];$("fb").className="feedback";$("fb").textContent="Selecciona una zona."}
+function choose(z){if(locked)return;locked=true;let q=qs[order[i]],ok=q[1].includes(z);if(ok){h++;$("fb").className="feedback ok";$("fb").textContent="✓ Correcto. "+q[2]}else{$("fb").className="feedback bad";$("fb").textContent="✗ Incorrecto. "+q[2]}$("hits").textContent=h;$("note").textContent=h;$("next").style.display="inline-block"}
+document.querySelectorAll(".band").forEach(e=>e.onclick=()=>choose(e.dataset.zone));
+$("next").onclick=()=>{i++;if(i<qs.length)show();else end()};
+function end(){$("game").style.display="none";$("final").style.display="block";$("finalNote").textContent=h;$("msg").textContent=h>=8?"✅ Superado. Has alcanzado al menos 8/10.":"🔁 Necesitas 8/10 para superar la actividad.";scormFinish(h*10)}
+$("retry").onclick=start;
+window.addEventListener("beforeunload",()=>{if(API&&!terminated){try{API.Commit("")}catch(e){}}});
+scormInit();start();
+</script>
+</body></html>
