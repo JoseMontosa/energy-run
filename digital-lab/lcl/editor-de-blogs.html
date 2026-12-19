@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SdA2 - 06 - Editor de blogs</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#eef3f7;color:#1f2933}
+.app{max-width:980px;margin:12px auto;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 6px 22px #0002}
+header{padding:18px 20px;background:#f6efe4;border-bottom:1px solid #ded2bf}
+h1{margin:0;font-size:30px}
+.sub{margin:7px 0 0;color:#5c6670;line-height:1.45}
+.hud{display:flex;gap:9px;flex-wrap:wrap;padding:10px 18px;background:#fbfaf7;border-bottom:1px solid #e1ddd4}
+.badge{padding:7px 11px;border-radius:999px;background:#fff;border:1px solid #d7d3ca;font-weight:700}
+.workspace{position:relative;min-height:210px;background:linear-gradient(180deg,#e8f1f8 0,#f7fafc 100%);border-bottom:1px solid #dde5eb;padding:22px}
+.screen{max-width:760px;margin:0 auto;background:#fff;border:8px solid #2f3d4a;border-radius:10px;box-shadow:0 7px 18px #0002}
+.toolbar{height:26px;background:#2f3d4a;color:#fff;padding:3px 9px;font-size:13px}
+.document{padding:18px 20px;min-height:110px;line-height:1.5}
+.document .line{height:9px;background:#d8e0e6;border-radius:5px;margin:8px 0}
+.document .line.short{width:58%}.document .line.mid{width:78%}
+.pencil{position:absolute;right:8%;bottom:12px;font-size:54px;transform:rotate(-14deg)}
+main{padding:22px}
+.card{max-width:820px;margin:0 auto}
+.q{font-size:22px;font-weight:800;line-height:1.4;margin:0 0 16px;text-align:center}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.answer{border:2px solid #d6d9dc;background:#f9fbfc;color:#1f2933;border-radius:14px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;min-height:78px;line-height:1.3}
+.answer:hover{background:#f1f6f8}
+.answer.correct{background:#e1f4e6;border-color:#2d8b49;color:#155724}
+.answer.wrong{background:#ffe6e2;border-color:#bd4035;color:#8b2018}
+.answer.disabled{pointer-events:none;opacity:.84}
+.feedback{margin:16px auto 0;max-width:820px;text-align:center;padding:12px;border-radius:12px;background:#f3f5f5;min-height:54px;font-weight:700;line-height:1.4}
+.feedback.ok{background:#e7f7eb;color:#17662d}.feedback.bad{background:#fff0ee;color:#9c3027}
+.controls{text-align:center;margin-top:14px;min-height:62px}
+button{border:0;border-radius:12px;background:#3d6177;color:#fff;font-size:16px;font-weight:800;padding:12px 20px;cursor:pointer}
+#nextBtn{background:#1769aa;padding:14px 24px;font-size:18px}
+.final{display:none;text-align:center;padding:32px 22px}
+.final .score{font-size:56px;font-weight:900}
+.stars{font-size:42px;letter-spacing:5px}
+.tip{max-width:720px;margin:16px auto 0;background:#fff8e8;border:1px solid #ead7a8;border-radius:12px;padding:12px;line-height:1.45}
+@media(max-width:680px){.answers{grid-template-columns:1fr}.q{font-size:19px}.pencil{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<h1>🧠✍️ Editor de blogs</h1>
+<p class="sub">Revisa una entrada antes de publicarla. Corrige la estructura, mejora la cohesión y comprueba que el texto esté listo para sus lectores.</p>
+</header>
+
+<div class="hud">
+<span class="badge">Caso <b id="round">1</b>/10</span>
+<span class="badge">Aciertos a la primera <b id="hits">0</b></span>
+<span class="badge">Racha 🔥 <b id="streak">0</b></span>
+<span class="badge">Nota <b id="note">0.0</b>/10</span>
+</div>
+
+<div class="workspace">
+  <div class="screen">
+    <div class="toolbar">MI ENTRADA DE BLOG · revisión final</div>
+    <div class="document">
+      <div class="line short"></div>
+      <div class="line"></div>
+      <div class="line mid"></div>
+      <div class="line"></div>
+    </div>
+  </div>
+  <div class="pencil">✏️</div>
+</div>
+
+<main id="game">
+<div class="card">
+<p class="q" id="question"></p>
+<div class="answers" id="answers"></div>
+<div class="feedback" id="feedback">Elige la mejor revisión.</div>
+<div class="controls"><button id="nextBtn" style="display:none" onclick="nextQuestion()">Siguiente caso ▶</button></div>
+</div>
+</main>
+
+<section class="final" id="final">
+<h2>✅ Revisión terminada</h2>
+<div class="score"><span id="finalNote">0.0</span>/10</div>
+<div class="stars" id="stars">⭐</div>
+<p id="finalMsg"></p>
+<p>Para superar la actividad necesitas <strong>8/10</strong>.</p>
+<div class="tip">Recuerda: antes de publicar, revisa la <strong>ortografía</strong>, la <strong>cohesión</strong> y el <strong>orden de la estructura</strong>.</div>
+<p><button id="retry">Reintentar actividad</button></p>
+</section>
+</div>
+
+<script>
+let API=null,terminated=false;
+function findAPI(w){let n=0;while(w&&n<10){if(w.API_1484_11)return w.API_1484_11;if(w.parent===w)break;w=w.parent;n++}try{if(window.opener)return findAPI(window.opener)}catch(e){}return null}
+function scormInit(){API=findAPI(window);if(API){try{API.Initialize("");API.SetValue("cmi.completion_status","incomplete");API.SetValue("cmi.success_status","unknown");API.SetValue("cmi.score.min","0");API.SetValue("cmi.score.max","100");API.Commit("");terminated=false}catch(e){}}}
+function scormFinish(raw){if(!API||terminated)return;try{API.SetValue("cmi.score.raw",String(raw));API.SetValue("cmi.score.scaled",String(raw/100));API.SetValue("cmi.completion_status","completed");API.SetValue("cmi.success_status",raw>=80?"passed":"failed");API.Commit("");API.Terminate("");terminated=true}catch(e){}}
+
+const questions=[
+ {q:"La entrada empieza así: «En conclusión, todos deberíamos reciclar más». ¿Qué problema detectas?",
+  a:"La conclusión aparece antes de presentar y desarrollar el tema.",
+  d:["Falta una palabra clave en el título.","Una conclusión siempre debe ir en forma de pregunta.","No se puede usar la expresión «en conclusión» en un blog."],
+  f:"La estructura debe estar ordenada: primero se presenta el tema, después se desarrolla y al final se concluye."},
+
+ {q:"Texto: «Este autor es muy famoso. El famoso escritor ha publicado muchos libros». ¿Qué cambio mejora la cohesión sin repetir «famoso»?",
+  a:"«Este autor es muy famoso. El célebre escritor ha publicado muchos libros».",
+  d:["«Este autor es muy famoso. El autor famoso ha publicado muchos libros».","«Este autor es muy famoso. Muchos libros ha publicado famoso».","«Este autor es muy famoso. Famoso, famoso, ha publicado muchos libros»."],
+  f:"FanFest propone usar sinónimos como mecanismo de cohesión: «famoso / célebre»."},
+
+ {q:"Texto: «Compré coliflor y huevos. Estos alimentos servirán para la receta». ¿Qué recurso cohesiona el texto?",
+  a:"Un hiperónimo: «alimentos» engloba «coliflor» y «huevos».",
+  d:["Una repetición innecesaria.","Un comentario de los lectores.","Una palabra clave sin relación."],
+  f:"Un hiperónimo es un término que engloba otros relacionados por sus características o utilidad."},
+
+ {q:"Texto: «Practico tenis, natación y voleibol». ¿Qué relación ayuda a cohesionar esas palabras?",
+  a:"Pertenecen al mismo campo semántico: deportes.",
+  d:["Son sinónimos entre sí.","Todas son hiperónimos.","Son partes obligatorias del título de un blog."],
+  f:"Un campo semántico reúne palabras relacionadas por su significado, como distintos deportes."},
+
+ {q:"En una entrada aparece: «Estuve en un festival. El festival reunió a cientos de personas». ¿Qué mecanismo de cohesión se usa?",
+  a:"Repetición de una palabra relacionada con el tema.",
+  d:["Hiperónimo.","Sinónimo.","Cambio de tema."],
+  f:"FanFest incluye la repetición como uno de los recursos que pueden relacionar las ideas de un texto."},
+
+ {q:"Has terminado el desarrollo. ¿Cuál sería el mejor cierre para la entrada?",
+  a:"«En conclusión, reducir los residuos depende también de nuestros hábitos diarios».",
+  d:["«Hola, hoy voy a hablaros de los residuos».","«Residuos, plástico, vidrio, papel».","«22 de octubre de 2026»."],
+  f:"La conclusión resume lo esencial o expresa una opinión final."},
+
+ {q:"Después de la conclusión quieres favorecer la participación de los lectores. ¿Qué opción encaja mejor?",
+  a:"«¿Qué haces tú para reducir residuos? Cuéntalo en los comentarios».",
+  d:["«Esta es la introducción de mi entrada».","«Fuente: diccionario».","«El tema de hoy es el reciclaje»."],
+  f:"FanFest propone terminar invitando a los lectores y lectoras a hacer comentarios."},
+
+ {q:"Has usado datos de una página web para explicar tu tema. Antes de publicar debes…",
+  a:"registrar la fuente de información consultada.",
+  d:["borrar el dato para que parezca propio.","poner solo el nombre del navegador.","sustituir la fuente por un comentario de un lector."],
+  f:"Las fuentes utilizadas deben quedar registradas para identificar de dónde procede la información."},
+
+ {q:"El contenido es bueno, pero detectas tildes y signos de puntuación incorrectos. ¿Qué debes hacer antes de publicar?",
+  a:"Repasar la ortografía y corregir lo necesario.",
+  d:["Publicar primero y corregir solo si alguien protesta.","Eliminar la conclusión.","Cambiar todas las palabras por sinónimos."],
+  f:"FanFest indica expresamente que antes de publicar hay que revisar la ortografía del escrito."},
+
+ {q:"Tu texto tiene buenas ideas, pero los párrafos aparecen en este orden: desarrollo → conclusión → introducción. ¿Cuál es la mejor revisión?",
+  a:"Reordenarlos como introducción → desarrollo → conclusión.",
+  d:["Dejarlos así porque el orden no importa.","Poner la conclusión al principio y repetirla al final.","Eliminar la introducción para acortar."],
+  f:"Además de revisar la cohesión, hay que comprobar que la estructura del texto esté ordenada."}
+];
+
+let order=[],idx=0,hits=0,streak=0,locked=false,firstTry=true;
+const $=id=>document.getElementById(id);
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function start(){
+ if(terminated)scormInit();
+ order=shuffle([...Array(questions.length).keys()]);
+ idx=0;hits=0;streak=0;locked=false;firstTry=true;
+ $("game").style.display="block";$("final").style.display="none";
+ $("hits").textContent="0";$("streak").textContent="0";$("note").textContent="0.0";
+ show();
+}
+function show(){
+ locked=false;firstTry=true;
+ const q=questions[order[idx]];
+ $("round").textContent=idx+1;
+ $("question").textContent=q.q;
+ $("feedback").className="feedback";$("feedback").textContent="Elige la mejor revisión.";
+ $("nextBtn").style.display="none";
+ const opts=shuffle([q.a,...q.d]);
+ $("answers").innerHTML="";
+ opts.forEach(t=>{
+   const b=document.createElement("button");
+   b.className="answer";b.textContent=t;
+   b.onclick=()=>answer(b,t===q.a,q);
+   $("answers").appendChild(b);
+ });
+}
+function answer(btn,ok,q){
+ if(locked || btn.classList.contains("wrong")) return;
+ if(ok){
+   locked=true;
+   btn.classList.add("correct");
+   document.querySelectorAll(".answer").forEach(b=>b.classList.add("disabled"));
+   if(firstTry){hits++;streak++;}else{streak=0;}
+   $("feedback").className="feedback ok";
+   $("feedback").textContent="✓ Correcto. "+q.f;
+   $("hits").textContent=hits;
+   $("streak").textContent=streak;
+   $("note").textContent=((hits/(idx+1))*10).toFixed(1);
+   $("nextBtn").style.display="inline-block";
+ }else{
+   firstTry=false;streak=0;
+   btn.classList.add("wrong");
+   $("streak").textContent=streak;
+   $("feedback").className="feedback bad";
+   $("feedback").textContent="✗ Esa revisión no es la mejor. Prueba otra opción.";
+ }
+}
+function nextQuestion(){
+ if(!locked)return;
+ idx++;
+ if(idx<questions.length)show();else finish();
+}
+function finish(){
+ $("game").style.display="none";$("final").style.display="block";
+ const note=hits,raw=hits*10;
+ $("finalNote").textContent=note.toFixed(1);
+ $("stars").textContent=hits>=9?"⭐⭐⭐":hits>=8?"⭐⭐":hits>=6?"⭐":"";
+ $("finalMsg").textContent=hits>=8
+   ?"✅ Has superado la revisión editorial."
+   :"🔁 Necesitas al menos 8 respuestas correctas a la primera. Revisa FanFest y vuelve a intentarlo.";
+ scormFinish(raw);
+}
+$("retry").onclick=start;
+window.addEventListener("beforeunload",()=>{if(API&&!terminated){try{API.Commit("")}catch(e){}}});
+scormInit();start();
+</script>
+</body>
+</html>
