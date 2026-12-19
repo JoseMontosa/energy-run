@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚀 Control de Acceso: Estación Divisibilidad</title>
+    <style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
+
+:root {
+    --bg-color: #080718;
+    --panel-bg: #121033;
+    --border-color: #00f0ff;
+    --text-primary: #39ff14;
+    --text-accent: #ffff00;
+    --neon-pink: #ff007f;
+    --neon-blue: #00f0ff;
+    --error-red: #ff3333;
+    --success-green: #39ff14;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+}
+
+body {
+    background-color: #000;
+    color: #fff;
+    font-family: 'VT323', monospace;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 10px;
+    overflow: hidden;
+}
+
+#arcade-cabinet {
+    position: relative;
+    width: 960px;
+    height: 680px;
+    background: var(--bg-color);
+    border: 6px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: 0 0 25px var(--neon-blue), inset 0 0 15px rgba(0, 240, 255, 0.3);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.crt-overlay {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%);
+    background-size: 100% 4px;
+    pointer-events: none;
+    z-index: 99;
+    opacity: 0.7;
+}
+
+.screen {
+    display: none;
+    width: 100%;
+    height: 100%;
+    padding: 15px 25px;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.screen.active {
+    display: flex;
+}
+
+/* HEADERS */
+.header-banner {
+    text-align: center;
+    border-bottom: 3px double var(--neon-pink);
+    padding-bottom: 8px;
+}
+
+.header-banner h1 {
+    font-family: 'Press Start 2P', cursive;
+    font-size: 1.1rem;
+    color: var(--text-accent);
+    text-shadow: 2px 2px var(--neon-pink);
+    margin-bottom: 6px;
+}
+
+.header-banner h2 {
+    font-size: 1.2rem;
+    color: var(--neon-blue);
+}
+
+/* TEORÍA */
+.theory-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 10px 0;
+}
+
+.card-rule {
+    background: var(--panel-bg);
+    border: 2px solid var(--neon-blue);
+    border-radius: 6px;
+    padding: 10px;
+    font-size: 1.15rem;
+    line-height: 1.25;
+}
+
+.card-rule .badge {
+    display: inline-block;
+    background: var(--neon-pink);
+    color: #fff;
+    font-family: 'Press Start 2P', cursive;
+    font-size: 0.65rem;
+    padding: 3px 6px;
+    border-radius: 4px;
+    margin-bottom: 6px;
+}
+
+.card-rule .example {
+    color: var(--text-accent);
+    margin-top: 4px;
+    font-weight: bold;
+}
+
+.summary-box {
+    background: rgba(57, 255, 20, 0.1);
+    border: 2px dashed var(--text-primary);
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 1.25rem;
+    text-align: center;
+    color: #fff;
+}
+
+/* BOTONES ARCADE */
+.btn-arcade {
+    font-family: 'Press Start 2P', cursive;
+    font-size: 0.9rem;
+    padding: 14px 24px;
+    background: var(--neon-pink);
+    color: #fff;
+    border: 3px solid #fff;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #99004c, 0 0 15px var(--neon-pink);
+    text-align: center;
+    transition: all 0.1s;
+    align-self: center;
+}
+
+.btn-arcade:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 7px 0 #99004c, 0 0 25px var(--neon-pink);
+    background: #ff3399;
+}
+
+.btn-arcade:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 #99004c;
+}
+
+.btn-arcade.secondary {
+    background: var(--neon-blue);
+    box-shadow: 0 5px 0 #0088cc, 0 0 15px var(--neon-blue);
+    color: #000;
+}
+
+/* GAME SCREEN HUD */
+#hud-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #000;
+    border: 2px solid var(--neon-blue);
+    border-radius: 6px;
+    padding: 6px 15px;
+    font-family: 'Press Start 2P', cursive;
+    font-size: 0.75rem;
+}
+
+.hud-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.hud-label {
+    color: var(--neon-blue);
+}
+
+#lives-display {
+    font-size: 1rem;
+}
+
+#score-display, #level-display, #combo-display {
+    color: var(--text-accent);
+}
+
+.btn-icon {
+    font-family: 'Press Start 2P', cursive;
+    font-size: 0.65rem;
+    padding: 4px 8px;
+    background: #222;
+    color: var(--text-primary);
+    border: 1px solid var(--text-primary);
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+/* MISIÓN PROMPT */
+#mission-prompt {
+    background: var(--panel-bg);
+    border: 2px solid var(--neon-pink);
+    border-radius: 6px;
+    padding: 8px 15px;
+    text-align: center;
+}
+
+#mission-title {
+    font-family: 'Press Start 2P', cursive;
+    font-size: 0.75rem;
+    color: var(--text-accent);
+    display: block;
+    margin-bottom: 4px;
+}
+
+#mission-desc {
+    font-size: 1.35rem;
+    color: #fff;
+}
+
+/* STAGE CANVAS */
+#arcade-stage {
+    width: 100%;
+    height: 250px;
+    background: #02020a;
+    border: 2px solid var(--neon-blue);
+    border-radius: 6px;
+    overflow: hidden;
+    position: relative;
+}
+
+#gameCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+/* INTERACTION PANEL */
+#interaction-panel {
+    background: var(--panel-bg);
+    border: 2px solid var(--border-color);
+    border-radius: 6px;
+    padding: 10px;
+    min-height: 180px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.panel-instruction {
+    font-size: 1.2rem;
+    color: var(--neon-blue);
+    margin-bottom: 8px;
+    text-align: center;
+}
+
+.gates-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.btn-gate {
+    font-family: 'Press Start 2P', cursive;
+    font-size: 0.65rem;
+    padding: 14px 5px;
+    background: #1a184a;
+    color: #888;
+    border: 2px solid #444;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+}
+
+.btn-gate.selected {
+    background: var(--neon-blue);
+    color: #000;
+    border-color: #fff;
+    box-shadow: 0 0 12px var(--neon-blue);
+}
+
+.btn-action {
+    font-family: 'Press Start 2P', cursive;
+    font-size: 0.8rem;
+    padding: 12px 20px;
+    background: var(--text-primary);
+    color: #000;
+    border: 2px solid #fff;
+    border-radius: 6px;
+    cursor: pointer;
+    align-self: center;
+    box-shadow: 0 4px 0 #1b8a0a, 0 0 10px var(--text-primary);
+}
+
+.btn-action:hover {
+    background: #52ff33;
+}
+
+.options-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.btn-opt {
+    font-family: 'VT323', monospace;
+    font-size: 1.5rem;
+    padding: 10px 15px;
+    background: #1a184a;
+    color: #fff;
+    border: 2px solid var(--neon-blue);
+    border-radius: 6px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+}
+
+.btn-opt:hover {
+    background: #2b2873;
+    border-color: var(--text-accent);
+}
+
+.btn-opt.selected {
+    background: var(--neon-pink);
+    color: #fff;
+    border-color: #fff;
+    box-shadow: 0 0 10px var(--neon-pink);
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* TOAST FEEDBACK */
+.toast {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: 'Press Start 2P', cursive;
+    font-size: 1.2rem;
+    padding: 18px 30px;
+    border-radius: 8px;
+    text-align: center;
+    z-index: 100;
+    box-shadow: 0 0 30px rgba(0,0,0,0.8);
+    pointer-events: none;
+    animation: popIn 0.2s ease-out;
+}
+
+.toast.success {
+    background: rgba(0, 50, 0, 0.95);
+    border: 3px solid var(--success-green);
+    color: var(--success-green);
+}
+
+.toast.error {
+    background: rgba(60, 0, 0, 0.95);
+    border: 3px solid var(--error-red);
+    color: var(--error-red);
+}
+
+@keyframes popIn {
+    0% { transform: translate(-50%, -50%) scale(0.6); opacity: 0; }
+    100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
+/* REPORT SCREEN */
+.stats-summary {
+    display: flex;
+    justify-content: space-around;
+    gap: 10px;
+    margin: 10px 0;
+}
+
+.stat-card {
+    background: var(--panel-bg);
+    border: 2px solid var(--neon-blue);
+    border-radius: 6px;
+    padding: 10px 15px;
+    text-align: center;
+    flex: 1;
+}
+
+.stat-val {
+    display: block;
+    font-family: 'Press Start 2P', cursive;
+    font-size: 1.1rem;
+    color: var(--text-accent);
+    margin-bottom: 4px;
+}
+
+.stat-lbl {
+    font-size: 1rem;
+    color: var(--neon-blue);
+}
+
+.pedagogical-report {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.report-box {
+    background: var(--panel-bg);
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-size: 1.1rem;
+}
+
+.report-box h3 {
+    font-family: 'Press Start 2P', cursive;
+    font-size: 0.65rem;
+    margin-bottom: 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.2);
+    padding-bottom: 4px;
+}
+
+.good-box { border: 2px solid var(--success-green); }
+.good-box h3 { color: var(--success-green); }
+
+.reinforce-box { border: 2px solid var(--neon-pink); }
+.reinforce-box h3 { color: var(--neon-pink); }
+
+.tip-box {
+    grid-column: span 2;
+    border: 2px solid var(--text-accent);
+}
+.tip-box h3 { color: var(--text-accent); }
+
+.report-box ul {
+    list-style: none;
+}
+
+.report-box li {
+    margin-bottom: 4px;
+    line-height: 1.2;
+}
+
+.report-actions {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+}
+
+</style>
+</head>
+<body>
+    <div id="arcade-cabinet">
+        <div class="crt-overlay"></div>
+        
+        <!-- PANTALLA INICIAL DE TEORÍA -->
+        <div id="theory-screen" class="screen active">
+            <div class="header-banner">
+                <h1>📡 MANUAL DE ACCESO A LA ESTACIÓN</h1>
+                <h2>SDA "DIVIDE Y VENCERÁS" — 6.º PRIMARIA</h2>
+            </div>
+            <div class="theory-grid">
+                <div class="card-rule">
+                    <span class="badge">DIVISIBLE ENTRE 2</span>
+                    <p>Un número es divisible entre 2 si <strong>termina en cifra par (0, 2, 4, 6 u 8)</strong>.</p>
+                    <p class="example">Ej: 248 → termina en 8 (par).</p>
+                </div>
+                <div class="card-rule">
+                    <span class="badge">DIVISIBLE ENTRE 3</span>
+                    <p>Un número es divisible entre 3 si <strong>la suma de sus cifras es múltiplo de 3</strong>.</p>
+                    <p class="example">Ej: 123 → 1+2+3 = 6 (múltiplo de 3).</p>
+                </div>
+                <div class="card-rule">
+                    <span class="badge">DIVISIBLE ENTRE 5</span>
+                    <p>Un número es divisible entre 5 si <strong>termina en 0 o 5</strong>.</p>
+                    <p class="example">Ej: 735 → termina en 5.</p>
+                </div>
+                <div class="card-rule">
+                    <span class="badge">DIVISIBLE ENTRE 9</span>
+                    <p>Un número es divisible entre 9 si <strong>la suma de sus cifras es múltiplo de 9</strong>.</p>
+                    <p class="example">Ej: 729 → 7+2+9 = 18 (múltiplo de 9).</p>
+                </div>
+                <div class="card-rule">
+                    <span class="badge">DIVISIBLE ENTRE 10</span>
+                    <p>Un número es divisible entre 10 si <strong>termina en 0</strong>.</p>
+                    <p class="example">Ej: 1.250 → termina en 0.</p>
+                </div>
+            </div>
+            
+            <div class="summary-box">
+                ⚡ <strong>CUADRO RESUMEN:</strong> 
+                <span><strong>2</strong>: cifra par</span> | 
+                <span><strong>3</strong>: suma de cifras = múltiplo de 3</span> | 
+                <span><strong>5</strong>: termina en 0 o 5</span> | 
+                <span><strong>9</strong>: suma de cifras = múltiplo de 9</span> | 
+                <span><strong>10</strong>: termina en 0</span>
+            </div>
+
+            <button id="btn-start" class="btn-arcade">🚀 INICIAR CONTROL DE ACCESO</button>
+        </div>
+
+        <!-- PANTALLA PRINCIPAL DEL JUEGO -->
+        <div id="game-screen" class="screen">
+            <div id="hud-bar">
+                <div class="hud-item"><span class="hud-label">ENERGÍA:</span> <span id="lives-display">❤️❤️❤️</span></div>
+                <div class="hud-item"><span class="hud-label">PUNTOS:</span> <span id="score-display">0</span></div>
+                <div class="hud-item"><span class="hud-label">NIVEL:</span> <span id="level-display">1</span></div>
+                <div class="hud-item"><span class="hud-label">COMBO:</span> <span id="combo-display">🔥 x1</span></div>
+                <button id="btn-sound" class="btn-icon">🔊 SONIDO</button>
+            </div>
+
+            <div id="mission-prompt">
+                <span id="mission-title">MISIÓN: EVALUAR NAVE ENTRANTE</span>
+                <p id="mission-desc">Selecciona todas las compuertas por las que puede pasar el número.</p>
+            </div>
+
+            <!-- ÁREA VISUAL CANVAS ARCADE -->
+            <div id="arcade-stage">
+                <canvas id="gameCanvas" width="760" height="260"></canvas>
+            </div>
+
+            <!-- INTERFAZ INTERACTIVA DE COMPUERTAS Y OPCIONES -->
+            <div id="interaction-panel">
+                <!-- PANEL COMPUERTAS (MISIÓN A Y SIMILARES) -->
+                <div id="gates-container" class="panel-section">
+                    <p class="panel-instruction">COMPUERTAS DISPONIBLES (Selecciona todas las correctas):</p>
+                    <div class="gates-grid">
+                        <button class="btn-gate" data-gate="2">COMPUERTA 2</button>
+                        <button class="btn-gate" data-gate="3">COMPUERTA 3</button>
+                        <button class="btn-gate" data-gate="5">COMPUERTA 5</button>
+                        <button class="btn-gate" data-gate="9">COMPUERTA 9</button>
+                        <button class="btn-gate" data-gate="10">COMPUERTA 10</button>
+                    </div>
+                    <button id="btn-submit-gates" class="btn-action">✅ AUTORIZAR ACCESO</button>
+                </div>
+
+                <!-- PANEL MULTIOPCIÓN (PARA OTRAS MISIONES B, C, D, E, F, G) -->
+                <div id="options-container" class="panel-section hidden">
+                    <div id="options-grid" class="options-grid"></div>
+                    <button id="btn-submit-options" class="btn-action hidden">✅ CONFIRMAR SELECCIÓN</button>
+                </div>
+            </div>
+
+            <div id="feedback-toast" class="toast hidden"></div>
+        </div>
+
+        <!-- PANTALLA FINAL DE INFORME -->
+        <div id="report-screen" class="screen">
+            <div class="header-banner">
+                <h1>📊 INFORME DEL CONTROL ESPACIAL</h1>
+                <p id="final-status-subtitle">Misión terminada — Evaluación del Alumnado</p>
+            </div>
+
+            <div class="stats-summary">
+                <div class="stat-card">
+                    <span class="stat-val" id="stat-score">0</span>
+                    <span class="stat-lbl">Puntos Arcade</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-val" id="stat-pct">0%</span>
+                    <span class="stat-lbl">Puntuación de práctica</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-val" id="stat-hits">0 / 0</span>
+                    <span class="stat-lbl">Aciertos / Total</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-val" id="stat-level">1</span>
+                    <span class="stat-lbl">Nivel Alcanzado</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-val" id="stat-maxcombo">x1</span>
+                    <span class="stat-lbl">Máximo Combo</span>
+                </div>
+            </div>
+
+            <div class="pedagogical-report">
+                <div class="report-box good-box">
+                    <h3>✅ CRITERIOS QUE DOMINAS</h3>
+                    <ul id="list-mastered"></ul>
+                </div>
+
+                <div class="report-box reinforce-box">
+                    <h3>🎯 CRITERIOS QUE DEBES REFORZAR</h3>
+                    <ul id="list-reinforce"></ul>
+                </div>
+
+                <div class="report-box tip-box">
+                    <h3>🧠 CONSEJO PERSONALIZADO</h3>
+                    <p id="text-advice"></p>
+                </div>
+            </div>
+
+            <div class="report-actions">
+                <button id="btn-restart" class="btn-arcade">🔄 NUEVA MISIÓN</button>
+                <button id="btn-review" class="btn-arcade secondary">📖 REPASAR CRITERIOS</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+// --- SCORM 1.2 API HANDLER ---
+let scormAPI = null;
+let scormConnected = false;
+
+function initSCORM() {
+    let win = window;
+    while (win.API == null && win.parent != null && win.parent != win) {
+        win = win.parent;
+    }
+    scormAPI = win.API;
+    if (scormAPI) {
+        scormAPI.LMSInitialize("");
+        scormAPI.LMSSetValue("cmi.core.lesson_status", "incomplete");
+        scormAPI.LMSCommit("");
+        scormConnected = true;
+    }
+}
+
+function finishSCORM(pctScore) {
+    if (scormConnected && scormAPI) {
+        let score = Math.min(100, Math.max(0, Math.round(pctScore)));
+        scormAPI.LMSSetValue("cmi.core.score.raw", score.toString());
+        scormAPI.LMSSetValue("cmi.core.score.min", "0");
+        scormAPI.LMSSetValue("cmi.core.score.max", "100");
+        let status = score >= 50 ? "passed" : "failed";
+        scormAPI.LMSSetValue("cmi.core.lesson_status", status);
+        scormAPI.LMSCommit("");
+        scormAPI.LMSFinish("");
+    }
+}
+
+// --- WEB AUDIO API SYNTHESIZER ---
+class SoundEffects {
+    constructor() {
+        this.ctx = null;
+        this.enabled = true;
+    }
+
+    init() {
+        if (!this.ctx) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (AudioContext) this.ctx = new AudioContext();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    }
+
+    playTone(freq, type, duration, startVol = 0.1, endVol = 0.001) {
+        if (!this.enabled || !this.ctx) return;
+        try {
+            let osc = this.ctx.createOscillator();
+            let gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+            gain.gain.setValueAtTime(startVol, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(endVol, this.ctx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + duration);
+        } catch (e) {}
+    }
+
+    select() {
+        this.playTone(440, 'sine', 0.08, 0.08);
+    }
+
+    correct() {
+        if (!this.enabled || !this.ctx) return;
+        let now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+            setTimeout(() => this.playTone(freq, 'square', 0.1, 0.08), idx * 70);
+        });
+    }
+
+    error() {
+        // BONK / PONG Effect
+        if (!this.enabled || !this.ctx) return;
+        this.playTone(130, 'sawtooth', 0.35, 0.2);
+    }
+
+    combo() {
+        if (!this.enabled || !this.ctx) return;
+        [400, 600, 800, 1200].forEach((freq, idx) => {
+            setTimeout(() => this.playTone(freq, 'triangle', 0.08, 0.1), idx * 50);
+        });
+    }
+
+    gameOver() {
+        if (!this.enabled || !this.ctx) return;
+        [300, 260, 220, 180].forEach((freq, idx) => {
+            setTimeout(() => this.playTone(freq, 'sawtooth', 0.2, 0.15), idx * 150);
+        });
+    }
+}
+
+const audio = new SoundEffects();
+
+// --- STATE AND METRICS ---
+let state = {
+    lives: 3,
+    score: 0,
+    level: 1,
+    combo: 0,
+    maxCombo: 0,
+    totalQuestions: 0,
+    totalHits: 0,
+    totalErrors: 0,
+    selectedGates: new Set(),
+    selectedOptions: new Set(),
+    currentMission: null,
+    ships: []
+};
+
+let criteriaStats = {
+    2: { hits: 0, errors: 0 },
+    3: { hits: 0, errors: 0 },
+    5: { hits: 0, errors: 0 },
+    9: { hits: 0, errors: 0 },
+    10: { hits: 0, errors: 0 }
+};
+
+let specificErrors = {
+    confused3and9: 0,
+    missingDigits: 0,
+    intruders: 0,
+    combined: 0
+};
+
+// --- CANVAS SPACE STAGE ANIMATION ---
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let stars = [];
+for (let i = 0; i < 60; i++) {
+    stars.push({
+        x: Math.random() * 760,
+        y: Math.random() * 260,
+        size: Math.random() * 2 + 1,
+        speed: Math.random() * 0.4 + 0.1
+    });
+}
+
+function updateCanvas() {
+    ctx.fillStyle = '#02020a';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Stars
+    ctx.fillStyle = '#ffffff';
+    stars.forEach(s => {
+        s.x -= s.speed;
+        if (s.x < 0) s.x = canvas.width;
+        ctx.fillRect(s.x, s.y, s.size, s.size);
+    });
+
+    // Draw Space Station Gates Background
+    const gateColors = ['#00f0ff', '#39ff14', '#ffff00', '#ff007f', '#a855f7'];
+    const gateLabels = ['G-2', 'G-3', 'G-5', 'G-9', 'G-10'];
+    gateLabels.forEach((lbl, idx) => {
+        let gx = 650;
+        let gy = 20 + idx * 46;
+        ctx.fillStyle = '#121033';
+        ctx.strokeStyle = gateColors[idx];
+        ctx.lineWidth = 2;
+        ctx.fillRect(gx, gy, 90, 36);
+        ctx.strokeRect(gx, gy, 90, 36);
+        ctx.fillStyle = gateColors[idx];
+        ctx.font = '12px "Press Start 2P"';
+        ctx.fillText(lbl, gx + 20, gy + 22);
+    });
+
+    // Draw Ships
+    state.ships.forEach(ship => {
+        // Smooth movement
+        ship.x += ship.vx;
+        ship.y += ship.vy;
+
+        // Gentle oscillation boundaries
+        if (ship.x < ship.minX || ship.x > ship.maxX) ship.vx *= -1;
+        if (ship.y < ship.minY || ship.y > ship.maxY) ship.vy *= -1;
+
+        // Draw Pixel Ship Body
+        ctx.save();
+        ctx.translate(ship.x, ship.y);
+
+        if (ship.highlighted) {
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = '#ffff00';
+        }
+
+        ctx.fillStyle = ship.color || '#ff007f';
+        ctx.beginPath();
+        ctx.moveTo(35, 0);
+        ctx.lineTo(0, 20);
+        ctx.lineTo(10, 25);
+        ctx.lineTo(0, 30);
+        ctx.lineTo(35, 50);
+        ctx.lineTo(60, 25);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Cockpit
+        ctx.fillStyle = '#00f0ff';
+        ctx.fillRect(35, 18, 12, 14);
+
+        // Number Banner
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(-10, -22, 80, 24);
+        ctx.strokeStyle = '#39ff14';
+        ctx.strokeRect(-10, -22, 80, 24);
+
+        ctx.fillStyle = '#39ff14';
+        ctx.font = '18px "VT323"';
+        ctx.textAlign = 'center';
+        ctx.fillText(ship.numberStr, 30, -5);
+
+        ctx.restore();
+    });
+
+    requestAnimationFrame(updateCanvas);
+}
+
+requestAnimationFrame(updateCanvas);
+
+// --- MATHEMATICAL VALIDATION ENGINE ---
+function isDivisible(n, d) {
+    return n % d === 0;
+}
+
+function getValidGates(n) {
+    let gates = [];
+    if (isDivisible(n, 2)) gates.push(2);
+    if (isDivisible(n, 3)) gates.push(3);
+    if (isDivisible(n, 5)) gates.push(5);
+    if (isDivisible(n, 9)) gates.push(9);
+    if (isDivisible(n, 10)) gates.push(10);
+    return gates;
+}
+
+// --- MISSION GENERATOR ---
+function generateNumberForLevel() {
+    if (state.level === 1) return Math.floor(Math.random() * 200) + 10;
+    if (state.level === 2) return Math.floor(Math.random() * 800) + 100;
+    if (state.level === 3) return Math.floor(Math.random() * 2000) + 200;
+    return Math.floor(Math.random() * 8999) + 1000;
+}
+
+function createMission() {
+    state.selectedGates.clear();
+    state.selectedOptions.clear();
+    document.querySelectorAll('.btn-gate').forEach(b => b.classList.remove('selected'));
+
+    // Available Mission Types:
+    // A: Gate control
+    // B: Intruder Ship
+    // C: Missing Digit
+    // D: Double authorization (2 & 3, etc.)
+    // E: Triple authorization (2, 5 & 10, etc.)
+    // F: Criteria scanner (rule query)
+    // G: Verification (True/False)
+
+    let missionTypes = ['A'];
+    if (state.level >= 2) missionTypes.push('B', 'C', 'D', 'F', 'G');
+    if (state.level >= 3) missionTypes.push('E');
+
+    let mType = missionTypes[Math.floor(Math.random() * missionTypes.length)];
+    let mission = { type: mType };
+
+    const gatesContainer = document.getElementById('gates-container');
+    const optionsContainer = document.getElementById('options-container');
+    const optionsGrid = document.getElementById('options-grid');
+    const btnSubmitOptions = document.getElementById('btn-submit-options');
+
+    optionsGrid.innerHTML = '';
+
+    if (mType === 'A') {
+        gatesContainer.classList.remove('hidden');
+        optionsContainer.classList.add('hidden');
+
+        let num = generateNumberForLevel();
+        mission.number = num;
+        mission.correctGates = getValidGates(num);
+        mission.title = "MISIÓN A — CONTROL DE COMPUERTAS";
+        mission.desc = `Evalúa la NAVE ${num}. Selecciona TODAS las compuertas por las que puede pasar.`;
+
+        state.ships = [{
+            numberStr: num.toString(),
+            x: 80, y: 100,
+            vx: 0.3, vy: 0.15,
+            minX: 50, maxX: 450,
+            minY: 40, maxY: 170,
+            color: '#ff007f'
+        }];
+    } 
+    else if (mType === 'B') { // INTRUDER
+        gatesContainer.classList.add('hidden');
+        optionsContainer.classList.remove('hidden');
+        btnSubmitOptions.classList.add('hidden');
+
+        let targetGate = [2, 3, 5, 9, 10][Math.floor(Math.random() * 5)];
+        let nums = [];
+        let intruderIdx = Math.floor(Math.random() * 4);
+
+        for (let i = 0; i < 4; i++) {
+            let n;
+            do {
+                n = generateNumberForLevel();
+            } while (i === intruderIdx ? isDivisible(n, targetGate) : !isDivisible(n, targetGate));
+            nums.push(n);
+        }
+
+        mission.title = "MISIÓN B — NAVE INTRUSA";
+        mission.desc = `¿Qué nave NO puede pasar por la COMPUERTA ${targetGate}?`;
+        mission.correctOption = nums[intruderIdx].toString();
+        mission.targetGate = targetGate;
+
+        state.ships = nums.map((n, idx) => ({
+            numberStr: n.toString(),
+            x: 40 + idx * 130, y: 50 + (idx % 2) * 80,
+            vx: 0.2 * (idx % 2 === 0 ? 1 : -1), vy: 0.15,
+            minX: 20 + idx * 130, maxX: 120 + idx * 130,
+            minY: 30, maxY: 160,
+            color: '#a855f7'
+        }));
+
+        nums.forEach(n => {
+            let btn = document.createElement('button');
+            btn.className = 'btn-opt';
+            btn.innerText = `NAVE ${n}`;
+            btn.onclick = () => handleSingleOptionSelect(n.toString());
+            optionsGrid.appendChild(btn);
+        });
+    }
+    else if (mType === 'C') { // MISSING DIGIT
+        gatesContainer.classList.add('hidden');
+        optionsContainer.classList.remove('hidden');
+        btnSubmitOptions.classList.add('hidden');
+
+        let targetGate = [3, 5, 9, 10][Math.floor(Math.random() * 4)];
+        let prefix = Math.floor(Math.random() * 89) + 10; // 2 digits
+        let validDigit = -1;
+        let options = [];
+
+        // Pick one valid digit and three invalid ones
+        let digits = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5);
+        for (let d of digits) {
+            let fullNum = parseInt(`${prefix}${d}`);
+            if (isDivisible(fullNum, targetGate) && validDigit === -1) {
+                validDigit = d;
+            } else if (!isDivisible(fullNum, targetGate) && options.length < 3) {
+                options.push(d);
+            }
+        }
+        if (validDigit === -1) validDigit = (targetGate === 5) ? 5 : 0;
+        options.push(validDigit);
+        options.sort(() => Math.random() - 0.5);
+
+        mission.title = "MISIÓN C — CÓDIGO AVERIADO";
+        mission.desc = `¿Qué cifra completa el código ${prefix}_ para que sea divisible entre ${targetGate}?`;
+        mission.correctOption = validDigit.toString();
+
+        state.ships = [{
+            numberStr: `${prefix}_`,
+            x: 200, y: 90,
+            vx: 0.25, vy: 0.1,
+            minX: 100, maxX: 400,
+            minY: 40, maxY: 160,
+            color: '#ffff00'
+        }];
+
+        options.forEach(d => {
+            let btn = document.createElement('button');
+            btn.className = 'btn-opt';
+            btn.innerText = `Cifra ${d}`;
+            btn.onclick = () => handleSingleOptionSelect(d.toString());
+            optionsGrid.appendChild(btn);
+        });
+    }
+    else if (mType === 'D' || mType === 'E') { // COMBINED AUTHORIZATION
+        gatesContainer.classList.add('hidden');
+        optionsContainer.classList.remove('hidden');
+        btnSubmitOptions.classList.add('hidden');
+
+        let reqGates = mType === 'D' ? [2, 3] : [2, 5, 10];
+        let correctNum = -1;
+        let nums = [];
+
+        for (let i = 0; i < 4; i++) {
+            let n;
+            let isValid = false;
+            if (i === 0) { // Guarantee one valid
+                do {
+                    n = generateNumberForLevel();
+                    isValid = reqGates.every(g => isDivisible(n, g));
+                } while (!isValid);
+                correctNum = n;
+            } else {
+                do {
+                    n = generateNumberForLevel();
+                    isValid = reqGates.every(g => isDivisible(n, g));
+                } while (isValid || nums.includes(n));
+            }
+            nums.push(n);
+        }
+        nums.sort(() => Math.random() - 0.5);
+
+        let gatesStr = reqGates.join(' Y ');
+        mission.title = mType === 'D' ? "MISIÓN D — DOBLE AUTORIZACIÓN" : "MISIÓN E — TRIPLE AUTORIZACIÓN";
+        mission.desc = `¿Qué nave es divisible entre ${gatesStr}?`;
+        mission.correctOption = correctNum.toString();
+
+        state.ships = nums.map((n, idx) => ({
+            numberStr: n.toString(),
+            x: 40 + idx * 130, y: 60,
+            vx: 0.2, vy: 0.1,
+            minX: 20 + idx * 130, maxX: 120 + idx * 130,
+            minY: 30, maxY: 150,
+            color: '#00f0ff'
+        }));
+
+        nums.forEach(n => {
+            let btn = document.createElement('button');
+            btn.className = 'btn-opt';
+            btn.innerText = `NAVE ${n}`;
+            btn.onclick = () => handleSingleOptionSelect(n.toString());
+            optionsGrid.appendChild(btn);
+        });
+    }
+    else if (mType === 'F') { // CRITERIA SCANNER
+        gatesContainer.classList.add('hidden');
+        optionsContainer.classList.remove('hidden');
+        btnSubmitOptions.classList.add('hidden');
+
+        const rulesQueries = [
+            { text: "¿En qué debemos fijarnos para saber si un número es divisible entre 2?", correct: "Si termina en cifra par (0, 2, 4, 6, 8)", fakes: ["Si la suma de cifras es par", "Si termina en 5", "Si tiene 2 cifras"] },
+            { text: "¿En qué debemos fijarnos para saber si un número es divisible entre 3?", correct: "Si la suma de sus cifras es múltiplo de 3", fakes: ["Si termina en 3", "Si la última cifra es par", "Si termina en 0"] },
+            { text: "¿En qué debemos fijarnos para saber si un número es divisible entre 5?", correct: "Si la última cifra es 0 o 5", fakes: ["Si la suma de cifras es 5", "Si es un número impar", "Si termina en 2"] },
+            { text: "¿En qué debemos fijarnos para saber si un número es divisible entre 9?", correct: "Si la suma de sus cifras es múltiplo de 9", fakes: ["Si termina en 9", "Si termina en cifra par", "Si tiene 9 cifras"] },
+            { text: "¿En qué debemos fijarnos para saber si un número es divisible entre 10?", correct: "Si termina en 0", fakes: ["Si termina en 5 o 10", "Si la suma de cifras es 10", "Si es un número par"] }
+        ];
+
+        let qObj = rulesQueries[Math.floor(Math.random() * rulesQueries.length)];
+        let opts = [qObj.correct, ...qObj.fakes].sort(() => Math.random() - 0.5);
+
+        mission.title = "MISIÓN F — ESCÁNER DE CRITERIOS";
+        mission.desc = qObj.text;
+        mission.correctOption = qObj.correct;
+
+        state.ships = [];
+
+        opts.forEach(optText => {
+            let btn = document.createElement('button');
+            btn.className = 'btn-opt';
+            btn.style.fontSize = '1.15rem';
+            btn.innerText = optText;
+            btn.onclick = () => handleSingleOptionSelect(optText);
+            optionsGrid.appendChild(btn);
+        });
+    }
+    else if (mType === 'G') { // VERIFICATION
+        gatesContainer.classList.add('hidden');
+        optionsContainer.classList.remove('hidden');
+        btnSubmitOptions.classList.add('hidden');
+
+        let num = generateNumberForLevel();
+        let targetGate = [2, 3, 5, 9, 10][Math.floor(Math.random() * 5)];
+        let isCorrect = isDivisible(num, targetGate);
+
+        mission.title = "MISIÓN G — VERIFICACIÓN DE COMPUERTAS";
+        mission.desc = `AFIRMACIÓN: "El número ${num} es divisible entre ${targetGate}."`;
+        mission.correctOption = isCorrect ? "AUTORIZADO" : "DENEGADO";
+
+        state.ships = [{
+            numberStr: num.toString(),
+            x: 250, y: 80,
+            vx: 0.2, vy: 0.1,
+            minX: 150, maxX: 350,
+            minY: 40, maxY: 150,
+            color: '#39ff14'
+        }];
+
+        ["AUTORIZADO", "DENEGADO"].forEach(opt => {
+            let btn = document.createElement('button');
+            btn.className = 'btn-opt';
+            btn.innerText = opt === "AUTORIZADO" ? "✅ AUTORIZADO (VERDADERO)" : "❌ DENEGADO (FALSO)";
+            btn.onclick = () => handleSingleOptionSelect(opt);
+            optionsGrid.appendChild(btn);
+        });
+    }
+
+    state.currentMission = mission;
+    document.getElementById('mission-title').innerText = mission.title;
+    document.getElementById('mission-desc').innerText = mission.desc;
+}
+
+// --- INTERACTION HANDLERS ---
+function toggleGate(gateNum) {
+    audio.select();
+    if (state.selectedGates.has(gateNum)) {
+        state.selectedGates.delete(gateNum);
+    } else {
+        state.selectedGates.add(gateNum);
+    }
+
+    document.querySelectorAll('.btn-gate').forEach(btn => {
+        let g = parseInt(btn.getAttribute('data-gate'));
+        btn.classList.toggle('selected', state.selectedGates.has(g));
+    });
+}
+
+function handleGatesSubmit() {
+    let correct = state.currentMission.correctGates;
+    let selected = Array.from(state.selectedGates);
+
+    // Check exact set equality
+    let isSuccess = selected.length === correct.length && selected.every(g => correct.includes(g));
+
+    // Register detailed criteria stats
+    [2, 3, 5, 9, 10].forEach(g => {
+        let isActuallyDiv = correct.includes(g);
+        let userPicked = selected.includes(g);
+        if (isActuallyDiv && userPicked) criteriaStats[g].hits++;
+        else if (isActuallyDiv && !userPicked) criteriaStats[g].errors++;
+        else if (!isActuallyDiv && userPicked) criteriaStats[g].errors++;
+    });
+
+    // Check specific 3 vs 9 confusion
+    if (!isSuccess) {
+        if ((correct.includes(3) && selected.includes(9) && !correct.includes(9)) ||
+            (correct.includes(9) && !selected.includes(3))) {
+            specificErrors.confused3and9++;
+        }
+    }
+
+    evaluateResult(isSuccess);
+}
+
+function handleSingleOptionSelect(chosenValue) {
+    audio.select();
+    let isSuccess = (chosenValue === state.currentMission.correctOption);
+
+    if (state.currentMission.type === 'B') specificErrors.intruders += isSuccess ? 0 : 1;
+    if (state.currentMission.type === 'C') specificErrors.missingDigits += isSuccess ? 0 : 1;
+    if (state.currentMission.type === 'D' || state.currentMission.type === 'E') specificErrors.combined += isSuccess ? 0 : 1;
+
+    evaluateResult(isSuccess);
+}
+
+function evaluateResult(isSuccess) {
+    state.totalQuestions++;
+    const toast = document.getElementById('feedback-toast');
+    toast.classList.remove('hidden', 'success', 'error');
+
+    if (isSuccess) {
+        state.totalHits++;
+        state.combo++;
+        if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+
+        let pointsGained = 100 * (state.combo >= 3 ? 2 : 1);
+        state.score += pointsGained;
+
+        if (state.combo === 3 || state.combo === 5) {
+            audio.combo();
+            if (state.combo === 5 && state.lives < 3) {
+                state.lives++; // Life recovery on 5 streak
+            }
+        } else {
+            audio.correct();
+        }
+
+        toast.classList.add('success');
+        toast.innerHTML = `✅ ACCESO AUTORIZADO<br>+${pointsGained} PTS ${state.combo >= 3 ? '🔥 COMBO x2!' : ''}`;
+
+        // Level Up check every 5 hits
+        if (state.totalHits % 5 === 0 && state.level < 4) {
+            state.level++;
+        }
+    } else {
+        state.totalErrors++;
+        state.combo = 0;
+        state.lives--;
+        audio.error();
+
+        toast.classList.add('error');
+        toast.innerHTML = `❌ ACCESO DENEGADO<br>-1 ENERGÍA`;
+    }
+
+    updateHUD();
+
+    setTimeout(() => {
+        toast.classList.add('hidden');
+        if (state.lives <= 0) {
+            audio.gameOver();
+            showReport();
+        } else {
+            createMission();
+        }
+    }, 1400);
+}
+
+function updateHUD() {
+    document.getElementById('lives-display').innerText = '❤️'.repeat(Math.max(0, state.lives));
+    document.getElementById('score-display').innerText = state.score;
+    document.getElementById('level-display').innerText = state.level;
+    document.getElementById('combo-display').innerText = `🔥 x${state.combo >= 3 ? 2 : 1}`;
+}
+
+// --- REPORT & PEDAGOGICAL FEEDBACK ---
+function showReport() {
+    document.getElementById('game-screen').classList.remove('active');
+    document.getElementById('report-screen').classList.add('active');
+
+    let pctScore = state.totalQuestions > 0 ? (state.totalHits / state.totalQuestions) * 100 : 0;
+
+    document.getElementById('stat-score').innerText = state.score;
+    document.getElementById('stat-pct').innerText = `${Math.round(pctScore)}%`;
+    document.getElementById('stat-hits').innerText = `${state.totalHits} / ${state.totalQuestions}`;
+    document.getElementById('stat-level').innerText = state.level;
+    document.getElementById('stat-maxcombo').innerText = `x${state.maxCombo >= 3 ? 2 : 1}`;
+
+    // Finish SCORM with normalized percentage score
+    finishSCORM(pctScore);
+
+    // Analyze Criteria
+    const listMastered = document.getElementById('list-mastered');
+    const listReinforce = document.getElementById('list-reinforce');
+    const textAdvice = document.getElementById('text-advice');
+
+    listMastered.innerHTML = '';
+    listReinforce.innerHTML = '';
+
+    let masteredCount = 0;
+    let reinforceCount = 0;
+
+    [2, 3, 5, 9, 10].forEach(g => {
+        let st = criteriaStats[g];
+        let total = st.hits + st.errors;
+        if (total > 0) {
+            let pct = (st.hits / total) * 100;
+            let li = document.createElement('li');
+            if (pct >= 85) {
+                li.innerText = `• Criterio del ${g}: Dominado con seguridad (${Math.round(pct)}%).`;
+                listMastered.appendChild(li);
+                masteredCount++;
+            } else if (pct >= 60) {
+                li.innerText = `• Criterio del ${g}: Bastante bien (${Math.round(pct)}%), pero se puede perfeccionar.`;
+                listMastered.appendChild(li);
+                masteredCount++;
+            } else {
+                li.innerText = `• Criterio del ${g}: Necesita refuerzo (${Math.round(pct)}% aciertos).`;
+                listReinforce.appendChild(li);
+                reinforceCount++;
+            }
+        }
+    });
+
+    if (masteredCount === 0) {
+        listMastered.innerHTML = '<li>Sigue intentándolo para consolidar tus primeros criterios.</li>';
+    }
+    if (reinforceCount === 0) {
+        listReinforce.innerHTML = '<li>¡Excelente! No tienes ningún criterio crítico pendiente.</li>';
+    }
+
+    // Personalized Advice Engine
+    let advice = "";
+    if (specificErrors.confused3and9 > 0) {
+        advice = "Estás confundiendo los criterios del 3 y del 9. En ambos se suman las cifras, pero después debes comprobar si esa suma es múltiplo de 3 (para la compuerta 3) o múltiplo de 9 (para la compuerta 9).";
+    } else if (criteriaStats[9].errors > criteriaStats[2].errors && criteriaStats[9].errors > 0) {
+        advice = "Para saber si un número es divisible entre 9, suma sus cifras. Si el resultado es 9, 18, 27..., el número sí es divisible entre 9.";
+    } else if (criteriaStats[3].errors > 0) {
+        advice = "Recuerda: para la compuerta 3 no importa en qué cifra termina el número, sino la suma de todas sus cifras.";
+    } else if (criteriaStats[5].errors > 0 || criteriaStats[10].errors > 0) {
+        advice = "Para las compuertas 5 y 10 fijate solo en la última cifra: si termina en 0, ¡es divisible entre 5 Y TAMBIÉN entre 10!";
+    } else {
+        advice = "¡Buen trabajo astronómico! Para seguir mejorando, repasa siempre los criterios mentalmente antes de autorizar el acceso.";
+    }
+
+    textAdvice.innerText = advice;
+}
+
+// --- EVENT BINDINGS ---
+document.getElementById('btn-start').onclick = () => {
+    audio.init();
+    audio.select();
+    document.getElementById('theory-screen').classList.remove('active');
+    document.getElementById('game-screen').classList.add('active');
+    resetGame();
+};
+
+document.getElementById('btn-sound').onclick = () => {
+    audio.enabled = !audio.enabled;
+    document.getElementById('btn-sound').innerText = audio.enabled ? '🔊 SONIDO' : '🔇 MUTED';
+};
+
+document.querySelectorAll('.btn-gate').forEach(btn => {
+    btn.onclick = () => {
+        let g = parseInt(btn.getAttribute('data-gate'));
+        toggleGate(g);
+    };
+});
+
+document.getElementById('btn-submit-gates').onclick = () => {
+    handleGatesSubmit();
+};
+
+document.getElementById('btn-restart').onclick = () => {
+    audio.select();
+    document.getElementById('report-screen').classList.remove('active');
+    document.getElementById('game-screen').classList.add('active');
+    resetGame();
+};
+
+document.getElementById('btn-review').onclick = () => {
+    audio.select();
+    document.getElementById('report-screen').classList.remove('active');
+    document.getElementById('theory-screen').classList.add('active');
+};
+
+function resetGame() {
+    state.lives = 3;
+    state.score = 0;
+    state.level = 1;
+    state.combo = 0;
+    state.maxCombo = 0;
+    state.totalQuestions = 0;
+    state.totalHits = 0;
+    state.totalErrors = 0;
+
+    [2, 3, 5, 9, 10].forEach(g => {
+        criteriaStats[g] = { hits: 0, errors: 0 };
+    });
+    specificErrors = { confused3and9: 0, missingDigits: 0, intruders: 0, combined: 0 };
+
+    updateHUD();
+    createMission();
+}
+
+window.onload = () => {
+    initSCORM();
+};
+
+</script>
+</body>
+</html>
