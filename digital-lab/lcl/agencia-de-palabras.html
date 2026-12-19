@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>06 - 🧠 Agencia de palabras: decide y escribe</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f4f7fb;color:#1f2937}
+.app{max-width:920px;margin:14px auto;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 8px 26px #0002}
+header{padding:20px 22px;background:#eef4ff;border-bottom:1px solid #d7e2f3}
+h1{margin:0;font-size:29px}.sub{margin:8px 0 0;line-height:1.45;color:#4b5563}
+.hud{display:flex;gap:9px;flex-wrap:wrap;padding:11px 18px;background:#fafcff;border-bottom:1px solid #e5e7eb}
+.badge{padding:7px 11px;border-radius:999px;background:white;border:1px solid #d9e1ea;font-weight:700}
+main{padding:24px}.card{max-width:760px;margin:0 auto}
+.case{font-size:22px;font-weight:800;line-height:1.45;text-align:center;margin:4px 0 18px}
+.context{background:#f8fafc;border:1px solid #dbe4ee;border-radius:14px;padding:14px 16px;margin:0 0 18px;line-height:1.55}
+label{display:block;font-weight:800;margin:0 0 8px}
+input{width:100%;font-size:18px;padding:14px;border:2px solid #b9c5d2;border-radius:12px;outline:none}
+input:focus{border-color:#456a9b}
+.controls{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:14px}
+button{border:0;border-radius:12px;background:#315f9a;color:#fff;font-size:17px;font-weight:800;padding:12px 20px;cursor:pointer}
+button.secondary{background:#6b7280}.feedback{margin:16px 0 0;padding:13px;border-radius:12px;background:#f3f4f6;min-height:52px;font-weight:700;line-height:1.45}
+.feedback.ok{background:#e7f7eb;color:#17662d}.feedback.bad{background:#fff0ee;color:#9c3027}
+.hint{font-size:14px;color:#6b7280;margin-top:8px}
+.final{display:none;text-align:center;padding:34px 24px}.score{font-size:58px;font-weight:900}.stars{font-size:40px}.final p{line-height:1.5}
+@media(max-width:650px){h1{font-size:24px}.case{font-size:19px}main{padding:18px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<h1>06 - 🧠 Agencia de palabras: decide y escribe</h1>
+<p class="sub">Trabajas en una agencia lingüística. Lee cada caso y <strong>escribe</strong> la respuesta correcta. No hay opciones para elegir: tendrás que aplicar lo aprendido.</p>
+</header>
+<div class="hud">
+<span class="badge">Caso <b id="round">1</b>/10</span>
+<span class="badge">Aciertos a la primera <b id="hits">0</b></span>
+<span class="badge">Nota <b id="note">0.0</b>/10</span>
+</div>
+<main id="game"><div class="card">
+<p class="case" id="question"></p>
+<div class="context" id="context"></div>
+<label for="answer">Escribe tu respuesta:</label>
+<input id="answer" autocomplete="off" spellcheck="false" aria-label="Respuesta">
+<div class="hint" id="hint"></div>
+<div class="feedback" id="feedback">Escribe la respuesta y pulsa Comprobar.</div>
+<div class="controls">
+<button id="checkBtn">Comprobar</button>
+<button id="nextBtn" style="display:none">Siguiente caso ▶</button>
+</div>
+</div></main>
+<section class="final" id="final">
+<h2>🏁 Agencia cerrada por hoy</h2>
+<div class="score"><span id="finalNote">0.0</span>/10</div>
+<div class="stars" id="stars"></div>
+<p id="finalMsg"></p>
+<p>Para superar la actividad necesitas <strong>8/10</strong>.</p>
+<button id="retry">Intentar de nuevo</button>
+</section>
+</div>
+<script>
+let API=null,terminated=false;
+function findAPI(w){let n=0;while(w&&n<10){if(w.API_1484_11)return w.API_1484_11;if(w.parent===w)break;w=w.parent;n++}try{if(window.opener)return findAPI(window.opener)}catch(e){}return null}
+function scormInit(){API=findAPI(window);if(API){try{API.Initialize("");API.SetValue("cmi.completion_status","incomplete");API.SetValue("cmi.success_status","unknown");API.SetValue("cmi.score.min","0");API.SetValue("cmi.score.max","100");API.Commit("");terminated=false}catch(e){}}}
+function scormFinish(raw){if(!API||terminated)return;try{API.SetValue("cmi.score.raw",String(raw));API.SetValue("cmi.score.scaled",String(raw/100));API.SetValue("cmi.completion_status","completed");API.SetValue("cmi.success_status",raw>=80?"passed":"failed");API.Commit("");API.Terminate("");terminated=true}catch(e){}}
+function norm(s){return s.toLowerCase().trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[.!¡!¿?]/g,'').replace(/\s+/g,' ')}
+const questions=[
+{q:"¿Qué tipo de palabra es «selfi»?",c:"Se usa en español y procede del inglés selfie.",a:["extranjerismo"],f:"Correcto. Selfi es un extranjerismo adaptado al español."},
+{q:"¿Qué tipo de palabra es «posturear»?",c:"Es una palabra nueva usada para referirse a intentar destacar adoptando una actitud visible o forzada.",a:["neologismo"],f:"Correcto. Posturear es un neologismo."},
+{q:"¿Qué tipo de palabra es «conseja»?",c:"Se utilizaba en otras épocas y hoy está en desuso; se empleaba para referirse a la producción o lectura de un cuento.",a:["arcaismo","arcaísmo"],f:"Correcto. Conseja es un arcaísmo."},
+{q:"¿Qué tipo de palabra es «garaje»?",c:"La palabra procede del francés garage y se usa en español.",a:["extranjerismo"],f:"Correcto. Garaje es un extranjerismo adaptado."},
+{q:"¿Qué tipo de palabra es «albóndiga»?",c:"La palabra procede del árabe albúnduqa y forma parte del español actual.",a:["extranjerismo"],f:"Correcto. Albóndiga es un extranjerismo de origen árabe."},
+{q:"Escribe «adaptado» o «no adaptado» para describir «tuit».",c:"Tuit procede del inglés tweet, pero aparece escrito con una forma adaptada al español.",a:["adaptado"],f:"Correcto. Tuit es la forma adaptada al español."},
+{q:"Escribe «adaptado» o «no adaptado» para describir «screenshot».",c:"Screenshot conserva la forma original inglesa y en el texto aparece en cursiva.",a:["no adaptado","noadaptado"],f:"Correcto. Screenshot conserva la forma original inglesa."},
+{q:"¿De qué lengua procede «candil»?",c:"El libro propone investigar el origen de candil y su solucionario indica su lengua de procedencia.",a:["arabe","árabe"],f:"Correcto. Candil procede del árabe."},
+{q:"¿De qué lengua procede «chocolate»?",c:"El solucionario de la actividad indica la lengua de procedencia de esta palabra.",a:["nahuatl","náhuatl"],f:"Correcto. Chocolate procede del náhuatl."},
+{q:"¿De qué lengua procede «clicar»?",c:"El libro señala que esta palabra está adaptada y pide identificar su lengua de origen.",a:["ingles","inglés"],f:"Correcto. Clicar procede del inglés."}
+];
+let order=[],idx=0,hits=0,firstTry=true,locked=false;
+const $=id=>document.getElementById(id);
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function start(){if(terminated)scormInit();order=shuffle([...Array(questions.length).keys()]);idx=0;hits=0;firstTry=true;locked=false;$("game").style.display="block";$("final").style.display="none";$("hits").textContent="0";$("note").textContent="0.0";show()}
+function show(){locked=false;firstTry=true;const q=questions[order[idx]];$("round").textContent=idx+1;$("question").textContent=q.q;$("context").textContent=q.c;$("answer").value="";$("answer").disabled=false;$("answer").focus();$("feedback").className="feedback";$("feedback").textContent="Escribe la respuesta y pulsa Comprobar.";$("hint").textContent=idx<5?"Pista: piensa si la palabra viene de otra lengua, es nueva o está en desuso.":"Escribe solo la palabra o expresión solicitada.";$("checkBtn").style.display="inline-block";$("nextBtn").style.display="none"}
+function check(){if(locked)return;const q=questions[order[idx]],v=norm($("answer").value);if(!v){$("feedback").className="feedback bad";$("feedback").textContent="Escribe una respuesta antes de comprobar.";return}const ok=q.a.map(norm).includes(v);if(ok){locked=true;if(firstTry)hits++;$("feedback").className="feedback ok";$("feedback").textContent="✓ "+q.f;$("answer").disabled=true;$("checkBtn").style.display="none";$("nextBtn").style.display="inline-block";$("hits").textContent=hits;$("note").textContent=((hits/(idx+1))*10).toFixed(1)}else{firstTry=false;$("feedback").className="feedback bad";$("feedback").textContent="✗ No es correcto. Revisa la información del caso y vuelve a escribir la respuesta.";$("answer").select()}}
+function next(){if(!locked)return;idx++;if(idx<questions.length)show();else finish()}
+function finish(){$("game").style.display="none";$("final").style.display="block";const note=hits;$("finalNote").textContent=note.toFixed(1);$("stars").textContent=hits>=9?"⭐⭐⭐":hits>=8?"⭐⭐":hits>=6?"⭐":"";$("finalMsg").textContent=hits>=8?"✅ Has demostrado que sabes aplicar los conceptos en casos concretos.":"🔁 Necesitas al menos 8 respuestas correctas a la primera. Puedes volver a intentarlo.";scormFinish(hits*10)}
+$("checkBtn").onclick=check;$("nextBtn").onclick=next;$("retry").onclick=start;$("answer").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(!locked)check();else next()}});window.addEventListener("beforeunload",()=>{if(API&&!terminated){try{API.Commit("")}catch(e){}}});scormInit();start();
+</script>
+</body>
+</html>
