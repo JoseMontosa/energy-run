@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La fortaleza de las fracciones</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c1120;color:#f0f5ff;font:16px system-ui,sans-serif}main{max-width:1060px;margin:auto;padding:clamp(12px,3vw,32px)}
+h1{font-size:clamp(25px,5vw,46px);letter-spacing:-.045em;margin:0 0 15px}.hud,.controls{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.hud{margin-bottom:8px}.hud strong{color:#79ecd1}
+button{background:#263555;color:#fff;border:1px solid #607597;border-radius:9px;padding:10px 14px;font:inherit;font-weight:750;cursor:pointer;min-height:44px}button:hover:not(:disabled){background:#394e76}button:focus-visible,summary:focus-visible{outline:3px solid #ffdc83;outline-offset:3px}
+.screen{position:relative;background:#17233a;border:2px solid #57718c;border-radius:12px;overflow:hidden}canvas{display:block;width:100%;height:auto;image-rendering:pixelated}.controls{margin-top:10px;justify-content:center}.controls button{touch-action:none;min-width:62px}.help{color:#bac9e6;text-align:center;margin:10px 0}
+dialog{width:min(94%,590px);max-height:90dvh;overflow:auto;border:1px solid #708caf;border-radius:17px;background:#152138;color:#f5f8ff;padding:clamp(15px,4vw,28px);box-shadow:0 22px 80px #030713}dialog::backdrop{background:#050a15c9}dialog h2{margin:0 0 9px}dialog p{line-height:1.4}
+#equation{text-align:center;background:#223354;padding:10px;border-radius:8px;font-size:clamp(24px,6vw,38px);font-weight:800}.math{display:inline-flex;align-items:center;gap:.2em}.frac{display:inline-grid;line-height:1.03;text-align:center}.frac span{padding:.08em .2em}.frac span:first-child{border-bottom:.08em solid currentColor}
+#choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(75px,1fr));gap:8px;margin-top:12px}#choices button{min-height:56px;font-size:clamp(16px,4vw,24px);padding:5px}.right{background:#16573e!important}.wrong{background:#80324a!important}
+#next,#start,#again{background:#78e5c3;color:#102520;border-color:#78e5c3;margin-top:7px}#next:hover,#start:hover,#again:hover{background:#aaf7df}#feedback{min-height:1.5em}summary{cursor:pointer;color:#a5e8ff}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>La fortaleza de las fracciones</h1>
+<div class="hud"><strong id="zone"></strong><span id="hearts" aria-label="Vidas"></span><button id="reset" type="button">Reiniciar</button></div>
+<div class="screen"><canvas id="field" width="800" height="336" aria-label="Escenario de plataformas"></canvas></div>
+<div class="controls" aria-label="Controles táctiles">
+<button id="left" type="button" aria-label="Mover a la izquierda">◀</button>
+<button id="right" type="button" aria-label="Mover a la derecha">▶</button>
+<button id="jump" type="button">Saltar</button>
+</div>
+<p class="help">Flechas para moverte · Espacio o ↑ para saltar · Salta sobre los enemigos</p>
+</main>
+<dialog id="intro"><h2>Entra en la fortaleza</h2><p>Cruza las plataformas, esquiva a los guardianes y abre las tres puertas con tus respuestas. En la última sala, esquiva las ondas del Barón Quebrado y rompe su escudo.</p><button id="start" type="button">Jugar</button></dialog>
+<dialog id="quiz">
+<h2 id="quizTitle"></h2><p id="prompt"></p><div id="equation"></div><div id="choices"></div>
+<p id="feedback" role="status"></p><details id="hint"><summary>Ver pista</summary><p id="rule"></p></details>
+<button id="next" type="button" hidden>Siguiente</button>
+</dialog>
+<dialog id="finish"><h2>¡Fortaleza conquistada!</h2><p id="result"></p><button id="again" type="button">Jugar otra vez</button></dialog>
+<script>
+"use strict";
+const get = id => document.getElementById(id);
+const canvas = get("field");
+const ctx = canvas.getContext("2d");
+const W = canvas.width, H = canvas.height;
+const names = ["Propias e impropias", "Números mixtos", "Fracciones equivalentes", "El Barón Quebrado"];
+const palettes = [
+  ["#142c42","#173d55","#235270","#56dabe","#20516a"],
+  ["#2e2041","#422854","#543663","#ffc078","#593661"],
+  ["#112e35","#173e43","#235451","#90e687","#26534f"],
+  ["#30213b","#492943","#612f49","#fca1ba","#5e3555"]
+];
+const sections = [
+  [[0,260,286],[336,255,264],[683,390,286],[150,100,219],[471,89,191]],
+  [[0,228,286],[309,224,249],[620,450,286],[89,105,218],[418,87,178],[718,93,208]],
+  [[0,245,286],[329,231,264],[650,435,286],[121,82,215],[423,92,194],[776,100,205]],
+  [[0,800,286],[174,99,208],[375,91,203]]
+];
+const patrols = [
+  [[165,100,228,286],[415,355,552,264],[794,719,924,286]],
+  [[142,88,198,286],[393,326,506,249],[762,650,907,286]],
+  [[174,98,218,286],[448,350,533,264],[790,691,930,286]],
+  []
+];
+const keys = new Set();
+const touch = new Set();
+let stage, player, enemies, lives, camera, mode, bossClock, waveClock, waves;
+let deck, round, health, firstTry, attempts, challenge, lap, available;
+
+function shuffle(items) {
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  return items;
+}
+
+function fraction(n, d, whole = null) {
+  const label = (whole === null ? "" : whole + " y ") + n + " partido por " + d;
+  return '<span class="math" role="img" aria-label="' + label + '">' +
+    (whole === null ? "" : "<span>" + whole + "</span>") +
+    '<span class="frac" aria-hidden="true"><span>' + n + "</span><span>" + d + "</span></span></span>";
+}
+
+function makeDeck(type) {
+  const pool = [];
+  for (let d = 2; d <= 7; d++) {
+    for (let n = 1; n < d; n++) {
+      for (let factor = 2; factor <= 4; factor++) pool.push({n, d, factor});
+    }
+  }
+  return shuffle(pool).slice(0, type === 3 ? 6 : 10).map(({n,d,factor}, i) => {
+    const topic = type === 3 ? i % 3 : type;
+    const reverse = (type === 3 ? Math.floor(i / 3) : i) % 2 === 1;
+    const whole = factor - 1;
+    const improper = whole * d + n;
+    const scaledN = n * factor, scaledD = d * factor;
+    if (topic === 0) {
+      const top = reverse ? improper : n;
+      const answer = fraction(top,d);
+      return {
+        prompt:"¿Es propia o impropia?", value:answer,
+        choices: reverse ? ["Impropia","Propia"] : ["Propia","Impropia"],
+        hint:"Compara el numerador (arriba) con el denominador (abajo).",
+        why: top + (reverse ? " es mayor que " : " es menor que ") + d +
+          (reverse ? ". Es impropia y vale más de 1." : ". Es propia y vale menos de 1.")
+      };
+    }
+    if (topic === 1) {
+      const other = n % (d - 1) + 1;
+      return {
+        prompt:reverse ? "Pasa a fracción impropia." : "Pasa a número mixto.",
+        value:reverse ? fraction(n,d,whole) : fraction(improper,d),
+        choices:reverse
+          ? [fraction(improper,d),fraction(whole*d,d),fraction(improper+d,d)]
+          : [fraction(n,d,whole),fraction(n,d,whole+1),other===n ? fraction(n,d,whole+2) : fraction(other,d,whole)],
+        hint:reverse ? "Multiplica el entero por el denominador y suma el numerador."
+          : "Divide el numerador entre el denominador. El cociente es el entero y el resto es el nuevo numerador.",
+        why:reverse ? whole+" × "+d+" + "+n+" = "+improper+". Se conserva el denominador "+d+"."
+          : improper+" ÷ "+d+" da "+whole+" y sobra "+n+". Se conserva el denominador "+d+"."
+      };
+    }
+    const answerN = reverse ? n : scaledN, answerD = reverse ? d : scaledD;
+    return {
+      prompt:"Elige la fracción equivalente.",
+      value:reverse ? fraction(scaledN,scaledD) : fraction(n,d),
+      choices:[fraction(answerN,answerD),fraction(answerN+1,answerD),fraction(answerN,answerD+1)],
+      hint:"Multiplica o divide ambos términos por el mismo número.",
+      why:reverse ? scaledN+" ÷ "+factor+" = "+n+" y "+scaledD+" ÷ "+factor+" = "+d+"."
+        : n+" × "+factor+" = "+scaledN+" y "+d+" × "+factor+" = "+scaledD+"."
+    };
+  });
+}
+
+function clearInput() { keys.clear(); touch.clear(); }
+
+function respawn() {
+  player = {x:42,y:250,w:23,h:32,vy:0,ground:false,face:1,grace:65};
+  camera = 0;
+  waves = [];
+  bossClock = 0;
+  waveClock = 0;
+}
+
+function load(level) {
+  stage = level;
+  mode = "play";
+  lives = 3;
+  health = 6;
+  round = 0;
+  deck = makeDeck(level);
+  enemies = patrols[level].map(([x,min,max,floor]) => ({x,y:floor-21,w:29,h:21,min,max,v:1.25}));
+  clearInput();
+  respawn();
+  hud();
+}
+
+function hud() {
+  get("zone").textContent = stage === 3 ? names[stage]+" · Escudo "+health+"/6" : "Tramo "+(stage+1)+" de 3 · "+names[stage];
+  get("hearts").textContent = "Vidas "+lives+"/3";
+}
+
+function startGame() {
+  firstTry = 0;
+  attempts = 0;
+  load(0);
+}
+
+function openChallenge() {
+  mode = "quiz";
+  clearInput();
+  challenge = deck[round];
+  lap = 0;
+  const dial = get("quiz");
+  get("quizTitle").textContent = stage === 3 ? "Escudo del Barón · "+(round+1)+"/6" : "Abre la puerta · "+(round+1)+"/10";
+  get("prompt").textContent = challenge.prompt;
+  get("equation").innerHTML = challenge.value;
+  get("rule").textContent = challenge.hint;
+  get("hint").open = false;
+  get("feedback").textContent = "";
+  get("next").hidden = true;
+  const choices = get("choices");
+  choices.replaceChildren();
+  available = true;
+  for (const answer of shuffle(challenge.choices.map((html,i) => ({html,correct:i===0})))) {
+    const option = document.createElement("button");
+    option.type = "button";
+    option.innerHTML = answer.html;
+    option.addEventListener("click", () => respond(option,answer.correct));
+    choices.append(option);
+  }
+  dial.showModal();
+}
+
+function respond(option, correct) {
+  if (!available) return;
+  lap++;
+  if (!correct) {
+    option.disabled = true;
+    option.classList.add("wrong");
+    get("feedback").textContent = "Prueba otra vez. "+challenge.hint;
+    Array.from(get("choices").children).find(button=>!button.disabled).focus();
+    return;
+  }
+  available = false;
+  option.classList.add("right");
+  for (const button of get("choices").children) button.disabled = true;
+  attempts++;
+  if (lap === 1) firstTry++;
+  if (stage === 3) { health--; hud(); }
+  get("feedback").textContent = challenge.why;
+  get("next").textContent = stage === 3 ? (health ? "Volver al combate" : "Ver resultado")
+    : (round === 9 ? "Abrir la puerta" : "Siguiente");
+  get("next").hidden = false;
+  get("next").focus();
+}
+
+get("next").addEventListener("click", () => {
+  if (available || mode !== "quiz") return;
+  get("quiz").close();
+  round++;
+  if (stage < 3) {
+    if (round === deck.length) load(stage+1);
+    else openChallenge();
+    return;
+  }
+  if (!health) {
+    mode = "win";
+    get("result").textContent = "Has derrotado al Barón Quebrado. Aciertos a la primera: "+firstTry+" de "+attempts+".";
+    get("finish").showModal();
+    return;
+  }
+  mode = "play";
+  respawn();
+});
+
+function damage() {
+  lives--;
+  if (lives === 0) lives = 3;
+  respawn();
+  hud();
+}
+
+function overlaps(a,b) {
+  return a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y;
+}
+
+function step() {
+  const p = player;
+  if (p.grace) p.grace--;
+  const direction = Number(keys.has("ArrowRight") || touch.has("right")) -
+    Number(keys.has("ArrowLeft") || touch.has("left"));
+  if (direction) p.face = direction;
+  p.x = Math.max(0,Math.min(stage===3 ? 570 : 1050,p.x+direction*4.5));
+  if (p.ground && (keys.has("ArrowUp") || keys.has("Space") || touch.has("jump"))) p.vy = -12.1;
+  const oldBottom = p.y+p.h;
+  p.ground = false;
+  p.vy = Math.min(13,p.vy+.55);
+  p.y += p.vy;
+  for (const [x,w,y] of sections[stage]) {
+    if (p.vy >= 0 && oldBottom <= y && p.y+p.h >= y && p.x+p.w > x && p.x < x+w) {
+      p.y = y-p.h;
+      p.vy = 0;
+      p.ground = true;
+    }
+  }
+  if (p.y > H+50) { damage(); return; }
+  camera = stage===3 ? 0 : Math.max(0,Math.min(285,p.x-270));
+  for (const enemy of enemies) {
+    if (enemy.dead) continue;
+    enemy.x += enemy.v;
+    if (enemy.x < enemy.min || enemy.x > enemy.max) enemy.v *= -1;
+    if (!overlaps(p,enemy)) continue;
+    if (p.vy > 0 && oldBottom <= enemy.y+4) {
+      enemy.dead = true;
+      p.vy = -8;
+    } else if (!p.grace) { damage(); return; }
+  }
+  if (stage < 3) {
+    if (p.x+p.w >= 1035 && p.y+p.h > 223) openChallenge();
+    return;
+  }
+  bossClock++;
+  waveClock++;
+  if (waveClock === 38 || waveClock === 130) waves.push({x:648,y:266,w:25,h:20});
+  for (const wave of waves) wave.x -= 7;
+  waves = waves.filter(wave => wave.x > -30);
+  if (!p.grace && waves.some(wave=>overlaps(p,wave))) { damage(); return; }
+  if (bossClock >= 220 && p.x >= 417) openChallenge();
+}
+
+function rect(x,y,w,h,color) { ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h); }
+
+function draw() {
+  const [sky,far,near,accent,stone] = palettes[stage];
+  rect(0,0,W,H,sky);
+  for (let i=0;i<34;i++) {
+    const x = (i*127+17-Math.floor(camera*.22)+W)%W;
+    rect(x,(i*31+14)%181,2+(i%3),2,i%5===0?accent:near);
+  }
+  rect(620-camera*.16,43,55,55,far);
+  rect(632-camera*.16,52,33,33,near);
+  for (let i=0;i<10;i++) {
+    const x = i*109-camera*.42-35, top = 144+(i*37)%78;
+    rect(x,top,64,H-top,far);
+    for (let j=0;j<3;j++) rect(x+j*22,top-10,12,12,far);
+    rect(x+27,top+28,9,20,sky);
+  }
+  for (const [x,w,y] of sections[stage]) {
+    const left=x-camera;
+    rect(left,y,w,y>=249?H-y:18,stone);
+    rect(left,y,w,5,accent);
+    for(let offset=12;offset<w-9;offset+=27) rect(left+offset,y+10,11,3,far);
+  }
+  for (const e of enemies) {
+    if (e.dead) continue;
+    const x=e.x-camera;
+    rect(x+4,e.y,21,5,"#fcb56d"); rect(x,e.y+5,29,13,"#d95866");
+    rect(x+4,e.y+18,7,3,"#ffaa89"); rect(x+18,e.y+18,7,3,"#ffaa89");
+    rect(x+7,e.y+7,4,5,"#fff4d5"); rect(x+18,e.y+7,4,5,"#fff4d5");
+  }
+  if (stage < 3) {
+    const x=1010-camera;
+    rect(x,222,49,64,far);rect(x+6,228,37,58,accent);rect(x+10,232,29,54,sky);
+    rect(x+30,255,5,6,accent);
+    ctx.fillStyle="#fff";ctx.font="bold 12px system-ui";ctx.fillText("PUERTA",x,213);
+  } else {
+    const x=670,y=205+Math.sin(bossClock*.08)*5;
+    rect(x+9,y+16,73,65,"#943e82");rect(x+22,y,47,54,"#b4509a");
+    rect(x+22,y-9,10,13,"#ffbc79");rect(x+57,y-9,10,13,"#ffbc79");
+    rect(x+30,y+15,11,7,"#ffedaf");rect(x+51,y+15,11,7,"#ffedaf");
+    rect(x+38,y+32,17,4,"#52264c");
+    for(let i=0;i<6;i++) rect(x+i*15,174,12,6,i<health?accent:far);
+    for (const wave of waves) {
+      rect(wave.x,wave.y+6,wave.w,14,"#ff789e");rect(wave.x+7,wave.y,12,12,"#ffbdd0");
+    }
+    ctx.fillStyle="#fff";ctx.font="bold 15px system-ui";
+    ctx.fillText(bossClock>=220?"¡Acércate para atacar!":"¡Salta sobre las ondas!",280,42);
+  }
+  const p=player,x=p.x-camera,y=p.y;
+  if (!p.grace || Math.floor(p.grace/5)%2===0) {
+    rect(x+3,y,18,13,"#ffe6a7");rect(x+1,y+12,22,14,"#60e7d0");
+    rect(x+4,y+26,6,6,"#def3ff");rect(x+15,y+26,6,6,"#def3ff");
+    rect(x+(p.face>0?14:6),y+5,3,4,"#1e2844");rect(x,y+12,6,4,"#ff9275");
+  }
+}
+
+const gameKeys = new Set(["ArrowLeft","ArrowRight","ArrowUp","Space"]);
+window.addEventListener("keydown",event=>{
+  if (mode!=="play" || !gameKeys.has(event.code) || event.target.closest("button") && event.code==="Space") return;
+  event.preventDefault();
+  keys.add(event.code);
+});
+window.addEventListener("keyup",event=>keys.delete(event.code));
+window.addEventListener("blur",clearInput);
+for (const id of ["left","right","jump"]) {
+  const button=get(id);
+  button.addEventListener("pointerdown",event=>{
+    if(mode!=="play") return;
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    touch.add(id);
+  });
+  for(const name of ["pointerup","pointercancel","lostpointercapture"]) button.addEventListener(name,()=>touch.delete(id));
+}
+
+for(const id of ["intro","quiz","finish"]) get(id).addEventListener("cancel",event=>event.preventDefault());
+function focusField() { canvas.tabIndex=-1;canvas.focus(); }
+get("start").addEventListener("click",()=>{get("intro").close();startGame();focusField();});
+get("again").addEventListener("click",()=>{get("finish").close();startGame();focusField();});
+get("reset").addEventListener("click",()=>{startGame();focusField();});
+load(0);
+mode="intro";
+get("intro").showModal();
+let previous=0, accumulated=0;
+function frame(now) {
+  if (previous) accumulated+=Math.min(50,now-previous);
+  previous=now;
+  while(accumulated>=1000/60) {
+    if(mode==="play") step();
+    accumulated-=1000/60;
+  }
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
