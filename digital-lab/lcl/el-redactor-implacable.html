@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>El Editor Implacable - Banco y Escritura</title>
+<style>
+  :root {
+    --bg-main: #f3f4f6; --bg-editor: #ffffff; --text-dark: #1f2937;
+    --primary: #2563eb; --secondary: #059669; --danger: #dc2626;
+    --warning: #d97706; --border: #e5e7eb;
+  }
+  * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body {
+    margin: 0; background-color: var(--bg-main); color: var(--text-dark);
+    display: flex; justify-content: center; min-height: 100vh; overflow-x: hidden;
+  }
+  #app {
+    width: 100%; max-width: 900px; display: flex; flex-direction: column;
+    padding: 20px; gap: 20px;
+  }
+  
+  .header { text-align: center; }
+  .header h1 { color: var(--primary); margin: 0 0 10px 0; font-size: 2.5rem; }
+  .header p { color: #4b5563; font-size: 1.1rem; margin: 0; }
+
+  .layout { display: flex; gap: 20px; flex-wrap: wrap; align-items: stretch; }
+  .main-panel { flex: 2; min-width: 300px; display: flex; flex-direction: column; gap: 20px; }
+  .side-panel { flex: 1; min-width: 250px; background: var(--bg-editor); border: 2px solid var(--border); border-radius: 12px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+
+  .editor-box {
+    background: var(--bg-editor); border: 2px solid var(--border); border-radius: 12px;
+    padding: 30px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); flex: 1; display: flex; flex-direction: column; justify-content: center;
+  }
+  
+  .sentence-area { font-size: 1.5rem; line-height: 2; text-align: center; margin-bottom: 25px; }
+  
+  input[type="text"] {
+    font-size: 1.4rem; padding: 5px 10px; width: 190px; text-align: center;
+    border: 2px dashed var(--primary); border-radius: 8px; outline: none;
+    background: #eff6ff; color: var(--primary); font-weight: bold; transition: all 0.2s;
+  }
+  input[type="text"]:focus { border-style: solid; box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.2); }
+  input[type="text"].error { border-color: var(--danger); background: #fef2f2; color: var(--danger); animation: shake 0.4s; }
+  input[type="text"].success { border-color: var(--secondary); background: #f0fdf4; color: var(--secondary); border-style: solid; }
+
+  /* Banco de Palabras Visual */
+  .word-bank-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 25px;
+    background: #f8fafc; padding: 20px; border-radius: 8px; border: 2px dashed #cbd5e1;
+  }
+  .word-bank-grid h4 { grid-column: 1 / -1; margin: 0 0 10px 0; text-align: center; color: #475569; }
+  .bank-option {
+    background: white; border: 1px solid #cbd5e1; padding: 12px; font-size: 1.2rem;
+    border-radius: 6px; font-weight: bold; color: var(--text-dark); text-align: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+  }
+
+  .btn-submit {
+    background: var(--primary); color: white; border: none; padding: 15px; font-size: 1.2rem;
+    border-radius: 8px; cursor: pointer; font-weight: bold; box-shadow: 0 4px 0 #1d4ed8;
+    transition: transform 0.1s; width: 100%; margin-top: 10px;
+  }
+  .btn-submit:active { transform: translateY(4px); box-shadow: none; }
+
+  .feedback-box {
+    min-height: 60px; padding: 15px; border-radius: 8px; font-weight: bold; font-size: 1.1rem;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    background: var(--bg-main); border: 2px dashed var(--border); transition: all 0.3s;
+  }
+  .feedback-box.warning { background: #fffbeb; border-color: var(--warning); color: var(--warning); }
+  .feedback-box.danger { background: #fef2f2; border-color: var(--danger); color: var(--danger); }
+  .feedback-box.success { background: #f0fdf4; border-color: var(--secondary); color: var(--secondary); }
+
+  .side-panel h3 { margin-top: 0; border-bottom: 2px solid var(--border); padding-bottom: 10px; color: var(--text-dark); }
+  .word-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
+  .word-tag {
+    background: #e5e7eb; padding: 8px 12px; border-radius: 20px; font-size: 1rem;
+    color: #374151; font-weight: bold; border: 1px solid #d1d5db; transition: all 0.3s;
+  }
+  .word-tag.highlight { background: var(--danger); color: white; border-color: var(--danger); animation: shake 0.4s; }
+
+  .screen { display: none; }
+  .screen.active { display: flex; flex-direction: column; animation: fadeIn 0.4s ease; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+  
+  .hud { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 10px; font-size: 1.1rem; color: #4b5563; }
+
+  @media (max-width: 600px) { .word-bank-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div id="app">
+  
+  <!-- MENU -->
+  <div id="screen-menu" class="screen active">
+    <div class="header" style="margin-top: 50px;">
+      <h1>✍️ El Editor Implacable</h1>
+      <p>Decide tu conector y escríbelo sin faltas ortográficas.</p>
+    </div>
+    <div class="editor-box" style="margin-top: 20px;">
+      <h3 style="margin-top: 0;">Reglas de Edición:</h3>
+      <ul style="font-size: 1.2rem; line-height: 1.8;">
+        <li>Te daremos <b>4 opciones</b> para cada frase.</li>
+        <li>Debes decidir cuál es la correcta y <b>escribirla</b> en la caja de texto.</li>
+        <li style="color: var(--warning);"><b>ORTOGRAFÍA:</b> ¡Cuidado con las tildes! Escribir "ademas" en lugar de "además" te restará puntos.</li>
+        <li style="color: var(--danger);"><b>TRAMPAS:</b> Entre las opciones habrá conectores que ya has usado (¡no los repitas!) y falsos motivos.</li>
+      </ul>
+      <button class="btn-submit" onclick="startGame()" style="margin-top: 20px;">Empezar Redacción</button>
+    </div>
+  </div>
+
+  <!-- JUEGO -->
+  <div id="screen-game" class="screen">
+    <div class="header">
+      <h1>✍️ El Editor Implacable</h1>
+    </div>
+    
+    <div class="layout">
+      <!-- Izquierda: Editor -->
+      <div class="main-panel">
+        <div class="hud">
+          <span id="progress-disp">Frase 1 de 10</span>
+          <span>Puntos de Redactor: <span id="score-disp" style="color:var(--secondary);">100</span></span>
+        </div>
+        
+        <div class="editor-box">
+          <div class="word-bank-grid" id="word-bank">
+            <!-- Opciones inyectadas por JS -->
+          </div>
+
+          <div class="sentence-area" id="sentence-disp">
+            <!-- Texto inyectado por JS -->
+          </div>
+          
+          <div class="feedback-box" id="feedback-disp">
+            Escribe el conector elegido y pulsa Enter.
+          </div>
+          <button class="btn-submit" id="btn-check" onclick="checkAnswer()">Comprobar Conector</button>
+        </div>
+      </div>
+      
+      <!-- Derecha: Historial -->
+      <div class="side-panel">
+        <h3>📋 Historial de Conectores</h3>
+        <p style="font-size: 0.9rem; color: #6b7280; margin-bottom: 0;">Palabras ya utilizadas (¡no las repitas!):</p>
+        <div class="word-list" id="used-words-disp"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTADOS -->
+  <div id="screen-result" class="screen">
+    <div class="header" style="margin-top: 50px;">
+      <h1>¡Texto Publicado!</h1>
+    </div>
+    <div class="editor-box" style="text-align: center;">
+      <h2 style="font-size: 2rem; color: var(--primary);">Puntuación Final: <span id="final-score"></span>/100</h2>
+      <p style="font-size: 1.2rem;" id="final-message"></p>
+      <div style="margin: 20px 0; padding: 20px; background: #f9fafb; border-radius: 8px;">
+        <h3 style="margin-top:0;">Tu repertorio impecable:</h3>
+        <div class="word-list" id="final-words" style="justify-content: center;"></div>
+      </div>
+      <button class="btn-submit" onclick="location.reload()">Iniciar Nueva Redacción</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let scormAPI = null;
+let scormInitialized = false;
+
+function findAPI(win) {
+  let attempts = 0;
+  while (win && attempts < 500) {
+    if (win.API) return win.API;
+    if (win.parent === win) break;
+    win = win.parent;
+    attempts++;
+  }
+  return null;
+}
+
+function getAPI() {
+  if (scormAPI) return scormAPI;
+
+  scormAPI = findAPI(window);
+
+  if (!scormAPI && window.opener) {
+    try { scormAPI = findAPI(window.opener); } catch (e) {}
+  }
+  return scormAPI;
+}
+
+function scormInit() {
+  if (scormInitialized) return true;
+  const api = getAPI();
+  if (!api) return false;
+
+  try {
+    const result = api.LMSInitialize("");
+    scormInitialized = (result === "true" || result === true);
+
+    if (scormInitialized) {
+      const status = api.LMSGetValue("cmi.core.lesson_status");
+      if (!status || status === "not attempted") {
+        api.LMSSetValue("cmi.core.lesson_status", "incomplete");
+        api.LMSCommit("");
+      }
+    }
+    return scormInitialized;
+  } catch (e) {
+    return false;
+  }
+}
+
+function scormSetScoreAndComplete(score) {
+  if (!scormInit()) return false;
+  const api = getAPI();
+
+  try {
+    const numericScore = Math.max(0, Math.min(100, Number(score) || 0));
+
+    api.LMSSetValue("cmi.core.score.raw", String(numericScore));
+    api.LMSSetValue("cmi.core.score.min", "0");
+    api.LMSSetValue("cmi.core.score.max", "100");
+
+    // Moodle can calculate mastery from the activity settings;
+    // we mark the SCO as completed once the learner reaches the results screen.
+    api.LMSSetValue("cmi.core.lesson_status", "completed");
+    api.LMSCommit("");
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function scormFinish() {
+  if (!scormInitialized) return true;
+  const api = getAPI();
+  if (!api) return false;
+
+  try {
+    api.LMSCommit("");
+    const result = api.LMSFinish("");
+    scormInitialized = false;
+    return result === "true" || result === true;
+  } catch (e) {
+    return false;
+  }
+}
+
+// Try to initialize as soon as the SCO loads.
+window.addEventListener("load", scormInit);
+
+</script>
+<script>
+  let audioCtx = null;
+  function playTone(freq, type, duration, vol=0.1) {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + duration);
+    } catch(e) {}
+  }
+  const sfx = {
+    ok: () => { playTone(600, 'sine', 0.1); setTimeout(() => playTone(800, 'sine', 0.15), 100); },
+    wrong: () => playTone(200, 'sawtooth', 0.4, 0.15),
+    alarm: () => { playTone(400, 'square', 0.15, 0.2); setTimeout(() => playTone(300, 'square', 0.2, 0.2), 200); }
+  };
+
+  const validConnectors = {
+    'orden': ['primero', 'después', 'finalmente'],
+    'adición': ['además', 'también'],
+    'causa': ['porque', 'ya que'],
+    'consecuencia': ['por eso', 'por tanto'],
+    'contraste': ['pero', 'sin embargo']
+  };
+
+  const allWords = Object.values(validConnectors).flat();
+  const removeAccents = (str) => str.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+  const allSentences = [
+    { t1: "Para hacer la tarta,", t2: "debemos mezclar los huevos.", cat: 'orden' },
+    { t1: "Terminamos los deberes y,", t2: "salimos a jugar.", cat: 'orden' },
+    { t1: "Me encanta ir a la piscina y,", t2: ", me gusta jugar al tenis.", cat: 'adición' },
+    { t1: "El hotel era muy bonito y,", t2: "tenía vistas al mar.", cat: 'adición' },
+    { t1: "No fuimos de excursión", t2: "estaba lloviendo a cántaros.", cat: 'causa' },
+    { t1: "Tuvimos que abrigarnos mucho", t2: "hacía un frío polar.", cat: 'causa' },
+    { t1: "Estudió todos los días,", t2: "ha sacado la mejor nota.", cat: 'consecuencia' },
+    { t1: "El tren se averió,", t2: "llegamos tarde a la reunión.", cat: 'consecuencia' },
+    { t1: "Quería comprar el videojuego,", t2: "ya no quedaban copias.", cat: 'contraste' },
+    { t1: "Corrió todo lo rápido que pudo,", t2: "no logró alcanzar el autobús.", cat: 'contraste' }
+  ];
+
+  let state = { currentQ: 0, score: 100, maxQ: 10, sentences: [], usedWords: [], status: 'playing' };
+
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function startGame() {
+    if (typeof scormInit === 'function') scormInit();
+    let pool = [...allSentences];
+    pool.sort(() => Math.random() - 0.5);
+    state.sentences = pool.slice(0, state.maxQ);
+    state.currentQ = 0; state.score = 100; state.usedWords = [];
+    updateUsedWordsUI();
+    showScreen('screen-game');
+    loadSentence();
+  }
+
+  function penalize() {
+    state.score = Math.max(0, state.score - 5);
+    document.getElementById('score-disp').textContent = state.score;
+  }
+
+  function getOptionsForSentence(category) {
+    let options = [];
+    const catWords = validConnectors[category];
+    const unusedCorrect = catWords.filter(w => !state.usedWords.includes(w));
+    const usedCorrect = catWords.filter(w => state.usedWords.includes(w));
+
+    // 1. Correcta inédita
+    if (unusedCorrect.length > 0) options.push(unusedCorrect[Math.floor(Math.random() * unusedCorrect.length)]);
+    else if (usedCorrect.length > 0) options.push(usedCorrect[0]); 
+
+    // 2. Trampa de Repetición
+    if (usedCorrect.length > 0) options.push(usedCorrect[Math.floor(Math.random() * usedCorrect.length)]);
+
+    // 3. Trampa Conceptual
+    if (category === 'causa' && !options.includes('por eso')) options.push('por eso');
+
+    // 4. Distractores
+    while (options.length < 4) {
+      let randomWord = allWords[Math.floor(Math.random() * allWords.length)];
+      if (!options.includes(randomWord) && !catWords.includes(randomWord)) {
+        options.push(randomWord);
+      }
+    }
+    return options.sort(() => Math.random() - 0.5);
+  }
+
+  function loadSentence() {
+    if (state.currentQ >= state.maxQ) return endGame();
+    
+    state.status = 'playing';
+    const s = state.sentences[state.currentQ];
+    
+    document.getElementById('progress-disp').textContent = `Frase ${state.currentQ + 1} de ${state.maxQ}`;
+    document.getElementById('score-disp').textContent = state.score;
+    
+    // Inyectar opciones en el banco visual
+    const opts = getOptionsForSentence(s.cat);
+    const bank = document.getElementById('word-bank');
+    bank.innerHTML = '<h4>Banco de Opciones</h4>';
+    opts.forEach(word => {
+      let div = document.createElement('div');
+      div.className = 'bank-option';
+      div.textContent = word;
+      bank.appendChild(div);
+    });
+
+    // Inyectar frase con input
+    document.getElementById('sentence-disp').innerHTML = `${s.t1} <input type="text" id="answer-input" autocomplete="off" placeholder="conector..." onkeypress="if(event.key==='Enter') checkAnswer()"> ${s.t2}`;
+    
+    const fb = document.getElementById('feedback-disp');
+    fb.className = 'feedback-box';
+    fb.innerHTML = `Pista: La frase expresa <b>${s.cat.toUpperCase()}</b>.`;
+    
+    document.getElementById('btn-check').style.display = 'block';
+    document.getElementById('answer-input').focus();
+  }
+
+  function checkAnswer() {
+    if (state.status !== 'playing') return;
+    
+    const input = document.getElementById('answer-input');
+    let rawInput = input.value.toLowerCase().trim();
+    let answer = rawInput.replace(/[.,]/g, ''); 
+    
+    if (answer === '') return;
+
+    const s = state.sentences[state.currentQ];
+    const category = s.cat;
+    const validWordsForCat = validConnectors[category];
+    const fb = document.getElementById('feedback-disp');
+
+    let isPerfectMatch = allWords.includes(answer);
+    let isAccentMatch = allWords.some(w => removeAccents(w) === removeAccents(answer));
+
+    if (!isPerfectMatch && isAccentMatch) {
+        sfx.wrong(); penalize(); input.classList.add('error');
+        fb.className = 'feedback-box warning';
+        fb.innerHTML = `⚠️ ¡Casi! La palabra está en el banco, pero <b>te falta una tilde</b> al escribirla.`;
+        setTimeout(() => input.classList.remove('error'), 1500);
+        return; 
+    }
+
+    if (!isPerfectMatch) {
+        sfx.wrong(); penalize(); input.classList.add('error');
+        fb.className = 'feedback-box danger';
+        fb.innerHTML = `❌ Error. "${answer}" no está en el banco o tiene una falta ortográfica grave.`;
+        setTimeout(() => input.classList.remove('error'), 1500);
+        return; 
+    }
+
+    if (category === 'causa' && (answer === 'por eso' || answer === 'por tanto')) {
+        sfx.wrong(); penalize(); input.classList.add('error');
+        fb.className = 'feedback-box warning';
+        fb.innerHTML = `⚠️ No uses «por eso» si la segunda idea no es una consecuencia. Aquí buscamos el motivo.`;
+        setTimeout(() => input.classList.remove('error'), 1500);
+        return;
+    }
+
+    if (!validWordsForCat.includes(answer)) {
+        sfx.wrong(); penalize(); input.classList.add('error');
+        fb.className = 'feedback-box danger';
+        fb.innerHTML = `❌ Esa opción no expresa <b>${category.toUpperCase()}</b>. Revisa el banco.`;
+        setTimeout(() => input.classList.remove('error'), 1500);
+        return;
+    }
+
+    if (state.usedWords.includes(answer)) {
+        sfx.alarm(); penalize(); input.classList.add('error');
+        fb.className = 'feedback-box danger';
+        fb.innerHTML = `🚨 ¡ALARMA DE REPETICIÓN! Ya usaste "<b>${answer}</b>". Busca un sinónimo en el banco.`;
+        const tags = document.querySelectorAll('.word-tag');
+        tags.forEach(t => { if(t.textContent === answer) t.classList.add('highlight'); });
+        setTimeout(() => { input.classList.remove('error'); input.value = ''; }, 1500);
+        return;
+    }
+
+    // Respuesta correcta
+    state.status = 'waiting';
+    sfx.ok(); 
+    state.usedWords.push(answer);
+    updateUsedWordsUI();
+    
+    input.classList.add('success');
+    input.disabled = true;
+    document.getElementById('btn-check').style.display = 'none';
+    
+    fb.className = 'feedback-box success';
+    fb.innerHTML = `✅ ¡Excelente elección y ortografía perfecta!`;
+    
+    setTimeout(() => {
+      state.currentQ++;
+      loadSentence();
+    }, 2000);
+  }
+
+  function updateUsedWordsUI() {
+    const box = document.getElementById('used-words-disp');
+    box.innerHTML = '';
+    state.usedWords.forEach(w => {
+      let span = document.createElement('span');
+      span.className = 'word-tag'; span.textContent = w; box.appendChild(span);
+    });
+  }
+
+  function endGame() {
+    if (typeof scormSetScoreAndComplete === 'function') {
+      scormSetScoreAndComplete(state.score);
+    }
+    document.getElementById('final-score').textContent = state.score;
+    let msg = "";
+    if (state.score === 100) msg = "¡Redacción perfecta! Ni un solo error al copiar, ni de concepto.";
+    else if (state.score >= 80) msg = "Muy buen trabajo. Solo unos pocos deslices al teclear.";
+    else msg = "Has logrado publicar el texto, pero hay que prestar más atención al banco y las tildes.";
+    
+    document.getElementById('final-message').textContent = msg;
+
+    const finalBox = document.getElementById('final-words');
+    finalBox.innerHTML = '';
+    state.usedWords.forEach(w => {
+      let span = document.createElement('span'); span.className = 'word-tag';
+      span.textContent = w; finalBox.appendChild(span);
+    });
+    showScreen('screen-result');
+  }
+  window.addEventListener('beforeunload', () => {
+    if (typeof scormFinish === 'function') scormFinish();
+  });
+</script>
+</body>
+</html>
