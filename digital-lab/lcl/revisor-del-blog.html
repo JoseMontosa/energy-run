@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El Revisor del Blog</title>
+<style>
+  :root{
+    --bg1:#17324d; --bg2:#217d6e; --card:#ffffff; --ink:#17324d; --muted:#5b6b7e;
+    --ok:#1faa59; --bad:#e04848; --gold:#f5b700; --accent:#ff7a3d; --teal:#217d6e;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:"Trebuchet MS","Segoe UI",Verdana,sans-serif;color:var(--ink);
+    background:linear-gradient(160deg,var(--bg1),var(--bg2));background-attachment:fixed;
+    display:flex;justify-content:center;
+  }
+  #app{width:100%;max-width:780px;padding:16px 14px 40px}
+  .screen{display:none;animation:fade .35s ease}
+  .screen.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .card{background:var(--card);border-radius:22px;padding:22px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  h1,h2,h3{margin:0 0 10px}
+  h1{font-size:2rem;line-height:1.15}
+  p{line-height:1.5;margin:8px 0}
+  .center{text-align:center}
+  .big-emoji{font-size:4.2rem;line-height:1;margin-bottom:6px}
+  button{font-family:inherit;cursor:pointer;border:none}
+  .btn{
+    background:var(--accent);color:#fff;font-size:1.15rem;font-weight:700;padding:14px 26px;border-radius:16px;
+    box-shadow:0 5px 0 #c4561f;transition:transform .08s,box-shadow .08s
+  }
+  .btn:active{transform:translateY(4px);box-shadow:0 1px 0 #c4561f}
+  .btn.sec{background:#e9edf5;color:var(--ink);box-shadow:0 5px 0 #c3cad8}
+  .btn.sec:active{box-shadow:0 1px 0 #c3cad8}
+  .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+  input[type=text]{
+    font:inherit;font-size:1.1rem;padding:12px 14px;border-radius:12px;border:2px solid #c3cad8;
+    width:100%;max-width:320px;text-align:center
+  }
+  .topbar{display:flex;justify-content:space-between;align-items:center;color:#fff;margin-bottom:12px;gap:8px}
+  .pill{background:rgba(255,255,255,.18);padding:6px 12px;border-radius:999px;font-weight:700;font-size:.95rem}
+  .iconbtn{background:rgba(255,255,255,.18);color:#fff;border-radius:999px;padding:6px 12px;font-size:1rem;font-weight:700}
+
+  /* MAPA */
+  .map{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+  @media(max-width:480px){.map{grid-template-columns:1fr}}
+  .node{
+    border-radius:18px;padding:14px;background:#f1f4f9;text-align:left;border:3px solid transparent;
+    display:flex;gap:12px;align-items:center;width:100%;font-size:1rem;color:var(--ink)
+  }
+  .node .ic{font-size:2.2rem}
+  .node b{display:block;font-size:1.05rem}
+  .node small{color:var(--muted)}
+  .node.open{background:#fff7e6;border-color:var(--gold)}
+  .node.done{background:#e8f8ee;border-color:var(--ok)}
+  .node.locked{opacity:.5;cursor:not-allowed;filter:grayscale(.6)}
+  .node .st{margin-left:auto;font-size:1.05rem;white-space:nowrap}
+  .boss{grid-column:1/-1}
+
+  /* LECCIÓN */
+  .typebox{border-left:8px solid;border-radius:12px;padding:12px 14px;margin:12px 0;background:#f5f8fb}
+  .typebox h3{margin-bottom:4px}
+  .typebox p{margin:4px 0}
+  .steps{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
+  .step{background:var(--teal);color:#fff;font-weight:800;border-radius:12px;padding:8px 12px}
+  .arrow{font-weight:800;color:var(--teal)}
+
+  /* JUEGO */
+  .hearts{font-size:1.3rem;letter-spacing:2px}
+  .bar{height:12px;background:rgba(255,255,255,.25);border-radius:99px;overflow:hidden;margin-bottom:14px}
+  .bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .4s}
+  .qtext{text-align:center;color:var(--muted);font-size:1rem;margin-bottom:8px}
+  .qask{text-align:center;font-size:1.25rem;font-weight:800;margin:10px 0 4px}
+
+  /* ENTRADA DE BLOG */
+  .post{border:2px solid #d6dde8;border-radius:16px;overflow:hidden;background:#fbfcfe}
+  .ptitle{background:var(--bg1);color:#fff;font-size:1.35rem;font-weight:800;padding:12px 16px}
+  .pmeta{padding:6px 16px;font-size:.9rem;color:var(--muted);border-bottom:1px solid #e3e8f0;background:#f1f5fa}
+  .pbody{padding:14px 16px;font-size:1.1rem;line-height:1.65}
+  .pcmt{margin:0 14px 14px;border-radius:12px;background:#eef3f8;padding:10px 12px;font-size:1rem}
+  .pcmt b{color:var(--teal)}
+  .cmtcard{border:2px solid #d6dde8;border-radius:16px;padding:14px 16px;background:#fbfcfe;display:flex;gap:12px;align-items:flex-start}
+  .cmtcard .av{font-size:2.4rem;line-height:1}
+  .cmtcard .txt{font-size:1.15rem;line-height:1.5}
+  .cmtcard small{color:var(--muted);display:block;margin-bottom:4px}
+  .w{
+    display:inline-block;background:none;border:2px solid transparent;border-radius:8px;padding:0 4px;margin:1px 1px;
+    font:inherit;color:inherit;cursor:pointer;line-height:1.5
+  }
+  .w:hover{background:#fff1d6;border-color:var(--gold)}
+  .w:disabled{cursor:default}
+  .w:disabled:hover{background:none;border-color:transparent}
+  .w.wrongpick{background:#fdeaea;border-color:var(--bad)}
+  .w.rightword{background:#e5f8ec;border-color:var(--ok)}
+
+  .answers{display:grid;gap:12px;margin-top:14px;grid-template-columns:1fr 1fr}
+  @media(max-width:520px){.answers{grid-template-columns:1fr}}
+  .ans{
+    font-size:1.1rem;font-weight:800;padding:16px 12px;border-radius:16px;background:#fff;color:var(--ink);
+    border:3px solid #c9d2df;box-shadow:0 5px 0 #c3cad8;transition:transform .08s
+  }
+  .ans:active{transform:translateY(3px)}
+  .ans.right{background:var(--ok);color:#fff;border-color:var(--ok)}
+  .ans.wrong{background:var(--bad);color:#fff;border-color:var(--bad);animation:shake .35s}
+  .ans:disabled{cursor:default}
+  @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+  .feedback{margin-top:16px;border-radius:16px;padding:14px 16px;display:none}
+  .feedback.ok{display:block;background:#e5f8ec;border:2px solid var(--ok)}
+  .feedback.ko{display:block;background:#fdeaea;border:2px solid var(--bad)}
+  .feedback b{font-size:1.15rem}
+  .stars{font-size:2.6rem;letter-spacing:6px}
+  .hero{display:inline-block;animation:bob 1.8s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-8px)}}
+
+  /* DIPLOMA */
+  .diploma{border:6px double var(--gold);border-radius:18px;padding:26px 16px;background:#fffdf3}
+  .diploma .nm{font-size:2rem;font-weight:800;margin:10px 0;color:var(--teal);word-break:break-word}
+  @media print{
+    body{background:#fff}
+    .screen{display:none!important}
+    #s-final.screen{display:block!important}
+    .noprint{display:none!important}
+    .topbar{display:none}
+    .card{box-shadow:none}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- INICIO -->
+  <section id="s-start" class="screen active">
+    <div class="card center">
+      <div class="big-emoji hero">📰</div>
+      <h1>El Revisor del Blog</h1>
+      <p style="font-size:1.1rem"><b>Publica ideas. Comparte con responsabilidad.</b></p>
+      <p>¡Te han nombrado revisor o revisora del periódico digital del cole! Antes de que una entrada se publique, tienes que comprobar que el <b>título</b>, las <b>ideas</b> y la <b>ortografía</b> están bien, y moderar los <b>comentarios</b> para que todo el mundo se sienta respetado.</p>
+      <p style="margin-top:16px"><b>¿Cómo te llamas?</b></p>
+      <input type="text" id="playerName" maxlength="30" aria-label="Alias opcional; no escribas tu nombre real" placeholder="Alias opcional (no tu nombre real)" autocomplete="off">
+      <div class="row">
+        <button class="btn" id="btnStart">¡Empezar a revisar! 📝</button>
+      </div>
+      <p style="margin-top:18px;font-size:.9rem;color:var(--muted)">Consejo: lee bien la lección antes de cada nivel. Tienes corazones ❤️: si los pierdes todos, ¡vuelve a intentarlo!</p>
+    </div>
+  </section>
+
+  <!-- MAPA -->
+  <section id="s-map" class="screen">
+    <div class="topbar">
+      <span class="pill" id="mapName">📰</span>
+      <span class="pill" id="mapKeys">✅ 0/5</span>
+      <button class="iconbtn" id="btnSound" aria-label="Sonido">🔊</button>
+    </div>
+    <div class="card">
+      <h2>🗂️ Tu mesa de redacción</h2>
+      <p>Supera cada nivel para desbloquear el siguiente. ¡Consigue las 3 estrellas ⭐ en todos!</p>
+      <div class="map" id="mapGrid"></div>
+      <div class="row noprint">
+        <button class="btn sec" id="btnReset" style="font-size:.9rem;padding:8px 14px">Borrar progreso</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- LECCIÓN -->
+  <section id="s-learn" class="screen">
+    <div class="topbar">
+      <button class="iconbtn" data-go="map">← Mesa</button>
+      <span class="pill" id="learnPlace"></span>
+    </div>
+    <div class="card" id="learnCard"></div>
+  </section>
+
+  <!-- JUEGO -->
+  <section id="s-play" class="screen">
+    <div class="topbar">
+      <button class="iconbtn" id="btnQuit">← Salir</button>
+      <span class="pill" id="playPlace"></span>
+      <span class="hearts" id="hearts"></span>
+    </div>
+    <div class="bar"><i id="barFill"></i></div>
+    <div class="card">
+      <div class="qtext" id="qText"></div>
+      <div id="qContent"></div>
+      <div class="qask" id="qAsk"></div>
+      <div class="answers" id="answers"></div>
+      <div class="feedback" id="feedback"></div>
+      <div class="row"><button class="btn" id="btnNext" style="display:none">Siguiente ➜</button></div>
+    </div>
+  </section>
+
+  <!-- RESULTADO -->
+  <section id="s-result" class="screen">
+    <div class="card center" id="resultCard"></div>
+  </section>
+
+  <!-- FINAL -->
+  <section id="s-final" class="screen">
+    <div class="card center">
+      <div class="diploma">
+        <div class="big-emoji">🏆</div>
+        <h1>¡Redactor jefe del blog!</h1>
+        <p>Este diploma certifica que</p>
+        <div class="nm" id="dipName"></div>
+        <p>sabe revisar el <b>título</b>, las <b>ideas</b> y la <b>ortografía</b> de una entrada, y modera los <b>comentarios</b> con respeto antes de publicar.</p>
+        <div style="font-size:2rem">📰 🧩 🔤 💬 🏆</div>
+        <p id="dipStars"></p>
+      </div>
+      <div class="row noprint">
+        <button class="btn" onclick="window.print()">🖨️ Imprimir diploma</button>
+        <button class="btn sec" data-go="map">Volver a la mesa</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* ===================== DATOS ===================== */
+const AUTHORS = ["Marta","Hugo","Lucía","Pablo","Carmen","Álex","Sofía","Daniel"];
+const DATES = ["3 de octubre","8 de octubre","12 de octubre","15 de octubre","20 de octubre","24 de octubre","27 de octubre","30 de octubre"];
+
+const LEVELS = [
+ /* ---------- NIVEL 1: TÍTULOS ---------- */
+ {
+  kind:"title", icon:"📰", title:"Títulos con sentido", place:"Nivel 1", count:10, hearts:4,
+  intro:"Una entrada de blog tiene cuatro partes. Fíjate bien, porque vas a revisarlas todas:",
+  boxes:[
+   ["1 · Título","Anuncia el tema y despierta interés.","#217d6e"],
+   ["2 · Autoría y fecha","Quién publica y cuándo lo hace.","#2a6fb5"],
+   ["3 · Cuerpo","Presenta el tema, desarrolla ideas y cierra.","#d98c00"],
+   ["4 · Comentarios","Permiten conversar sobre la publicación.","#c2328a"]
+  ],
+  steps:["Planifica","Escribe","Revisa","Publica"],
+  tip:"En este nivel, tu misión es comprobar que <b>el título corresponde al contenido</b> de la entrada.",
+  items:[
+   {t:"Mi viaje a Granada", b:"El sábado fuimos en familia a Granada. Subimos a la Alhambra y comimos tapas en el Albaicín. ¡Fue un día inolvidable!", ok:true, why:"El título anuncia el tema: la entrada cuenta un viaje a Granada."},
+   {t:"Mi perro Toby", b:"Ayer fuimos al cine a ver una película de aventuras. Las palomitas estaban deliciosas y la sala estaba llena.", ok:false, why:"El título habla de un perro, pero la entrada cuenta una visita al cine."},
+   {t:"Cómo cuidar las plantas", b:"Las plantas necesitan luz y agua. Conviene regarlas poco a poco y no dejarlas al sol del mediodía.", ok:true, why:"El título anuncia el tema y el texto da consejos para cuidar las plantas."},
+   {t:"Mi cumpleaños", b:"El fútbol es mi deporte favorito. Entreno los martes y jueves con mi equipo y el domingo jugamos el partido.", ok:false, why:"El título habla del cumpleaños, pero el texto trata del fútbol."},
+   {t:"El reciclaje en mi cole", b:"En mi colegio hemos puesto tres contenedores: azul para el papel, amarillo para los envases y verde para el vidrio. Así separamos la basura.", ok:true, why:"El título corresponde al contenido: se habla del reciclaje en el colegio."},
+   {t:"Receta de tortilla", b:"Este verano estuve en la playa. Me bañé todos los días y construí castillos de arena con mi hermana.", ok:false, why:"El título promete una receta, pero el texto cuenta unas vacaciones en la playa."},
+   {t:"Mi libro favorito", b:"Mi libro favorito es una novela de misterio. Me gusta porque tiene muchos personajes y no sabes quién es el culpable hasta el final.", ok:true, why:"El título anuncia el tema y el texto habla de un libro favorito."},
+   {t:"Consejos para estudiar mejor", b:"Busca un lugar tranquilo, haz descansos cortos y repasa lo que has aprendido al final del día.", ok:true, why:"El texto da consejos de estudio, como anuncia el título."},
+   {t:"Las vacaciones de Navidad", b:"Los volcanes se forman cuando el magma sube desde el interior de la Tierra y sale por una grieta.", ok:false, why:"El título habla de la Navidad, pero la entrada explica cómo se forman los volcanes."},
+   {t:"Un día en el zoo", b:"Vimos jirafas, leones y monos. Mi animal favorito fue el elefante porque se echó agua con la trompa.", ok:true, why:"La entrada cuenta lo que se vio en el zoo, como dice el título."},
+   {t:"Mi mejor amiga", b:"Cuando llueve me gusta quedarme en casa leyendo. Pongo música suave y preparo chocolate caliente.", ok:false, why:"El título habla de una amiga, pero el texto describe una tarde de lluvia en casa."},
+   {t:"Mi deporte favorito: el baloncesto", b:"Juego al baloncesto desde los ocho años. Me encanta lanzar a canasta y jugar en equipo.", ok:true, why:"El título corresponde al contenido: se habla del baloncesto."}
+  ]
+ },
+ /* ---------- NIVEL 2: IDEAS EN ORDEN ---------- */
+ {
+  kind:"order", icon:"🧩", title:"Ideas en orden", place:"Nivel 2", count:10, hearts:4,
+  intro:"El <b>cuerpo</b> de la entrada tiene que presentar el tema, desarrollar las ideas y cerrar. Si las ideas están desordenadas, el lector se pierde.",
+  boxes:[
+   ["Al principio","Se presenta el tema o se empieza la historia.","#217d6e"],
+   ["En medio","Se desarrollan las ideas, una detrás de otra.","#2a6fb5"],
+   ["Al final","Se cierra la entrada con una conclusión.","#d98c00"]
+  ],
+  tip:"Una entrada puede empezar por una conclusión y explicarla después. Si el texto usa <b>primero, después, por último</b>, comprueba que los pasos sean coherentes. Tu misión: decidir si las ideas están <b>ordenadas</b>.",
+  items:[
+   {t:"Mi excursión al bosque", b:"Por la mañana cogimos el autobús hasta el bosque. Después caminamos por un sendero y vimos ardillas. Al final comimos el bocadillo junto al río y volvimos a casa.", ok:true, why:"Está bien ordenada: empieza por la mañana, sigue con el paseo y cierra con la vuelta a casa."},
+   {t:"Cómo hacer un bocadillo", b:"Primero corta el pan por la mitad. Después pon el jamón y el queso. Por último, cierra el bocadillo y ¡a disfrutar!", ok:true, why:"Los pasos siguen el orden lógico: primero, después y por último."},
+   {t:"Mi mascota", b:"Tengo un gato que se llama Misi. Es negro y muy juguetón. Por eso lo quiero tanto.", ok:true, why:"Presenta al gato, lo describe y cierra con la conclusión."},
+   {t:"El día del colegio", b:"Llegué al cole a las nueve. Tuvimos matemáticas y lengua antes del recreo. Después del recreo hicimos un experimento de ciencias.", ok:true, why:"Cuenta el día en orden: llegada, antes del recreo y después del recreo."},
+   {t:"Cuidemos el agua", b:"El agua es un recurso muy importante. Podemos ahorrarla cerrando el grifo al cepillarnos los dientes. Así cuidaremos el planeta.", ok:true, why:"Presenta el tema, da un ejemplo y termina con una conclusión."},
+   {t:"Mi fin de semana", b:"Para terminar, me fui a dormir contento. El sábado fui a la piscina con mis primos. Por la tarde jugamos a las cartas.", ok:false, why:"El cierre («para terminar…») aparece al principio. Hay que contar primero lo del sábado y dejar lo de dormir para el final."},
+   {t:"Un partido de fútbol", b:"¡Ganamos 3 a 2! Antes del partido calentamos en el campo. Marcamos el primer gol en el minuto diez.", ok:true, why:"Es coherente: anuncia el resultado y después cuenta cómo empezó el partido. Una entrada puede empezar por su conclusión."},
+   {t:"Mi cuento favorito", b:"Al final, la princesa se salvó sola. Había una vez una princesa que vivía en un castillo. Un día apareció un dragón.", ok:false, why:"En este relato se pretende seguir el orden temporal, pero «al final» se ha colocado antes de «había una vez» y del problema. Reordena esos pasos."},
+   {t:"Cómo plantar un árbol", b:"Por último, riega la tierra. Primero cava un agujero en la tierra. Después coloca el arbolito y cúbrelo con tierra.", ok:false, why:"El último paso aparece el primero. Los pasos deben ir en orden: primero, después y por último."},
+   {t:"Una visita al museo", b:"Primero salimos del museo. Después entramos por primera vez. Por último compramos la entrada para poder entrar.", ok:false, why:"Las marcas «primero, después, por último» ordenan los pasos al revés: comprar la entrada, entrar, visitar y salir."}
+  ]
+ },
+ /* ---------- NIVEL 3: ORTOGRAFÍA ---------- */
+ {
+  kind:"spell", icon:"🔤", title:"Ortografía al día", place:"Nivel 3", count:10, hearts:4,
+  intro:"Antes de publicar hay que revisar la ortografía. En cada entrada puede haber <b>una palabra mal escrita</b>... ¡o ninguna!",
+  boxes:[
+   ["Pulsa la palabra","Toca la palabra que creas que está mal escrita.","#217d6e"],
+   ["¿Todo bien?","Si no encuentras ningún error, pulsa «No hay errores».","#2a6fb5"]
+  ],
+  tip:"En esta SdA revisamos especialmente la <b>h</b> y palabras como <i>hola/ola</i>, <i>hecho/echo</i> y <i>hay/ahí/ay</i>.",
+  items:[
+   {t:"Una tarde en el parque", text:"Ayer fuimos al parque con mis amigos. Jugamos al fútbol y merendamos elados de limón.", wrong:"elados", right:"helados", why:"«Helado» y «helados» se escriben con h."},
+   {t:"Mi hermana y su perro", text:"Mi hermana tiene un perro muy simpático. Hoy le e preparado su comida.", wrong:"e", right:"he", why:"«He preparado» es una forma del verbo haber y se escribe con h."},
+   {t:"El jardín de mi abuela", text:"Hay muchas flores en el jardín. Ayer abía un montón de abejas.", wrong:"abía", right:"había", why:"El verbo haber se escribe con h: «había»."},
+   {t:"Visita a la abuela", text:"El domingo iremos a ver a la abuela. Quiero que me enseñe su receta de galletas.", wrong:null, why:"Todo está bien escrito."},
+   {t:"La excursión", text:"Mañana ay una excursión al museo. Todos llevaremos una mochila pequeña.", wrong:"ay", right:"hay", why:"«Hay» es del verbo haber y lleva h. «Ay» es una interjección (¡ay!)."},
+   {t:"Mi postre favorito", text:"Me gusta mucho el helado de chocolate. Lo tomo todos los días después de comer.", wrong:null, why:"Todo está bien escrito."},
+   {t:"Mi familia", text:"En mi clase hay veinte alumnos. Cada uno a traído una fotografía de su familia.", wrong:"a", right:"ha", why:"«Ha traído» lleva h porque «ha» es una forma del verbo haber."},
+   {t:"Un verano en la playa", text:"El verano pasado fui a la playa. Me bañé en el mar con mi hermano y construimos un castillo de arena.", wrong:null, why:"Todo está bien escrito."},
+   {t:"Mi tío el médico", text:"Mi tío trabaja en un hospital. Al entrar, siempre dice ola a sus compañeros.", wrong:"ola", right:"hola", why:"El saludo «hola» se escribe con h; una «ola» es una onda del mar."},
+   {t:"Plan de cine", text:"He echo un plan con mi familia: veremos una película y después cenaremos pizza.", wrong:"echo", right:"hecho", why:"«He hecho» viene de hacer; «echo», sin h, es del verbo echar."},
+   {t:"Clase de ciencias", text:"La profesora dijo: pon tu mochila aí, junto a la puerta.", wrong:"aí", right:"ahí", why:"«Ahí» indica lugar y se escribe con h intercalada y tilde."},
+   {t:"Amigos en casa", text:"Mis primos vinieron a mi casa. Jugamos todos juntos hasta la noche.", wrong:null, why:"Todo está bien escrito."}
+  ]
+ },
+ /* ---------- NIVEL 4: COMENTARIOS ---------- */
+ {
+  kind:"comment", icon:"💬", title:"Moderador de comentarios", place:"Nivel 4", count:10, hearts:4,
+  intro:"Los <b>comentarios</b> permiten conversar sobre la publicación. Como moderador o moderadora, decides cuáles se publican y cuáles se borran.",
+  boxes:[
+   ["✅ Se publica","Opiniones y críticas hechas con respeto, aunque no coincidan con la tuya.","#1faa59"],
+   ["🚫 Se borra","Insultos, burlas, faltas de respeto y datos personales (teléfono, dirección…).","#e04848"]
+  ],
+  tip:"Se puede estar en desacuerdo sin insultar. <b>Comparte con responsabilidad</b>: el texto y los comentarios deben respetar a otras personas.",
+  items:[
+   {on:"Mi viaje a Granada", name:"Marcos", av:"🧑", text:"¡Qué bonita foto! A mí también me encantó la Alhambra.", ok:true, why:"Es un comentario amable y respetuoso. Se publica."},
+   {on:"Mi libro favorito", name:"Irene", av:"👧", text:"No estoy de acuerdo contigo: creo que el final es mejor que el principio. ¿Tú qué opinas?", ok:true, why:"Es una opinión distinta, pero dicha con respeto y con una pregunta. Se publica."},
+   {on:"Consejos para estudiar mejor", name:"Javier", av:"🧒", text:"Me ha servido mucho tu consejo de hacer descansos cortos. ¡Gracias!", ok:true, why:"Agradece y comparte su experiencia con respeto. Se publica."},
+   {on:"Países del mundo", name:"Nuria", av:"👩", text:"Creo que te has equivocado en un dato: la capital de Australia es Canberra, no Sídney. ¿Lo revisas?", ok:true, why:"Es una corrección educada y útil. Se publica."},
+   {on:"Mi deporte favorito", name:"Pedro", av:"👦", text:"Yo prefiero el baloncesto, pero me ha gustado leer tu opinión sobre el fútbol.", ok:true, why:"Opina distinto con respeto. Se publica."},
+   {on:"Un día en el parque", name:"Anónimo", av:"👤", text:"Menudo blog más aburrido, eres un tonto.", ok:false, why:"Contiene un insulto. No respeta a la persona que escribe. Se borra."},
+   {on:"Mi colegio", name:"Anónimo", av:"👤", text:"Tu cole es un asco y todos los que vais ahí sois unos pesados.", ok:false, why:"Insulta a un grupo de personas. Se borra."},
+   {on:"Mis fotos del verano", name:"Anónimo", av:"👤", text:"¡Qué fea eres! No deberías subir fotos.", ok:false, why:"Se burla del aspecto de una persona. Se borra."},
+   {on:"Mis juegos favoritos", name:"Desconocido", av:"👤", text:"Te dejo mi número de teléfono y mi dirección para que vengas a mi casa.", ok:false, why:"Comparte datos personales. Por seguridad y responsabilidad, no se publica."},
+   {on:"Cómo hacer un blog", name:"Anónimo", av:"👤", text:"Eres un pesado, nadie quiere leer tus entradas.", ok:false, why:"Es una burla y no aporta nada. Se borra."}
+  ]
+ },
+ /* ---------- NIVEL 5: REDACTOR JEFE ---------- */
+ {
+  kind:"boss", icon:"🏆", title:"Redactor jefe", place:"Nivel final", count:10, hearts:5, boss:true,
+  intro:"¡Último reto! Ahora te llegan entradas completas con su comentario. Tienes que decidir qué hay que hacer con cada una antes de publicar. Tienes 5 corazones.",
+  checklist:[
+   "El título corresponde al contenido.",
+   "Las ideas están ordenadas y la ortografía está revisada.",
+   "El texto y los comentarios respetan a otras personas."
+  ],
+  options:["✅ Lista para publicar","✏️ Cambiar el título","🔤 Ordenar ideas o revisar ortografía","🚫 Borrar el comentario"],
+  items:[
+   {t:"Mi primer día en el club de ajedrez", b:"Hoy empecé en el club de ajedrez. Primero aprendimos cómo se mueven las piezas. Al final jugué mi primera partida y perdí, pero me divertí mucho.", c:["Leo","Ánimo, la próxima vez ganarás."], v:0, why:"Todo está bien: el título corresponde, las ideas están ordenadas, no hay errores y el comentario es respetuoso."},
+   {t:"Mi gato Simba", b:"El sábado participamos en una carrera solidaria. Corrimos tres kilómetros y recaudamos dinero para una asociación. ¡Fue genial ayudar!", c:["Elena","¡Enhorabuena por la carrera!"], v:1, why:"El título habla de un gato, pero la entrada cuenta una carrera solidaria. Hay que cambiar el título."},
+   {t:"Cómo preparar una limonada", b:"Por último, sirve la limonada con hielo. Primero exprime los limones. Después añade agua y azúcar.", c:["Raúl","Voy a probarla este fin de semana."], v:2, why:"Los pasos están desordenados: «por último» aparece el primero. Hay que ordenar las ideas."},
+   {t:"Mi ciudad favorita", b:"Me encanta Sevilla porque hay muchos monumentos. Hoy emos visitado la Giralda y nos ha encantado.", c:["Clara","Yo también quiero ir algún día."], v:2, why:"Hay una falta de ortografía: «emos» se escribe «hemos», del verbo haber."},
+   {t:"Un día en la playa", b:"El domingo fui a la playa con mis primos. Nos bañamos, jugamos con la pala y la cubeta y comimos helado. Fue un día estupendo.", c:["Anónimo","Qué aburrida eres, tu entrada es una basura."], v:3, why:"La entrada está bien, pero el comentario es un insulto. Hay que borrarlo."},
+   {t:"Qué hacer para ahorrar energía", b:"Ahorrar energía es muy importante. Podemos apagar las luces cuando salimos de una habitación y desenchufar los aparatos que no usamos. Así cuidamos el planeta.", c:["Inés","Buen consejo, lo haré en mi casa."], v:0, why:"Todo está correcto y se puede publicar."},
+   {t:"Las vacaciones de verano", b:"Los delfines son mamíferos que viven en el mar. Se comunican con sonidos y viven en grupos.", c:["Tomás","No sabía que fueran mamíferos."], v:1, why:"El título habla de las vacaciones, pero el texto trata de los delfines. Hay que cambiar el título."},
+   {t:"Mi equipo de fútbol", b:"Primero celebramos el resultado de ese partido. Después empezó ese mismo partido. Por último entrenamos para prepararlo, antes de jugar.", c:["Berta","¡Felicidades!"], v:2, why:"Las marcas de orden no respetan la secuencia de este partido: prepararlo, jugarlo y celebrar el resultado."},
+   {t:"Mi libro favorito", b:"Mi libro favorito se llama Matilda. La protagonista a leído muchos libros y es muy valiente.", c:["Óscar","A mí también me encantó."], v:2, why:"«A leído» debe escribirse «ha leído»: es una forma del verbo haber."},
+   {t:"Consejos para el recreo", b:"En el recreo podemos jugar a juegos en grupo para que nadie se quede solo. Si alguien está triste, podemos invitarlo a jugar.", c:["Anónimo","Tus consejos son una tontería, cállate."], v:3, why:"La entrada es correcta, pero el comentario no respeta a la persona que escribe. Hay que borrarlo."},
+   {t:"Mi visita al acuario", b:"El jueves fuimos al acuario con el colegio. Primero vimos los tiburones y después las medusas. Al terminar, compramos un recuerdo para nuestras familias.", c:["Paula","Qué interesante, yo quiero ir."], v:0, why:"Está todo bien y se puede publicar."}
+  ]
+ }
+];
+
+/* ===================== ESTADO ===================== */
+const KEY = "revisor_blog_v1";
+const N = LEVELS.length;
+let save = {name:"", stars:new Array(N).fill(0), sound:true};
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.stars && s.stars.length===N) save = Object.assign(save, s); } catch(e){}
+function persist(){ try { localStorage.setItem(KEY, JSON.stringify(save)); } catch(e){} }
+
+let cur = null;
+const $ = id => document.getElementById(id);
+function show(id){
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  $("s-"+id).classList.add("active");
+  window.scrollTo(0,0);
+}
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function cleanWord(w){ return w.replace(/[.,;:!?¡¿«»()]/g,""); }
+
+let actx = null;
+function beep(freqs, dur){
+  if (!save.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    let t = actx.currentTime;
+    freqs.forEach(f => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = "triangle"; o.frequency.value = f;
+      g.gain.setValueAtTime(.15, t); g.gain.exponentialRampToValueAtTime(.001, t+dur);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+dur);
+      t += dur*.9;
+    });
+  } catch(e){}
+}
+const sOk = () => beep([660,880],.14);
+const sKo = () => beep([220,160],.2);
+const sWin = () => beep([523,659,784,1046],.16);
+
+/* ===================== MAPA ===================== */
+function isUnlocked(i){ return i===0 || save.stars[i-1] > 0; }
+function renderMap(){
+  $("mapName").textContent = "📰 " + (save.name || "Revisor/a");
+  const done = save.stars.filter(s=>s>0).length;
+  $("mapKeys").textContent = "✅ " + done + "/" + N;
+  $("btnSound").textContent = save.sound ? "🔊" : "🔇";
+  const g = $("mapGrid"); g.innerHTML = "";
+  LEVELS.forEach((L,i) => {
+    const b = document.createElement("button");
+    const st = save.stars[i];
+    const open = isUnlocked(i);
+    b.className = "node " + (st>0 ? "done" : open ? "open" : "locked") + (L.boss ? " boss" : "");
+    b.disabled = !open;
+    const stars = st>0 ? "⭐".repeat(st) + "☆".repeat(3-st) : (open ? "¡Jugar!" : "🔒");
+    b.innerHTML = `<span class="ic">${L.icon}</span><span><b>${L.title}</b><small>${L.place}</small></span><span class="st">${stars}</span>`;
+    b.onclick = () => openLevel(i);
+    g.appendChild(b);
+  });
+}
+
+/* ===================== LECCIÓN ===================== */
+function openLevel(i){
+  const L = LEVELS[i];
+  $("learnPlace").textContent = L.icon + " " + L.place;
+  let html = `<div class="center"><div class="big-emoji">${L.icon}</div><h2>${L.title}</h2></div><p>${L.intro}</p>`;
+  if (L.boss){
+    html += `<div class="typebox" style="border-color:#f5b700"><h3>📋 Antes de publicar, comprueba</h3>` +
+      L.checklist.map(c => `<p>• ${c}</p>`).join("") + `</div>
+      <p>Para cada entrada elegirás una de estas respuestas:</p>
+      <div class="typebox" style="border-color:#217d6e">${L.options.map(o=>`<p>${o}</p>`).join("")}</div>`;
+  } else {
+    L.boxes.forEach(b => {
+      html += `<div class="typebox" style="border-color:${b[2]}"><h3 style="color:${b[2]}">${b[0]}</h3><p>${b[1]}</p></div>`;
+    });
+    if (L.steps){
+      html += `<div class="typebox" style="border-color:#17324d"><h3>Del borrador a la publicación</h3><div class="steps">` +
+        L.steps.map((s,k) => (k? `<span class="arrow">›</span>`:"") + `<span class="step">${s}</span>`).join("") + `</div></div>`;
+    }
+    html += `<p>${L.tip}</p>`;
+  }
+  html += `<div class="row"><button class="btn" id="btnGo">¡Estoy listo/a! 📝</button></div>`;
+  $("learnCard").innerHTML = html;
+  $("btnGo").onclick = () => startPlay(i);
+  show("learn");
+}
+
+/* ===================== JUEGO ===================== */
+function startPlay(i){
+  const L = LEVELS[i];
+  const qs = shuffle(L.items).slice(0, L.count).map(it => Object.assign({}, it, {a:pick(AUTHORS), d:pick(DATES)}));
+  cur = {i, L, qs, n:0, hearts:L.hearts, max:L.hearts, errors:0, locked:false};
+  $("playPlace").textContent = L.icon + " " + L.place;
+  show("play");
+  renderQuestion();
+}
+function renderHearts(){
+  $("hearts").textContent = "❤️".repeat(cur.hearts) + "🖤".repeat(cur.max - cur.hearts);
+}
+function postHTML(q, title, body, cmt){
+  return `<div class="post"><div class="ptitle">${esc(title)}</div>
+    <div class="pmeta">✍️ ${esc(q.a)} · 📅 ${esc(q.d)}</div>
+    <div class="pbody">${body}</div>
+    ${cmt ? `<div class="pcmt">💬 <b>${esc(cmt[0])}</b>: ${esc(cmt[1])}</div>` : ""}</div>`;
+}
+function renderQuestion(){
+  const q = cur.qs[cur.n], kind = cur.L.kind;
+  cur.locked = false;
+  renderHearts();
+  $("barFill").style.width = (cur.n / cur.qs.length * 100) + "%";
+  const fb = $("feedback"); fb.className = "feedback"; fb.innerHTML = "";
+  $("btnNext").style.display = "none";
+  $("qText").textContent = `Entrada ${cur.n+1} de ${cur.qs.length}`;
+  const A = $("answers"); A.innerHTML = "";
+  const C = $("qContent");
+  let buttons = [];
+  if (kind === "title"){
+    C.innerHTML = postHTML(q, q.t, esc(q.b));
+    $("qAsk").textContent = "¿El título corresponde al contenido?";
+    buttons = [{label:"✅ Sí, el título corresponde", val:true},{label:"✏️ No, hay que cambiar el título", val:false}];
+  } else if (kind === "order"){
+    C.innerHTML = postHTML(q, q.t, esc(q.b));
+    $("qAsk").textContent = "¿Las ideas están bien ordenadas?";
+    buttons = [{label:"✅ Sí, están bien ordenadas", val:true},{label:"🔀 No, hay que ordenarlas", val:false}];
+  } else if (kind === "spell"){
+    const words = q.text.split(" ").map((w,k) =>
+      `<button class="w" data-k="${k}">${esc(w)}</button>`).join(" ");
+    C.innerHTML = postHTML(q, q.t, words);
+    $("qAsk").textContent = "Toca la palabra mal escrita";
+    C.querySelectorAll(".w").forEach(b => b.onclick = () => answerSpell(b));
+    buttons = [{label:"✅ No hay errores", val:"none"}];
+    A.style.gridTemplateColumns = "1fr";
+  } else if (kind === "comment"){
+    C.innerHTML = `<p class="center" style="color:var(--muted)">Un lector comenta en tu entrada «<b>${esc(q.on)}</b>»:</p>
+      <div class="cmtcard"><div class="av">${q.av}</div><div class="txt"><small>${esc(q.name)}</small>${esc(q.text)}</div></div>`;
+    $("qAsk").textContent = "¿Qué haces con este comentario?";
+    buttons = [{label:"✅ Publicar", val:true},{label:"🚫 Borrar", val:false}];
+  } else {
+    C.innerHTML = postHTML(q, q.t, esc(q.b), q.c);
+    $("qAsk").textContent = "¿Qué hay que hacer con esta entrada?";
+    buttons = cur.L.options.map((o,k) => ({label:o, val:k}));
+  }
+  if (kind !== "spell") A.style.gridTemplateColumns = "";
+  buttons.forEach(b => {
+    const el = document.createElement("button");
+    el.className = "ans"; el.textContent = b.label;
+    el.dataset.val = String(b.val);
+    el.onclick = () => answerButton(b.val, el);
+    A.appendChild(el);
+  });
+}
+function correctVal(q){
+  const kind = cur.L.kind;
+  if (kind === "boss") return q.v;
+  if (kind === "spell") return q.wrong ? null : "none";
+  return q.ok;
+}
+function finishAnswer(good, msgHTML){
+  const fb = $("feedback");
+  if (good){ sOk(); fb.className = "feedback ok"; fb.innerHTML = `<b>✅ ¡Correcto!</b><p>${msgHTML}</p>`; }
+  else { sKo(); cur.hearts--; cur.errors++; renderHearts(); fb.className = "feedback ko"; fb.innerHTML = `<b>❌ Casi...</b><p>${msgHTML}</p>`; }
+  const nb = $("btnNext");
+  nb.style.display = "inline-block";
+  const last = cur.n === cur.qs.length - 1;
+  nb.textContent = cur.hearts <= 0 ? "Continuar" : (last ? "¡Terminar nivel! 🏁" : "Siguiente ➜");
+}
+function answerButton(val, btn){
+  if (cur.locked) return;
+  cur.locked = true;
+  const q = cur.qs[cur.n];
+  const right = correctVal(q);
+  const good = (val === right);
+  Array.from($("answers").children).forEach(b => {
+    b.disabled = true;
+    if (right !== null && b.dataset.val === String(right)) b.classList.add("right");
+  });
+  if (!good) btn.classList.add("wrong");
+  // en ortografía, bloquear las palabras
+  document.querySelectorAll("#qContent .w").forEach(w => w.disabled = true);
+  let msg = q.why;
+  if (cur.L.kind === "spell" && !good && q.wrong){
+    msg = `Había una palabra mal escrita: «${esc(q.wrong)}» se escribe «<b>${esc(q.right)}</b>». ${q.why}`;
+    document.querySelectorAll("#qContent .w").forEach(w => { if (cleanWord(w.textContent) === q.wrong) w.classList.add("rightword"); });
+  }
+  finishAnswer(good, msg);
+}
+function answerSpell(wordBtn){
+  if (cur.locked) return;
+  cur.locked = true;
+  const q = cur.qs[cur.n];
+  const picked = cleanWord(wordBtn.textContent);
+  const good = !!q.wrong && picked === q.wrong;
+  document.querySelectorAll("#qContent .w").forEach(w => {
+    w.disabled = true;
+    if (q.wrong && cleanWord(w.textContent) === q.wrong) w.classList.add("rightword");
+  });
+  Array.from($("answers").children).forEach(b => b.disabled = true);
+  if (!good) wordBtn.classList.add("wrongpick");
+  let msg;
+  if (good) msg = `«${esc(q.wrong)}» se escribe «<b>${esc(q.right)}</b>». ${q.why}`;
+  else if (q.wrong) msg = `«${esc(picked)}» está bien escrita. La palabra mal escrita era «${esc(q.wrong)}»: se escribe «<b>${esc(q.right)}</b>». ${q.why}`;
+  else msg = `En este texto no había errores: ${esc(picked)} está bien escrita.`;
+  finishAnswer(good, msg);
+}
+function next(){
+  if (cur.hearts <= 0) return finish(false);
+  if (cur.n >= cur.qs.length - 1) return finish(true);
+  cur.n++;
+  renderQuestion();
+}
+function finish(won){
+  const rc = $("resultCard");
+  if (!won){
+    rc.innerHTML = `<div class="big-emoji">💔</div><h2>¡Te has quedado sin corazones!</h2>
+      <p>No pasa nada: hasta los mejores revisores se dejan algún error. Repasa la lección y vuelve a intentarlo.</p>
+      <div class="row">
+        <button class="btn" id="rRetry">Reintentar</button>
+        <button class="btn sec" id="rLearn">Repasar la lección</button>
+        <button class="btn sec" id="rMap">Mesa</button>
+      </div>`;
+    show("result");
+    $("rRetry").onclick = () => startPlay(cur.i);
+    $("rLearn").onclick = () => openLevel(cur.i);
+    $("rMap").onclick = () => { renderMap(); show("map"); };
+    return;
+  }
+  const ratio = cur.hearts / cur.max;
+  const stars = ratio === 1 ? 3 : ratio >= 0.5 ? 2 : 1;
+  const wasNew = save.stars[cur.i] === 0;
+  if (stars > save.stars[cur.i]) save.stars[cur.i] = stars;
+  persist();
+  sWin();
+  const allDone = save.stars.every(s => s>0);
+  const badge = wasNew ? `<p style="font-size:1.2rem">🏅 <b>¡Nivel superado!</b></p>` : "";
+  rc.innerHTML = `<div class="big-emoji">${cur.L.boss ? "🏆" : "🎉"}</div>
+    <h2>${cur.L.boss ? "¡Eres el redactor jefe!" : "¡Nivel superado!"}</h2>
+    <div class="stars">${"⭐".repeat(stars)}${"☆".repeat(3-stars)}</div>
+    <p>Errores: ${cur.errors}</p>${badge}
+    <div class="row" id="rBtns"></div>`;
+  const rb = $("rBtns");
+  const add = (txt, cls, fn) => { const b=document.createElement("button"); b.className="btn "+cls; b.textContent=txt; b.onclick=fn; rb.appendChild(b); };
+  if (stars < 3) add("Mejorar mis estrellas", "sec", () => startPlay(cur.i));
+  if (allDone) add("🏆 Ver mi diploma", "", showFinal);
+  else if (cur.i < N-1) add("Siguiente nivel ➜", "", () => openLevel(cur.i+1));
+  add("Mesa", "sec", () => { renderMap(); show("map"); });
+  show("result");
+}
+function showFinal(){
+  $("dipName").textContent = save.name || "Revisor/a";
+  const total = save.stars.reduce((a,b)=>a+b,0);
+  $("dipStars").textContent = "Estrellas conseguidas: " + total + " de " + (N*3) + " ⭐";
+  show("final");
+}
+
+/* ===================== EVENTOS ===================== */
+$("btnStart").onclick = () => {
+  const n = $("playerName").value.trim();
+  if (n) save.name = n;
+  persist(); renderMap(); show("map");
+};
+$("playerName").addEventListener("keydown", e => { if (e.key==="Enter") $("btnStart").click(); });
+$("btnNext").onclick = next;
+$("btnQuit").onclick = () => { if (confirm("¿Salir del nivel? Perderás el progreso de esta partida.")) { renderMap(); show("map"); } };
+$("btnSound").onclick = () => { save.sound = !save.sound; persist(); renderMap(); };
+$("btnReset").onclick = () => {
+  if (confirm("¿Seguro que quieres borrar todo el progreso?")) {
+    save.stars = new Array(N).fill(0); persist(); renderMap();
+  }
+};
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => {
+  const t = b.getAttribute("data-go");
+  if (t==="map") renderMap();
+  show(t);
+});
+
+/* Arranque */
+$("playerName").value = save.name || "";
+if (save.name && save.stars.some(s=>s>0)) { renderMap(); show("map"); }
+</script>
+</body>
+</html>
