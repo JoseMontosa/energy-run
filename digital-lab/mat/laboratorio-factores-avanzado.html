@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Laboratorio de Factores - Modo Memoria</title>
+    <style>
+        :root {
+            --bg: #0a0a1a;
+            --neon-blue: #00f3ff;
+            --neon-green: #00ff66;
+            --neon-red: #ff003c;
+            --text-main: #e0e0ff;
+            --panel-bg: #11112a;
+            --btn-bg: #1a1a3a;
+        }
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            text-align: center;
+        }
+        .top-bar {
+            width: 100%;
+            background-color: var(--neon-blue);
+            color: var(--bg);
+            font-weight: bold;
+            padding: 10px 0;
+            font-size: 1.2rem;
+            position: sticky;
+            top: 0;
+            box-shadow: 0 0 10px var(--neon-blue);
+            z-index: 10;
+        }
+        .top-bar h2 { color: var(--bg); margin: 0; font-size: 1.2rem; }
+        .container {
+            width: 90%;
+            max-width: 800px;
+            margin-top: 20px;
+            background: var(--panel-bg);
+            border: 2px solid var(--neon-blue);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.2);
+            margin-bottom: 20px;
+        }
+        h1, h2, h3 { color: var(--neon-blue); text-transform: uppercase; }
+        .success-text { color: var(--neon-green); }
+        .error-text { color: var(--neon-red); }
+        button {
+            background: var(--btn-bg);
+            color: var(--neon-blue);
+            border: 2px solid var(--neon-blue);
+            padding: 10px 20px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            border-radius: 5px;
+            font-family: 'Courier New', Courier, monospace;
+            text-transform: uppercase;
+            font-weight: bold;
+            margin: 10px;
+            transition: all 0.2s;
+        }
+        button:hover {
+            background: var(--neon-blue);
+            color: var(--bg);
+            box-shadow: 0 0 10px var(--neon-blue);
+        }
+        input {
+            background: #000;
+            color: var(--neon-green);
+            border: 2px solid var(--neon-blue);
+            font-size: 1.5rem;
+            padding: 5px;
+            width: 60px;
+            text-align: center;
+            font-family: 'Courier New', Courier, monospace;
+            border-radius: 5px;
+        }
+        input:focus { outline: none; box-shadow: 0 0 10px var(--neon-blue); }
+        .hidden { display: none !important; }
+        .factoring-table {
+            display: inline-block;
+            text-align: right;
+            font-size: 2rem;
+            margin: 20px auto;
+            border-spacing: 0;
+            border-collapse: collapse;
+        }
+        .factoring-table td {
+            padding: 5px 15px;
+        }
+        .factoring-table .left-col {
+            border-right: 2px solid var(--text-main);
+        }
+        .factoring-table .right-col {
+            text-align: left;
+            min-width: 60px;
+        }
+        .sound-btn {
+            position: fixed;
+            bottom: 10px;
+            right: 10px;
+            font-size: 0.9rem;
+            padding: 5px 10px;
+        }
+        .progress-bar {
+            font-size: 1.2rem;
+            letter-spacing: 2px;
+            margin-bottom: 15px;
+            color: var(--neon-blue);
+        }
+        input.bad { border-color: var(--neon-red); box-shadow: 0 0 10px var(--neon-red); }
+        input.good { border-color: var(--neon-green); }
+        .hint { font-size:0.95rem; font-weight:normal; color:var(--text-main); margin-top:6px; }
+        .power-input-row {
+            margin: 10px;
+            font-size: 1.5rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="topBar" class="top-bar hidden">
+        <h2>🔢 ESCRIBE UN NÚMERO PRIMO QUE DIVIDA EXACTAMENTE</h2>
+        <div style="font-size:0.9rem; margin-top:5px; font-weight:normal;">Recuerda los números primos que has aprendido.</div>
+    </div>
+
+    <div id="screenTheory" class="container">
+        <h2>📘 DESCOMPOSICIÓN FACTORIAL</h2>
+        <p>Descomponer un número en factores primos consiste en dividirlo sucesivamente entre números primos hasta llegar a 1.</p>
+        <p>Los números primos básicos que utilizaremos son: <strong>2, 3, 5 y 7</strong>.</p>
+        <div style="font-family:monospace; font-size:1.2rem; margin:10px auto; text-align:left; display:inline-block;">
+            12 │ 2<br>
+             6 │ 2<br>
+             3 │ 3<br>
+             1
+        </div>
+        <p>Los factores obtenidos son: <code>2 · 2 · 3</code></p>
+        <p>Cuando un factor se repite, podemos expresarlo mediante una potencia.<br>Ejemplo: <code>2 · 2 · 3 = 2² · 3</code></p>
+        <p style="color:var(--neon-blue); font-weight:bold;">Durante los retos tendrás que recordar tú mismo qué números son primos.</p>
+        <button onclick="startGame()">▶ EMPEZAR</button>
+    </div>
+
+    <div id="screenGame" class="container hidden">
+        <div id="progress" class="progress-bar">RETO 1 / 12</div>
+        <h1 id="currentNumberDisplay" style="font-size:3rem; margin:10px;">60</h1>
+        
+        <div id="phase1">
+            <table class="factoring-table" id="factorTable">
+                <!-- Rows will be added here -->
+            </table>
+            <div id="inputArea" style="margin-top:20px;">
+                <input type="number" id="primeInput" placeholder="?" onkeypress="if(event.key==='Enter') tryDivide()">
+                <br>
+                <button onclick="tryDivide()">➗ DIVIDIR</button>
+            </div>
+            <div id="phase1Feedback" style="margin-top:20px; font-size:1.2rem; font-weight:bold; min-height:40px;"></div>
+            <button id="btnPhase2" class="hidden" onclick="startPhase2()">🧩 EXPRESAR CON POTENCIAS</button>
+        </div>
+
+        <div id="phase2" class="hidden">
+            <div id="factorsList" style="font-size:2rem; margin:20px 0; font-weight:bold; color:var(--neon-green);"></div>
+            <div id="powersInputArea">
+                <!-- Power inputs will be generated here -->
+            </div>
+            <div id="preview" aria-live="polite" style="font-size:1.6rem;margin:10px;min-height:2.2rem;color:var(--neon-blue);"></div>
+            <button id="btnCheck" onclick="checkPowers()">✅ COMPROBAR</button>
+            <div id="phase2Feedback" style="margin-top:20px; font-size:1.2rem; font-weight:bold; min-height:40px;"></div>
+            <button id="btnNext" class="hidden" onclick="nextChallenge()">▶ SIGUIENTE NÚMERO</button>
+        </div>
+    </div>
+
+    <div id="screenReport" class="container hidden">
+        <h1>📊 INFORME FINAL</h1>
+        <div id="reportStats" style="text-align:left; font-size:1.2rem; line-height:1.8; display:inline-block;"></div>
+        <div id="customFeedback" style="margin-top:20px; font-size:1.3rem; font-weight:bold; color:var(--neon-green);"></div>
+    </div>
+
+    <button class="sound-btn" onclick="toggleSound()">🔊 SONIDO <span id="soundState">ON</span></button>
+
+    <script>
+        // SCORM API WRAPPER
+        var scormAPI = null;
+        function findAPI(win) {
+            var findAttempts = 0;
+            var findAttemptLimit = 500;
+            while ((!win.API) && (win.parent) && (win.parent != win) && (findAttempts <= findAttemptLimit)) {
+                findAttempts++;
+                win = win.parent;
+            }
+            return win.API;
+        }
+        var scormDone = false;
+        function initSCORM() {
+            try { scormAPI = findAPI(window) || (window.opener ? findAPI(window.opener) : null); } catch (e) { scormAPI = null; }
+            if (scormAPI) {
+                scormAPI.LMSInitialize("");
+                var st = scormAPI.LMSGetValue("cmi.core.lesson_status");
+                if (!st || st === "not attempted" || st === "unknown") scormAPI.LMSSetValue("cmi.core.lesson_status", "incomplete");
+                scormAPI.LMSSetValue("cmi.core.score.min", "0");
+                scormAPI.LMSSetValue("cmi.core.score.max", "100");
+                scormAPI.LMSCommit("");
+            }
+        }
+        function commitSCORM() {
+            if (scormAPI) scormAPI.LMSCommit("");
+        }
+        function finishSCORM(score) {
+            if (scormAPI && !scormDone) {
+                scormDone = true;
+                scormAPI.LMSSetValue("cmi.core.score.raw", String(score));
+                scormAPI.LMSSetValue("cmi.core.score.min", "0");
+                scormAPI.LMSSetValue("cmi.core.score.max", "100");
+                scormAPI.LMSSetValue("cmi.core.lesson_status", score >= 80 ? "passed" : "failed");
+                scormAPI.LMSSetValue("cmi.core.exit", "");
+                scormAPI.LMSCommit("");
+                scormAPI.LMSFinish("");
+            }
+        }
+        window.onload = initSCORM;
+        window.addEventListener('beforeunload', function () {
+            if (scormAPI && !scormDone) { scormAPI.LMSSetValue("cmi.core.exit", "suspend"); scormAPI.LMSCommit(""); scormAPI.LMSFinish(""); scormDone = true; }
+        });
+
+        // SOUND SYSTEM (Web Audio API)
+        var audioCtx = null;
+        function ensureAudio() { if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } return audioCtx; }
+        var soundEnabled = true;
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundState').innerText = soundEnabled ? "ON" : "OFF";
+        }
+        function playSound(type) {
+            if (!soundEnabled || !ensureAudio()) return;
+            var osc = audioCtx.createOscillator();
+            var gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            if (type === 'type') { osc.type = 'square'; osc.frequency.setValueAtTime(400, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(600, audioCtx.currentTime + 0.05); gain.gain.setValueAtTime(0.1, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1); osc.start(); osc.stop(audioCtx.currentTime + 0.1); }
+            if (type === 'correct') { osc.type = 'sine'; osc.frequency.setValueAtTime(600, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1); gain.gain.setValueAtTime(0.2, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3); osc.start(); osc.stop(audioCtx.currentTime + 0.3); }
+            if (type === 'error') { osc.type = 'sawtooth'; osc.frequency.setValueAtTime(200, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.2); gain.gain.setValueAtTime(0.2, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2); osc.start(); osc.stop(audioCtx.currentTime + 0.2); }
+            if (type === 'finish') { osc.type = 'square'; osc.frequency.setValueAtTime(400, audioCtx.currentTime); osc.frequency.setValueAtTime(600, audioCtx.currentTime + 0.1); osc.frequency.setValueAtTime(800, audioCtx.currentTime + 0.2); gain.gain.setValueAtTime(0.2, audioCtx.currentTime); gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.4); osc.start(); osc.stop(audioCtx.currentTime + 0.4); }
+        }
+
+        // GAME LOGIC
+        const challenges = [12, 18, 20, 24, 30, 36, 40, 45, 60, 72, 84, 90];
+        for (let i = challenges.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [challenges[i], challenges[j]] = [challenges[j], challenges[i]]; }
+        let errorsThis = 0;
+        let currentIndex = 0;
+        let currentN = 0;
+        let originalN = 0;
+        let factors = [];
+        let uniqueFactors = [];
+        
+        // Stats
+        let stats = {
+            correctPrimes: 0,
+            nonPrimes: 0,
+            nonExactPrimes: 0,
+            correctPowers: 0,
+            powerErrors: 0,
+            streak: 0,
+            bestStreak: 0
+        };
+
+        function isPrime(num) {
+            if (num <= 1) return false;
+            if (num <= 3) return true;
+            if (num % 2 === 0 || num % 3 === 0) return false;
+            for (let i = 5; i * i <= num; i += 6) {
+                if (num % i === 0 || num % (i + 2) === 0) return false;
+            }
+            return true;
+        }
+
+        function startGame() {
+            document.getElementById('screenTheory').classList.add('hidden');
+            document.getElementById('screenGame').classList.remove('hidden');
+            document.getElementById('topBar').classList.remove('hidden');
+            if (ensureAudio() && audioCtx.state === 'suspended') audioCtx.resume();
+            loadChallenge();
+        }
+
+        function loadChallenge() {
+            originalN = challenges[currentIndex];
+            currentN = originalN;
+            factors = [];
+            document.getElementById('progress').innerText = `RETO ${currentIndex + 1} / 12`;
+            document.getElementById('currentNumberDisplay').innerText = originalN;
+            document.getElementById('phase1').classList.remove('hidden');
+            document.getElementById('phase2').classList.add('hidden');
+            document.getElementById('btnPhase2').classList.add('hidden');
+            document.getElementById('btnNext').classList.add('hidden');
+            document.getElementById('powersInputArea').classList.remove('hidden');
+            document.getElementById('btnCheck').classList.remove('hidden');
+            document.getElementById('phase2Feedback').innerHTML = '';
+            document.getElementById('preview').innerHTML = '';
+            errorsThis = 0;
+            document.getElementById('phase1Feedback').innerHTML = '';
+            document.getElementById('inputArea').classList.remove('hidden');
+            document.getElementById('primeInput').value = '';
+            document.getElementById('primeInput').focus();
+            renderTable();
+        }
+
+        function renderTable() {
+            const table = document.getElementById('factorTable');
+            table.innerHTML = '';
+            let tempN = originalN;
+            for (let i = 0; i < factors.length; i++) {
+                table.innerHTML += `<tr><td class="left-col">${tempN}</td><td class="right-col">${factors[i]}</td></tr>`;
+                tempN = tempN / factors[i];
+            }
+            if (tempN > 1) {
+                table.innerHTML += `<tr><td class="left-col">${tempN}</td><td class="right-col"></td></tr>`;
+            } else {
+                table.innerHTML += `<tr><td class="left-col">1</td><td class="right-col"></td></tr>`;
+            }
+        }
+
+        function tryDivide() {
+            const val = parseInt(document.getElementById('primeInput').value);
+            const feedback = document.getElementById('phase1Feedback');
+            if (isNaN(val) || val <= 1) {
+                playSound('error');
+                feedback.innerHTML = `<span class="error-text">❌ VALOR NO VÁLIDO</span><br><span style="font-size:0.9rem;font-weight:normal;color:var(--text-main);">Escribe un número entero mayor que 1.</span>`;
+                return;
+            }
+            if (!isPrime(val)) {
+                playSound('error');
+                stats.nonPrimes++;
+                stats.streak = 0;
+                feedback.innerHTML = `<span class="error-text">❌ ESE NÚMERO NO ES PRIMO</span><br><span style="font-size:0.9rem;font-weight:normal;color:var(--text-main);">Debes escribir un número primo.</span>`;
+                document.getElementById('primeInput').value = '';
+                return;
+            }
+            if (currentN % val !== 0) {
+                playSound('error');
+                stats.nonExactPrimes++;
+                stats.streak = 0;
+                feedback.innerHTML = `<span class="error-text">❌ ESA DIVISIÓN NO ES EXACTA</span><br><span style="font-size:0.9rem;font-weight:normal;color:var(--text-main);">El número que has escrito es primo, pero no divide exactamente al número actual. Prueba otro número primo.</span>`;
+                document.getElementById('primeInput').value = '';
+                return;
+            }
+            // Success
+            playSound('correct');
+            stats.correctPrimes++;
+            stats.streak++;
+            if (stats.streak > stats.bestStreak) stats.bestStreak = stats.streak;
+            factors.push(val);
+            currentN = currentN / val;
+            feedback.innerHTML = '';
+            document.getElementById('primeInput').value = '';
+            renderTable();
+            if (currentN === 1) {
+                playSound('finish');
+                feedback.innerHTML = `<span class="success-text">✅ DESCOMPOSICIÓN COMPLETA</span><br><span style="font-size:0.9rem;font-weight:normal;color:var(--text-main);">Has obtenido:</span><br><span style="font-size:1.5rem;color:var(--neon-green);">${factors.join(' · ')}</span>`;
+                document.getElementById('inputArea').classList.add('hidden');
+                document.getElementById('btnPhase2').classList.remove('hidden');
+            }
+            document.getElementById('primeInput').focus();
+        }
+
+        function startPhase2() {
+            document.getElementById('phase1').classList.add('hidden');
+            document.getElementById('phase2').classList.remove('hidden');
+            document.getElementById('factorsList').innerText = factors.join(' · ');
+            uniqueFactors = [...new Set(factors)].sort((a, b) => a - b);
+            const powersDiv = document.getElementById('powersInputArea');
+            powersDiv.classList.remove('hidden');
+            document.getElementById('btnCheck').classList.remove('hidden');
+            document.getElementById('btnNext').classList.add('hidden');
+            powersDiv.innerHTML = '';
+            uniqueFactors.forEach(f => {
+                const row = document.createElement('div');
+                row.className = 'power-input-row';
+                row.innerHTML = `Factor ${f} → exponente <input type="number" inputmode="numeric" id="exp_${f}" min="1" aria-label="Exponente del factor ${f}">`;
+                powersDiv.appendChild(row);
+            });
+            powersDiv.querySelectorAll('input').forEach(inp => {
+                inp.addEventListener('input', updatePreview);
+                inp.addEventListener('keydown', e => { if (e.key === 'Enter') checkPowers(); });
+            });
+            document.getElementById('phase2Feedback').innerHTML = '';
+            document.getElementById('preview').innerHTML = '';
+            errorsThis = 0;
+            updatePreview();
+            const first = powersDiv.querySelector('input'); if (first) first.focus();
+        }
+
+        // Vista previa de la expresión mientras el alumno escribe los exponentes
+        function updatePreview() {
+            const parts = uniqueFactors.map(f => {
+                const v = parseInt(document.getElementById(`exp_${f}`).value);
+                if (isNaN(v) || v < 1) return `${f}<sup>?</sup>`;
+                return v === 1 ? `${f}` : `${f}<sup>${v}</sup>`;
+            });
+            document.getElementById('preview').innerHTML = originalN + ' = ' + parts.join(' · ');
+        }
+
+        function checkPowers() {
+            const correctCounts = {};
+            factors.forEach(f => { correctCounts[f] = (correctCounts[f] || 0) + 1; });
+            const wrong = [];
+            let empty = false;
+            uniqueFactors.forEach(f => {
+                const inp = document.getElementById(`exp_${f}`);
+                const v = parseInt(inp.value);
+                inp.classList.remove('bad', 'good');
+                if (isNaN(v)) { empty = true; inp.classList.add('bad'); wrong.push(f); }
+                else if (v !== correctCounts[f]) { inp.classList.add('bad'); wrong.push(f); }
+                else inp.classList.add('good');
+            });
+            const feedback = document.getElementById('phase2Feedback');
+            if (empty && wrong.length) {
+                playSound('error');
+                feedback.innerHTML = `<span class="error-text">⚠️ FALTAN EXPONENTES</span><div class="hint">Escribe un exponente para cada factor. Si un factor aparece una sola vez, su exponente es 1.</div>`;
+                return;
+            }
+            if (wrong.length) {
+                playSound('error');
+                stats.powerErrors++;
+                errorsThis++;
+                stats.streak = 0;
+                let hint = `Observa cuántas veces aparece ${wrong.length > 1 ? 'cada factor marcado' : 'el factor ' + wrong[0]} en <b>${factors.join(' · ')}</b>.`;
+                if (errorsThis >= 2) {
+                    hint += '<br>' + wrong.map(f => `El factor ${f} aparece ${correctCounts[f]} ${correctCounts[f] === 1 ? 'vez' : 'veces'}.`).join(' ');
+                }
+                feedback.innerHTML = `<span class="error-text">❌ REVISA LOS FACTORES REPETIDOS</span><div class="hint">${hint}</div>`;
+                return;
+            }
+            playSound('finish');
+            stats.correctPowers++;
+            stats.streak++;
+            if (stats.streak > stats.bestStreak) stats.bestStreak = stats.streak;
+            const parts = uniqueFactors.map(f => correctCounts[f] === 1 ? `${f}` : `${f}<sup>${correctCounts[f]}</sup>`);
+            feedback.innerHTML = `<span class="success-text">🎉 ¡DESCOMPOSICIÓN CONSEGUIDA!</span><br><br>
+                <div style="font-size:1.5rem;">${originalN}<br>↓<br>${factors.join(' · ')}<br>↓<br><span style="color:var(--neon-green); font-size:2rem;">${parts.join(' · ')}</span></div>`;
+            document.getElementById('powersInputArea').classList.add('hidden');
+            document.getElementById('btnCheck').classList.add('hidden');
+            document.getElementById('preview').innerHTML = '';
+            document.getElementById('btnNext').classList.remove('hidden');
+            document.getElementById('btnNext').focus();
+        }
+
+        function nextChallenge() {
+            currentIndex++;
+            if (currentIndex < 12) {
+                loadChallenge();
+            } else {
+                showReport();
+            }
+        }
+
+        function showReport() {
+            document.getElementById('screenGame').classList.add('hidden');
+            document.getElementById('topBar').classList.add('hidden');
+            document.getElementById('screenReport').classList.remove('hidden');
+            
+            const totalActions = stats.correctPrimes + stats.nonPrimes + stats.nonExactPrimes + stats.correctPowers + stats.powerErrors;
+            const correctActions = stats.correctPrimes + stats.correctPowers;
+            let score = 100;
+            if (totalActions > 0) {
+                // Calculation: Base 100, penalize for errors
+                let penalties = (stats.nonPrimes * 2) + (stats.nonExactPrimes * 1.5) + (stats.powerErrors * 3);
+                score = Math.max(0, Math.round(100 - penalties));
+            }
+            if (score > 100) score = 100;
+            
+            document.getElementById('reportStats').innerHTML = `
+                <ul>
+                    <li>Retos completados: 12 / 12</li>
+                    <li>Factores correctos: ${stats.correctPrimes}</li>
+                    <li>Números no primos introducidos: ${stats.nonPrimes}</li>
+                    <li>Divisiones no exactas: ${stats.nonExactPrimes}</li>
+                    <li>Expresiones correctas: ${stats.correctPowers}</li>
+                    <li>Errores en exponentes: ${stats.powerErrors}</li>
+                    <li>Mejor racha: ${stats.bestStreak}</li>
+                </ul>
+                <div style="text-align:center; font-size:2rem; color:var(--neon-blue); font-weight:bold;">PUNTUACIÓN DE PRÁCTICA: ${score} %</div>
+            `;
+
+            let feedbackText = "";
+            if (stats.nonPrimes > 3) feedbackText += "🎯 Debes repasar qué números son primos.<br>";
+            if (stats.nonExactPrimes > 3) feedbackText += "🎯 Recuerda comprobar que la división sea exacta.<br>";
+            if (stats.powerErrors > 3) feedbackText += "🎯 Sabes descomponer. Ahora debes contar cuántas veces se repite cada factor.<br>";
+            if (stats.nonPrimes <= 3 && stats.nonExactPrimes <= 3 && stats.powerErrors <= 3) {
+                feedbackText = "✅ Sabes recordar los números primos, descomponer números y expresar factores repetidos mediante potencias.";
+            }
+
+            document.getElementById('customFeedback').innerHTML = feedbackText;
+            finishSCORM(score);
+        }
+    </script>
+</body>
+</html>
