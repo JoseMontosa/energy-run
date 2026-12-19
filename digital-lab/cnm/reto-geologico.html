@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reto geológico: escapa de la zona de peligro</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:linear-gradient(#cce7ff 0 38%,#7a5a45 38% 100%);color:#1f2933}
+.app{max-width:980px;margin:12px auto;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 6px 22px #0003}
+header{padding:16px 20px;background:#fff5e8;border-bottom:1px solid #ead7c1}
+h1{margin:0;font-size:30px}
+.sub{margin:6px 0 0;color:#5b6570}
+.hud{display:flex;gap:9px;flex-wrap:wrap;padding:10px 18px;background:#fffaf4;border-bottom:1px solid #ead7c1}
+.badge{padding:7px 11px;border-radius:999px;background:white;border:1px solid #ddc8b0;font-weight:700}
+.world{position:relative;height:235px;background:linear-gradient(#bfe2ff 0 52%,#8e725f 52%);overflow:hidden;border-bottom:4px solid #5e4636}
+.sun{position:absolute;right:35px;top:24px;font-size:46px}
+.volcano{position:absolute;left:34px;bottom:0;font-size:108px}
+.city{position:absolute;right:35px;bottom:3px;font-size:86px}
+.path{position:absolute;left:140px;right:145px;bottom:46px;height:20px;border-top:7px dashed #fff8}
+.player{position:absolute;bottom:29px;left:145px;font-size:48px;transition:left .45s ease}
+.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+main{padding:22px}
+.card{max-width:780px;margin:0 auto}
+.q{font-size:23px;font-weight:800;line-height:1.35;margin:0 0 17px;text-align:center}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.answer{border:2px solid #d6d9dc;background:#f9fbfc;color:#1f2933;border-radius:14px;padding:14px;font-size:17px;font-weight:700;cursor:pointer;min-height:72px}
+.answer:hover{background:#f1f6f8}
+.answer.correct{background:#dff5e4;border-color:#2d8b49;color:#155724}
+.answer.wrong{background:#ffe5e2;border-color:#bd4035;color:#8b2018}
+.answer.disabled{pointer-events:none;opacity:.82}
+.feedback{margin:16px auto 0;max-width:780px;text-align:center;padding:12px;border-radius:12px;background:#f3f5f5;min-height:50px;font-weight:700}
+.feedback.ok{background:#e7f7eb;color:#17662d}.feedback.bad{background:#fff0ee;color:#9c3027}
+.controls{text-align:center;margin-top:14px;min-height:60px}#nextBtn{background:#1769aa;color:#fff;padding:14px 24px;font-size:18px;border:3px solid #fff;box-shadow:0 3px 10px #0003}
+button{border:0;border-radius:12px;background:#8c4519;color:#fff;font-size:16px;font-weight:800;padding:11px 20px;cursor:pointer}
+.final{display:none;text-align:center;padding:30px}
+.final .score{font-size:56px;font-weight:900}
+.stars{font-size:42px;letter-spacing:5px}
+@media(max-width:680px){.answers{grid-template-columns:1fr}.world{height:210px}.q{font-size:20px}.volcano{font-size:88px}.city{font-size:72px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<h1>🎮🌋 Reto geológico: escapa de la zona de peligro</h1>
+<p class="sub">Responde bien para avanzar desde el volcán hasta la zona segura.</p>
+</header>
+
+<div class="hud">
+<span class="badge">Ronda <b id="round">1</b>/10</span>
+<span class="badge">Aciertos <b id="hits">0</b></span>
+<span class="badge">Racha 🔥 <b id="streak">0</b></span>
+<span class="badge">Nota <b id="note">0.0</b>/10</span>
+</div>
+
+<div class="world">
+<div class="sun">☀️</div>
+<div class="volcano">🌋</div>
+<div class="city">🏘️</div>
+<div class="path"></div>
+<div class="player" id="player">🧑‍🔬</div>
+</div>
+
+<main id="game">
+<div class="card">
+<p class="q" id="question"></p>
+<div class="answers" id="answers"></div>
+<div class="feedback" id="feedback">Elige una respuesta.</div>
+<div class="controls"><button id="nextBtn" style="display:none" onclick="nextQuestion()">Siguiente reto ▶</button></div>
+</div>
+</main>
+
+<section class="final" id="final">
+<h2>🏁 Expedición terminada</h2>
+<div class="score"><span id="finalNote">0.0</span>/10</div>
+<div class="stars" id="stars">⭐</div>
+<p id="finalMsg"></p>
+<p>Para superar la actividad necesitas <strong>8/10</strong>.</p>
+<button id="retry">Jugar de nuevo</button>
+</section>
+</div>
+
+<script>
+let API=null,terminated=false;
+function findAPI(w){let n=0;while(w&&n<10){if(w.API_1484_11)return w.API_1484_11;if(w.parent===w)break;w=w.parent;n++}try{if(window.opener)return findAPI(window.opener)}catch(e){}return null}
+function scormInit(){API=findAPI(window);if(API){try{API.Initialize("");API.SetValue("cmi.completion_status","incomplete");API.SetValue("cmi.success_status","unknown");API.SetValue("cmi.score.min","0");API.SetValue("cmi.score.max","100");API.Commit("");terminated=false}catch(e){}}}
+function scormFinish(raw){if(!API||terminated)return;try{API.SetValue("cmi.score.raw",String(raw));API.SetValue("cmi.score.scaled",String(raw/100));API.SetValue("cmi.completion_status","completed");API.SetValue("cmi.success_status",raw>=80?"passed":"failed");API.Commit("");API.Terminate("");terminated=true}catch(e){}}
+
+const questions=[
+ {q:"Las fuerzas que provocan terremotos proceden principalmente...",a:"del interior de la Tierra",d:["de la atmósfera","del océano","de la luz solar"],f:"Los terremotos son sacudidas de la corteza provocadas por fuerzas procedentes del interior de la Tierra."},
+ {q:"Un seísmo que se produce en el mar recibe el nombre de...",a:"maremoto",d:["epicentro","cráter","lava"],f:"Un seísmo producido en el mar se denomina maremoto."},
+ {q:"¿Qué puede generar un maremoto?",a:"un tsunami",d:["un cono volcánico","una roca metamórfica","un cráter"],f:"Un maremoto puede generar olas gigantes llamadas tsunamis."},
+ {q:"¿Dónde se origina un terremoto?",a:"en el hipocentro",d:["en el epicentro","en el cráter","en la chimenea"],f:"El hipocentro es el lugar del interior de la Tierra donde se produce el terremoto."},
+ {q:"¿Dónde se percibe el terremoto con mayor intensidad en la superficie?",a:"en el epicentro",d:["en el hipocentro","en el manto","en el cráter"],f:"El epicentro es el lugar de la superficie donde se percibe con más intensidad."},
+ {q:"Cuando las rocas se funden por las altas temperaturas del interior se forma...",a:"magma",d:["lava","sedimento","suelo"],f:"Las altas temperaturas pueden fundir las rocas y generar magma."},
+ {q:"¿Cómo se llama el magma líquido cuando sale al exterior?",a:"lava",d:["magma sólido","cráter","chimenea"],f:"La lava es el magma líquido arrojado por el volcán."},
+ {q:"¿Por dónde asciende el magma?",a:"por la chimenea",d:["por el epicentro","por el hipocentro","por el cono"],f:"La chimenea es la grieta por la que asciende el magma."},
+ {q:"¿Por qué abertura salen los materiales volcánicos?",a:"por el cráter",d:["por la chimenea","por el hipocentro","por el epicentro"],f:"Los materiales volcánicos salen por una abertura llamada cráter."},
+ {q:"La energía interna de la geosfera puede...",a:"mover, elevar o hundir la corteza",d:["detener por completo el relieve","crear la atmósfera","convertir el océano en roca"],f:"Las elevadas temperaturas internas generan energía capaz de mover, elevar o hundir la corteza."}
+];
+
+let order=[],idx=0,hits=0,streak=0,locked=false,firstTry=true;
+const $=id=>document.getElementById(id);
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function start(){
+ if(terminated)scormInit();
+ order=shuffle([...Array(questions.length).keys()]);
+ idx=0;hits=0;streak=0;locked=false;firstTry=true;
+ $("game").style.display="block";$("final").style.display="none";
+ $("hits").textContent="0";$("streak").textContent="0";$("note").textContent="0.0";
+ $("player").style.left="145px"; show();
+}
+function show(){
+ locked=false;firstTry=true;
+ const q=questions[order[idx]];
+ $("round").textContent=idx+1;
+ $("question").textContent=q.q;
+ $("feedback").className="feedback";$("feedback").textContent="Elige una respuesta.";
+ $("nextBtn").style.display="none";
+ const opts=shuffle([q.a,...q.d]);
+ $("answers").innerHTML="";
+ opts.forEach(t=>{
+   const b=document.createElement("button");
+   b.className="answer";b.textContent=t;
+   b.onclick=()=>answer(b,t===q.a,q);
+   $("answers").appendChild(b);
+ });
+}
+function answer(btn,ok,q){
+ if(locked || btn.classList.contains("wrong")) return;
+
+ if(ok){
+   locked=true;
+   btn.classList.add("correct");
+   document.querySelectorAll(".answer").forEach(b=>b.classList.add("disabled"));
+
+   if(firstTry){
+     hits++;
+     streak++;
+   }else{
+     streak=0;
+   }
+
+   $("feedback").className="feedback ok";
+   $("feedback").textContent="✓ Correcto. "+q.f;
+
+   $("hits").textContent=hits;
+   $("streak").textContent=streak;
+   $("note").textContent=((hits/(idx+1))*10).toFixed(1);
+
+   const progress=(idx+1)/questions.length;
+   const worldEl=document.querySelector(".world");const px=145+(Math.min(760,worldEl.clientWidth-165)-145)*progress;
+   $("player").style.left=px+"px";
+
+   $("nextBtn").style.display="inline-block";
+
+ }else{
+   firstTry=false;
+   streak=0;
+   btn.classList.add("wrong");
+   $("streak").textContent=streak;
+   $("feedback").className="feedback bad";
+   $("feedback").textContent="✗ No es correcto. Prueba otra respuesta.";
+   
+   $("world").classList.add("shake");
+   setTimeout(()=>$("world").classList.remove("shake"),500);
+ }
+}
+function nextQuestion(){
+ if(!locked) return;
+ idx++;
+ if(idx<questions.length){show();}
+ else{finish();}
+}
+function finish(){
+ $("game").style.display="none";$("final").style.display="block";
+ const note=hits/10*10,raw=Math.round(hits/10*100);
+ $("finalNote").textContent=note.toFixed(1);
+ $("stars").textContent=hits>=9?"⭐⭐⭐":hits>=8?"⭐⭐":hits>=6?"⭐":"";
+ $("finalMsg").textContent=hits>=8
+   ?"✅ Has llegado a la zona segura."
+   :"🔁 Has llegado a la zona segura, pero necesitas al menos 8 aciertos a la primera para superar la actividad.";
+ scormFinish(raw);
+}
+$("retry").onclick=start;
+window.addEventListener("beforeunload",()=>{if(API&&!terminated){try{API.Commit("")}catch(e){}}});
+scormInit();start();
+</script>
+</body>
+</html>
