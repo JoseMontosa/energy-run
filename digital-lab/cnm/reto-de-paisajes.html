@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reto de paisajes y vegetación</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef7f0;font-family:Arial,Helvetica,sans-serif;color:#173c2b}
+.app{max-width:1000px;margin:14px auto;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 4px 18px #0002}
+header{padding:17px 22px;background:#eaf7ec}h1{margin:0;font-size:30px}.sub{margin:6px 0 0;color:#496657}
+.bar{display:flex;gap:10px;flex-wrap:wrap;padding:11px 20px;border-top:1px solid #d8e8dc;border-bottom:1px solid #d8e8dc;background:#f8fcf9}
+.pill{padding:7px 12px;border:1px solid #c9dfce;border-radius:999px;background:#fff;font-weight:700}
+main{padding:20px}.clue{max-width:850px;margin:0 auto 16px;padding:18px;border-radius:16px;background:#f4faf5;border:2px solid #cfe4d3}
+.badge{display:inline-block;padding:6px 10px;border-radius:999px;background:#e5f2e8;font-weight:700;margin-bottom:10px}
+.prompt{font-size:24px;font-weight:800;margin:0;text-align:center;line-height:1.35}
+.options{max-width:850px;margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.option{min-height:92px;border:2px solid #bcd7c3;border-radius:15px;background:#fff;color:#173c2b;padding:14px;font-size:18px;font-weight:800;cursor:pointer;text-align:center;display:flex;align-items:center;justify-content:center}
+.option:hover{background:#f4faf5}.option:disabled{cursor:default;opacity:.86}.option.correct{background:#e5f8e9;border-color:#6dbb7d;color:#17652b}.option.wrong{background:#fff0ef;border-color:#d88b84;color:#9a2e26}
+.feedback{max-width:850px;margin:15px auto 0;padding:12px;border-radius:12px;text-align:center;font-size:18px;font-weight:700;background:#f2f6f3;min-height:48px}
+.ok{background:#e5f8e9;color:#17652b}.bad{background:#fff0ef;color:#9a2e26}.controls{text-align:center;margin-top:13px}
+button.next,button.retry{border:0;border-radius:11px;background:#246b45;color:#fff;padding:11px 19px;font-size:16px;font-weight:bold;cursor:pointer}
+.final{display:none;text-align:center;padding:32px}.big{font-size:52px;font-weight:900}.small{color:#5f7568}
+@media(max-width:640px){.options{grid-template-columns:1fr}.prompt{font-size:21px}h1{font-size:25px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><h1>🌿 Reto de paisajes y vegetación</h1><p class="sub">Aplica lo aprendido: interpreta las condiciones climáticas y selecciona el paisaje o la vegetación que corresponde.</p></header>
+<div class="bar"><span class="pill">Desafío <b id="qn">1</b>/10</span><span class="pill">Aciertos <b id="hits">0</b></span><span class="pill">Nota <b id="note">0</b>/10</span></div>
+<main id="game"><div class="clue"><span class="badge" id="kind">🌍 Pista climática</span><p class="prompt" id="prompt"></p></div><div class="options" id="options"></div><div class="feedback" id="fb">Selecciona una respuesta.</div><div class="controls"><button class="next" id="next" style="display:none">Siguiente</button></div></main>
+<section class="final" id="final"><h2>Actividad terminada</h2><div class="big"><span id="finalNote">0</span>/10</div><p id="msg"></p><p class="small">Puntuación de práctica. No se envían notas a Moodle. Se considera superada con 8/10.</p><button class="retry" id="retry">Volver a intentar</button></section>
+</div>
+<script>
+let API=null,terminated=false;
+function findAPI(w){let n=0;while(w&&n<10){if(w.API_1484_11)return w.API_1484_11;if(w.parent===w)break;w=w.parent;n++}try{if(window.opener)return findAPI(window.opener)}catch(e){}return null}
+function scormInit(){API=findAPI(window);if(API){try{API.Initialize("");API.SetValue("cmi.completion_status","incomplete");API.SetValue("cmi.success_status","unknown");API.SetValue("cmi.score.min","0");API.SetValue("cmi.score.max","100");API.Commit("");terminated=false}catch(e){}}}
+function scormFinish(s){if(!API||terminated)return;try{API.SetValue("cmi.score.raw",String(s));API.SetValue("cmi.score.scaled",String(s/100));API.SetValue("cmi.completion_status","completed");API.SetValue("cmi.success_status",s>=80?"passed":"failed");API.Commit("");API.Terminate("");terminated=true}catch(e){}}
+const qs=[
+{kind:"🌴 Clima cálido",q:"Lluvias abundantes y temperaturas elevadas durante todo el año. ¿Qué paisaje corresponde?",a:"Selva ecuatorial",o:["Selva ecuatorial","Taiga","Desierto polar","Bosque mediterráneo"],f:"La selva ecuatorial se asocia al clima ecuatorial, muy lluvioso y cálido."},
+{kind:"🌾 Clima cálido",q:"El clima alterna una estación seca y otra lluviosa. ¿Qué paisaje corresponde?",a:"Sabana",o:["Sabana","Bosque oceánico","Montaña","Desierto polar"],f:"La sabana se asocia al clima tropical."},
+{kind:"🏜️ Clima cálido",q:"Las lluvias son escasas durante todo el año. ¿Qué paisaje corresponde?",a:"Desierto cálido",o:["Desierto cálido","Selva ecuatorial","Taiga","Bosque oceánico"],f:"El desierto cálido se asocia al clima desértico."},
+{kind:"🌳 Clima templado",q:"Verano caluroso y seco e invierno suave. ¿Qué paisaje corresponde?",a:"Bosque mediterráneo",o:["Bosque mediterráneo","Sabana","Desierto polar","Taiga"],f:"El bosque mediterráneo se asocia al clima mediterráneo."},
+{kind:"🌧️ Clima templado",q:"¿Qué paisaje se asocia al clima oceánico o atlántico?",a:"Bosque oceánico",o:["Bosque oceánico","Desierto cálido","Montaña","Selva ecuatorial"],f:"La propuesta relaciona el clima oceánico o atlántico con el bosque oceánico."},
+{kind:"🌲 Clima templado",q:"Inviernos fríos, veranos calurosos y escasas lluvias. ¿Qué paisaje corresponde?",a:"Taiga",o:["Taiga","Sabana","Bosque mediterráneo","Desierto polar"],f:"La propuesta relaciona el clima continental con la taiga."},
+{kind:"❄️ Clima frío",q:"Temperaturas muy bajas todo el año y pocas precipitaciones, normalmente en forma de nieve. ¿Qué paisaje corresponde?",a:"Desierto polar",o:["Desierto polar","Bosque oceánico","Selva ecuatorial","Sabana"],f:"El desierto polar se asocia al clima polar."},
+{kind:"⛰️ Clima frío",q:"Inviernos largos y fríos y veranos secos. ¿Qué paisaje corresponde?",a:"Montaña",o:["Montaña","Desierto cálido","Bosque mediterráneo","Sabana"],f:"El paisaje de montaña se asocia al clima de montaña."},
+{kind:"🌿 Vegetación",q:"¿Con qué clima se asocia la encina en la propuesta?",a:"Clima mediterráneo",o:["Clima mediterráneo","Clima tropical","Clima polar","Clima ecuatorial"],f:"La encina se asocia al clima mediterráneo."},
+{kind:"🌿 Vegetación",q:"¿Con qué clima se asocia la acacia en la propuesta?",a:"Clima tropical",o:["Clima tropical","Clima oceánico","Clima polar","Clima continental"],f:"La acacia se asocia al clima tropical."}
+];
+let order=[],i=0,h=0,locked=false;const $=x=>document.getElementById(x);
+function shuffle(a){for(let j=a.length-1;j>0;j--){let k=Math.floor(Math.random()*(j+1));[a[j],a[k]]=[a[k],a[j]]}return a}
+function start(){if(terminated)scormInit();order=shuffle([...Array(qs.length).keys()]);i=0;h=0;locked=false;$("game").style.display="block";$("final").style.display="none";$("hits").textContent=0;$("note").textContent=0;show()}
+function show(){locked=false;$("next").style.display="none";const x=qs[order[i]];$("qn").textContent=i+1;$("kind").textContent=x.kind;$("prompt").textContent=x.q;$("fb").className="feedback";$("fb").textContent="Selecciona una respuesta.";const box=$("options");box.innerHTML="";shuffle([...x.o]).forEach(txt=>{const b=document.createElement("button");b.type="button";b.className="option";b.textContent=txt;b.addEventListener("click",()=>choose(b,txt));box.appendChild(b)})}
+function choose(btn,txt){if(locked)return;locked=true;const x=qs[order[i]],ok=txt===x.a;document.querySelectorAll(".option").forEach(b=>{b.disabled=true;if(b.textContent===x.a)b.classList.add("correct")});if(ok){h++;$("fb").className="feedback ok";$("fb").textContent="✓ Correcto. "+x.f}else{btn.classList.add("wrong");$("fb").className="feedback bad";$("fb").textContent="✗ Incorrecto. "+x.f}$("hits").textContent=h;$("note").textContent=h;$("next").style.display="inline-block"}
+$("next").onclick=()=>{i++;if(i<qs.length)show();else end()};
+function end(){$("game").style.display="none";$("final").style.display="block";$("finalNote").textContent=h;$("msg").textContent=h>=8?"✅ Superado. Has alcanzado al menos 8/10.":"🔁 Necesitas 8/10 para superar la actividad.";scormFinish(h*10)}
+$("retry").onclick=start;window.addEventListener("beforeunload",()=>{if(API&&!terminated){try{API.Commit("")}catch(e){}}});scormInit();start();
+</script>
+</body></html>
