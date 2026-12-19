@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>⚡ REACTOR m.c.m.</title>
+    <style>
+        :root {
+            --bg: #090a0f;
+            --panel: #12141d;
+            --neon-blue: #00f3ff;
+            --neon-purple: #b500ff;
+            --neon-green: #00ff66;
+            --neon-red: #ff003c;
+            --text-main: #e0e0ff;
+        }
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            text-align: center;
+        }
+        .top-bar {
+            width: 100%;
+            background-color: var(--neon-blue);
+            color: var(--bg);
+            font-weight: bold;
+            padding: 10px 0;
+            font-size: 1.2rem;
+            position: sticky;
+            top: 0;
+            box-shadow: 0 0 15px var(--neon-blue);
+            z-index: 10;
+            text-transform: uppercase;
+        }
+        .container {
+            width: 90%;
+            max-width: 800px;
+            margin-top: 30px;
+            background: var(--panel);
+            border: 2px solid var(--neon-blue);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.15);
+            margin-bottom: 20px;
+        }
+        h1, h2, h3 { color: var(--neon-blue); text-transform: uppercase; text-shadow: 0 0 5px var(--neon-blue); }
+        .theory-box {
+            background: #000;
+            border: 1px solid var(--neon-purple);
+            padding: 15px;
+            margin: 15px auto;
+            border-radius: 5px;
+            font-size: 1.4rem;
+            display: inline-block;
+            text-align: left;
+            color: var(--neon-green);
+        }
+        .fact-display {
+            font-size: 2rem;
+            margin: 20px 0;
+            color: var(--text-main);
+            letter-spacing: 2px;
+            background: #000;
+            padding: 15px;
+            border: 1px solid var(--neon-blue);
+            border-radius: 8px;
+            display: inline-block;
+            text-align: left;
+        }
+        .success-text { color: var(--neon-green); text-shadow: 0 0 5px var(--neon-green); }
+        .error-text { color: var(--neon-red); text-shadow: 0 0 5px var(--neon-red); }
+        button {
+            background: #000;
+            color: var(--neon-blue);
+            border: 2px solid var(--neon-blue);
+            padding: 12px 25px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            border-radius: 5px;
+            font-family: 'Courier New', Courier, monospace;
+            text-transform: uppercase;
+            font-weight: bold;
+            margin: 15px;
+            transition: all 0.2s;
+            box-shadow: 0 0 10px rgba(0,243,255,0.2);
+        }
+        button:hover {
+            background: var(--neon-blue);
+            color: #000;
+            box-shadow: 0 0 15px var(--neon-blue);
+        }
+        input {
+            background: #000;
+            color: var(--neon-green);
+            border: 2px solid var(--neon-purple);
+            font-size: 1.5rem;
+            padding: 5px;
+            width: 70px;
+            text-align: center;
+            font-family: 'Courier New', Courier, monospace;
+            border-radius: 5px;
+            margin: 0 10px;
+        }
+        input:focus { outline: none; border-color: var(--neon-green); box-shadow: 0 0 10px var(--neon-green); }
+        .hidden { display: none !important; }
+        .sound-btn { position: fixed; bottom: 10px; right: 10px; font-size: 0.9rem; padding: 5px 10px; margin:0;}
+        .progress-bar { font-size: 1.5rem; letter-spacing: 2px; margin-bottom: 10px; color: var(--neon-purple); text-shadow: 0 0 5px var(--neon-purple);}
+        .input-row { margin: 15px 0; font-size: 1.5rem; display: flex; justify-content: center; align-items: center;}
+        .calc-row { margin: 15px 0; font-size: 1.8rem; display: flex; justify-content: center; align-items: center; }
+        .final-calc { margin-top: 30px; font-size: 2rem; border-top: 1px dashed var(--neon-blue); padding-top: 20px;}
+        .expression-preview { font-size: 2.5rem; margin: 20px 0; color: var(--neon-green); text-shadow: 0 0 10px var(--neon-green); font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div id="topBar" class="top-bar hidden">
+        ⚡ REACTOR m.c.m. ⚡
+    </div>
+
+    <div id="screenTheory" class="container">
+        <h1>⚡ REACTOR m.c.m.</h1>
+        <h2>Elige los factores correctos y calcula el mínimo común múltiplo</h2>
+        <hr style="border-color:var(--neon-purple); margin: 20px 0;">
+        <h2>📘 ¿CÓMO CALCULAMOS EL m.c.m.?</h2>
+        <div class="theory-box">
+            12 = 2<sup>2</sup> &middot; 3<br>
+            18 = 2 &middot; 3<sup>2</sup>
+        </div>
+        <div style="text-align:left; max-width: 600px; margin: 0 auto; font-size: 1.2rem; line-height: 1.6;">
+            <p>1. Miramos todos los factores primos que aparecen.</p>
+            <p>2. Si un factor aparece en los dos números, elegimos el <strong>mayor exponente</strong>.</p>
+            <p>3. Si aparece solamente en uno, también lo incluimos.</p>
+            <p>4. Multiplicamos los factores seleccionados.</p>
+        </div>
+        <div class="theory-box" style="text-align:center; font-size: 1.6rem; color: var(--neon-blue); border-color:var(--neon-blue);">
+            m.c.m. = 2<sup>2</sup> &middot; 3<sup>2</sup><br>
+            m.c.m. = 4 &middot; 9 = 36
+        </div>
+        <h2 style="color:var(--neon-green);">TODOS LOS FACTORES + MAYOR EXPONENTE</h2>
+        <button onclick="startGame()">▶ EMPEZAR</button>
+    </div>
+
+    <div id="screenGame" class="container hidden">
+        <div id="progress" class="progress-bar">RETO 1 / 10</div>
+        
+        <div id="phase1">
+            <h2>🎯 CONSTRUYE EL m.c.m.</h2>
+            <div id="factDisplay1" class="fact-display"></div>
+            
+            <div id="factorsInputArea" style="margin-top:20px;">
+                <!-- Inputs generated dynamically -->
+            </div>
+            
+            <div id="phase1Feedback" style="margin-top:20px; font-size:1.2rem; font-weight:bold; min-height:40px;"></div>
+            <button id="btnCheckP1" onclick="checkPhase1()">COMPROBAR FACTORES</button>
+            <button id="btnPhase2" class="hidden" onclick="startPhase2()">▶ CALCULAR RESULTADO</button>
+        </div>
+
+        <div id="phase2" class="hidden">
+            <h2>🧮 CALCULA EL RESULTADO</h2>
+            <div class="expression-preview" id="mcmExpression"></div>
+            
+            <div id="calcInputArea">
+                <!-- Powers calculation inputs generated dynamically -->
+            </div>
+            
+            <div class="final-calc" id="finalCalcArea">
+                <!-- Final multiplication input generated dynamically -->
+            </div>
+
+            <div id="phase2Feedback" style="margin-top:20px; font-size:1.2rem; font-weight:bold; min-height:40px;"></div>
+            <button id="btnCheckP2" onclick="checkPhase2()">✅ COMPROBAR CÁLCULO</button>
+            <button id="btnNext" class="hidden" onclick="nextChallenge()">▶ SIGUIENTE RETO</button>
+        </div>
+    </div>
+
+    <div id="screenReport" class="container hidden">
+        <h1>📊 INFORME FINAL</h1>
+        <div id="reportStats" style="text-align:left; font-size:1.3rem; line-height:1.8; display:inline-block; border: 1px solid var(--neon-blue); padding: 20px; border-radius: 10px; background: #000;"></div>
+        <div id="customFeedback" style="margin-top:30px; font-size:1.5rem; font-weight:bold; color:var(--neon-green);"></div>
+        <br>
+        <button onclick="location.reload()">🔄 JUGAR DE NUEVO</button>
+    </div>
+
+    <button class="sound-btn" onclick="toggleSound()">🔊 SONIDO <span id="soundState">ON</span></button>
+
+    <script>
+        // SCORM API WRAPPER
+        var scormAPI = null;
+        function findAPI(win) {
+            var findAttempts = 0;
+            var findAttemptLimit = 500;
+            while ((!win.API) && (win.parent) && (win.parent != win) && (findAttempts <= findAttemptLimit)) {
+                findAttempts++;
+                win = win.parent;
+            }
+            return win.API;
+        }
+        function initSCORM() {
+            scormAPI = findAPI(window);
+            if (scormAPI) {
+                scormAPI.LMSInitialize("");
+                scormAPI.LMSSetValue("cmi.core.lesson_status", "incomplete");
+            }
+        }
+        function finishSCORM(score) {
+            if (scormAPI) {
+                scormAPI.LMSSetValue("cmi.core.score.raw", score);
+                scormAPI.LMSSetValue("cmi.core.score.min", 0);
+                scormAPI.LMSSetValue("cmi.core.score.max", 100);
+                scormAPI.LMSSetValue("cmi.core.lesson_status", score >= 80 ? "passed" : "failed");
+                scormAPI.LMSCommit("");
+                scormAPI.LMSFinish("");
+            }
+        }
+        window.onload = initSCORM;
+
+        // AUDIO
+        var audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        var soundEnabled = true;
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundState').innerText = soundEnabled ? "ON" : "OFF";
+        }
+        function playSound(type) {
+            if (!soundEnabled) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            var osc = audioCtx.createOscillator();
+            var gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            if (type === 'click') { 
+                osc.type = 'square'; osc.frequency.setValueAtTime(400, audioCtx.currentTime); 
+                osc.frequency.exponentialRampToValueAtTime(600, audioCtx.currentTime + 0.05); 
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1); 
+                osc.start(); osc.stop(audioCtx.currentTime + 0.1); 
+            }
+            if (type === 'correct') { 
+                osc.type = 'sine'; osc.frequency.setValueAtTime(600, audioCtx.currentTime); 
+                osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1); 
+                gain.gain.setValueAtTime(0.2, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3); 
+                osc.start(); osc.stop(audioCtx.currentTime + 0.3); 
+            }
+            if (type === 'error') { 
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(200, audioCtx.currentTime); 
+                osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.2); 
+                gain.gain.setValueAtTime(0.2, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2); 
+                osc.start(); osc.stop(audioCtx.currentTime + 0.2); 
+            }
+            if (type === 'win') { 
+                osc.type = 'square'; osc.frequency.setValueAtTime(400, audioCtx.currentTime); 
+                osc.frequency.setValueAtTime(600, audioCtx.currentTime + 0.1); osc.frequency.setValueAtTime(800, audioCtx.currentTime + 0.2); 
+                gain.gain.setValueAtTime(0.2, audioCtx.currentTime); gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.4); 
+                osc.start(); osc.stop(audioCtx.currentTime + 0.4); 
+            }
+        }
+
+        // DATA
+        const rawChallenges = [
+            {n1: 6, n2: 8, f1: {2:1, 3:1}, f2: {2:3}},
+            {n1: 12, n2: 18, f1: {2:2, 3:1}, f2: {2:1, 3:2}},
+            {n1: 10, n2: 15, f1: {2:1, 5:1}, f2: {3:1, 5:1}},
+            {n1: 12, n2: 20, f1: {2:2, 3:1}, f2: {2:2, 5:1}},
+            {n1: 18, n2: 24, f1: {2:1, 3:2}, f2: {2:3, 3:1}},
+            {n1: 20, n2: 30, f1: {2:2, 5:1}, f2: {2:1, 3:1, 5:1}},
+            {n1: 24, n2: 36, f1: {2:3, 3:1}, f2: {2:2, 3:2}},
+            {n1: 30, n2: 45, f1: {2:1, 3:1, 5:1}, f2: {3:2, 5:1}},
+            {n1: 40, n2: 60, f1: {2:3, 5:1}, f2: {2:2, 3:1, 5:1}},
+            {n1: 42, n2: 70, f1: {2:1, 3:1, 7:1}, f2: {2:1, 5:1, 7:1}}
+        ];
+        
+        let challenges = [];
+        let currentIndex = 0;
+        let currentCh = null;
+        let unionFactors = [];
+        let maxExps = {};
+        let trueMCM = 0;
+
+        let stats = {
+            errExp: 0,
+            errMiss: 0,
+            errPow: 0,
+            errMult: 0,
+            streak: 0,
+            bestStreak: 0
+        };
+
+        // Independent mathematical validation
+        function mcd(a, b) {
+            return b === 0 ? a : mcd(b, a % b);
+        }
+        function calculateIndependentMCM(a, b) {
+            return Math.abs(a * b) / mcd(a, b);
+        }
+
+        function buildFactorString(fObj) {
+            let parts = [];
+            let keys = Object.keys(fObj).map(Number).sort((a,b)=>a-b);
+            keys.forEach(k => {
+                if (fObj[k] === 1) parts.push(`${k}`);
+                else parts.push(`${k}<sup>${fObj[k]}</sup>`);
+            });
+            return parts.join(' &middot; ');
+        }
+
+        function startGame() {
+            playSound('click');
+            document.getElementById('screenTheory').classList.add('hidden');
+            document.getElementById('screenGame').classList.remove('hidden');
+            document.getElementById('topBar').classList.remove('hidden');
+            
+            // Randomize order
+            challenges = [...rawChallenges].sort(() => Math.random() - 0.5);
+            currentIndex = 0;
+            loadChallenge();
+        }
+
+        function loadChallenge() {
+            currentCh = challenges[currentIndex];
+            document.getElementById('progress').innerText = `RETO ${currentIndex + 1} / 10`;
+            
+            // Render Phase 1
+            document.getElementById('phase1').classList.remove('hidden');
+            document.getElementById('phase2').classList.add('hidden');
+            document.getElementById('btnCheckP1').classList.remove('hidden');
+            document.getElementById('btnPhase2').classList.add('hidden');
+            document.getElementById('phase1Feedback').innerHTML = '';
+            document.getElementById('phase2Feedback').innerHTML = '';
+
+            document.getElementById('factDisplay1').innerHTML = `
+                ${currentCh.n1} = ${buildFactorString(currentCh.f1)}<br>
+                ${currentCh.n2} = ${buildFactorString(currentCh.f2)}
+            `;
+
+            // Calculate max exponents and true MCM
+            unionFactors = [...new Set([...Object.keys(currentCh.f1), ...Object.keys(currentCh.f2)])].map(Number).sort((a,b)=>a-b);
+            maxExps = {};
+            let calcMCM = 1;
+            unionFactors.forEach(f => {
+                let e1 = currentCh.f1[f] || 0;
+                let e2 = currentCh.f2[f] || 0;
+                maxExps[f] = Math.max(e1, e2);
+                calcMCM *= Math.pow(f, maxExps[f]);
+            });
+            trueMCM = calcMCM;
+
+            // Sanity Check against independent calculation
+            let indMCM = calculateIndependentMCM(currentCh.n1, currentCh.n2);
+            if (trueMCM !== indMCM) {
+                console.error("CRITICAL MATH ERROR: Mismatch in MCM calculation.");
+                alert("Error interno matemático. Contacte al administrador.");
+            }
+
+            // Build inputs for Phase 1
+            const fArea = document.getElementById('factorsInputArea');
+            fArea.innerHTML = '';
+            unionFactors.forEach(f => {
+                fArea.innerHTML += `
+                    <div class="input-row">
+                        Factor ${f} &rarr; exponente <input type="number" id="exp_${f}" min="0" placeholder="0">
+                    </div>
+                `;
+            });
+        }
+
+        function checkPhase1() {
+            let allCorrect = true;
+            let feedback = document.getElementById('phase1Feedback');
+            
+            for (let i = 0; i < unionFactors.length; i++) {
+                let f = unionFactors[i];
+                let val = parseInt(document.getElementById(`exp_${f}`).value);
+                if (isNaN(val)) val = 0;
+
+                let expected = maxExps[f];
+                let e1 = currentCh.f1[f] || 0;
+                let e2 = currentCh.f2[f] || 0;
+
+                if (val !== expected) {
+                    allCorrect = false;
+                    playSound('error');
+                    stats.streak = 0;
+                    if ((e1 === 0 || e2 === 0) && val === 0) {
+                        stats.errMiss++;
+                        feedback.innerHTML = `<span class="error-text">❌ En el m.c.m. también debes incluir los factores que aparecen solamente en uno de los números (como el ${f}).</span>`;
+                    } else {
+                        stats.errExp++;
+                        feedback.innerHTML = `<span class="error-text">❌ Revisa el exponente del ${f}. Para el m.c.m. debes elegir el mayor exponente con el que aparece.</span>`;
+                    }
+                    return;
+                }
+            }
+
+            if (allCorrect) {
+                playSound('correct');
+                feedback.innerHTML = `<span class="success-text">✅ ¡Exponentes correctos!</span>`;
+                document.getElementById('btnCheckP1').classList.add('hidden');
+                document.getElementById('btnPhase2').classList.remove('hidden');
+                
+                // Disable inputs
+                unionFactors.forEach(f => document.getElementById(`exp_${f}`).disabled = true);
+            }
+        }
+
+        function startPhase2() {
+            playSound('click');
+            document.getElementById('phase1').classList.add('hidden');
+            document.getElementById('phase2').classList.remove('hidden');
+            document.getElementById('btnCheckP2').classList.remove('hidden');
+            document.getElementById('btnNext').classList.add('hidden');
+            document.getElementById('phase2Feedback').innerHTML = '';
+
+            // Build Expression Preview
+            let exprParts = [];
+            unionFactors.forEach(f => {
+                let e = maxExps[f];
+                if (e === 1) exprParts.push(`${f}`);
+                else if (e > 1) exprParts.push(`${f}<sup>${e}</sup>`);
+            });
+            document.getElementById('mcmExpression').innerHTML = `m.c.m. = ` + exprParts.join(' &middot; ');
+
+            // Build Calculation Inputs
+            const cArea = document.getElementById('calcInputArea');
+            cArea.innerHTML = '';
+            unionFactors.forEach(f => {
+                let e = maxExps[f];
+                let label = e === 1 ? `${f}` : `${f}<sup>${e}</sup>`;
+                cArea.innerHTML += `
+                    <div class="calc-row">
+                        ${label} = <input type="number" id="pow_${f}" min="1">
+                    </div>
+                `;
+            });
+
+            // Final multiplication
+            document.getElementById('finalCalcArea').innerHTML = `
+                Multiplicación final = <input type="number" id="final_val" min="1" style="width: 100px;">
+            `;
+        }
+
+        function checkPhase2() {
+            let feedback = document.getElementById('phase2Feedback');
+
+            // 1. Check powers
+            for (let i = 0; i < unionFactors.length; i++) {
+                let f = unionFactors[i];
+                let e = maxExps[f];
+                let expectedPow = Math.pow(f, e);
+                let val = parseInt(document.getElementById(`pow_${f}`).value);
+
+                if (val !== expectedPow) {
+                    playSound('error');
+                    stats.streak = 0;
+                    stats.errPow++;
+                    if (e > 1) {
+                        feedback.innerHTML = `<span class="error-text">❌ Revisa la potencia. ${f}<sup>${e}</sup> significa multiplicar ${f} ${e} veces.</span>`;
+                    } else {
+                        feedback.innerHTML = `<span class="error-text">❌ Revisa el valor. Es el mismo factor.</span>`;
+                    }
+                    return;
+                }
+            }
+
+            // 2. Check final multiplication
+            let finalVal = parseInt(document.getElementById('final_val').value);
+            if (finalVal !== trueMCM) {
+                playSound('error');
+                stats.streak = 0;
+                stats.errMult++;
+                feedback.innerHTML = `<span class="error-text">❌ Los factores son correctos. Revisa ahora la multiplicación final.</span>`;
+                return;
+            }
+
+            // All correct!
+            playSound('win');
+            stats.streak++;
+            if (stats.streak > stats.bestStreak) stats.bestStreak = stats.streak;
+
+            // Compute score up to this point to report to SCORM occasionally (optional, but requested at end)
+            
+            feedback.innerHTML = `
+                <div style="font-size:2rem;" class="success-text">🎉 m.c.m. CONSEGUIDO</div>
+                <div style="font-size:1.5rem; margin-top:10px; color:var(--text-main);">
+                    m.c.m. = ${trueMCM}
+                </div>
+            `;
+            document.getElementById('btnCheckP2').classList.add('hidden');
+            document.getElementById('btnNext').classList.remove('hidden');
+
+            unionFactors.forEach(f => document.getElementById(`pow_${f}`).disabled = true);
+            document.getElementById('final_val').disabled = true;
+        }
+
+        function nextChallenge() {
+            currentIndex++;
+            if (currentIndex >= challenges.length) {
+                endGame();
+            } else {
+                playSound('click');
+                loadChallenge();
+            }
+        }
+
+        function endGame() {
+            document.getElementById('screenGame').classList.add('hidden');
+            document.getElementById('screenReport').classList.remove('hidden');
+
+            let totalErrors = stats.errExp + stats.errMiss + stats.errPow + stats.errMult;
+            // Calificación (100 base - 5 per error, min 0)
+            let score = Math.max(0, 100 - (totalErrors * 5));
+
+            document.getElementById('reportStats').innerHTML = `
+                Retos completados: 10 / 10 <br>
+                Errores en exponentes: ${stats.errExp} <br>
+                Factores olvidados: ${stats.errMiss} <br>
+                Errores en potencias: ${stats.errPow} <br>
+                Errores multiplicando: ${stats.errMult} <br>
+                Mejor racha continua: ${stats.bestStreak} aciertos <br>
+                <hr style="border-color:var(--neon-blue); margin: 10px 0;">
+                <strong style="color:var(--neon-green); font-size:1.5rem;">Porcentaje total: ${score}%</strong>
+            `;
+
+            let cFeedback = document.getElementById('customFeedback');
+            if (score === 100) {
+                cFeedback.innerHTML = "✅ Sabes calcular el m.c.m. a partir de una descomposición factorial.";
+            } else if (stats.errMiss > 0) {
+                cFeedback.innerHTML = "🎯 En el m.c.m. también se incluyen los factores que aparecen en un solo número.";
+            } else if (stats.errExp > 0) {
+                cFeedback.innerHTML = "🎯 Recuerda: para el m.c.m. se toman todos los factores y el mayor exponente.";
+            } else if (stats.errPow > 0 || stats.errMult > 0) {
+                cFeedback.innerHTML = "🎯 Sabes construir el m.c.m. Debes revisar el cálculo de potencias y multiplicaciones.";
+            } else {
+                cFeedback.innerHTML = "Buen trabajo, sigue practicando.";
+            }
+
+            finishSCORM(score);
+        }
+    </script>
+</body>
+</html>
