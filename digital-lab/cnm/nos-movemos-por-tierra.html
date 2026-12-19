@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07162e">
+<title>EcoRunner V5 · Misión Tierra | Saber para avanzar</title>
+<style>
+:root{color-scheme:dark;--bg:#07152b;--panel:#112640;--edge:#315676;--ink:#f6fbff;--soft:#b9d2e8;--green:#48edaf;--aqua:#3ad5ff;--gold:#ffcb54;--red:#ff899b}
+*{box-sizing:border-box}
+html{height:100%;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100%;background:radial-gradient(ellipse at top,#1c4561,#0c203c 50%,#071329);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:var(--ink);overscroll-behavior:none}
+button{font:inherit;cursor:pointer;color:var(--ink);border:1px solid #46809b;background:#183955;border-radius:14px;font-weight:800;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid #ffe38b;outline-offset:2px}
+button:active{transform:scale(.975)}
+button:disabled{opacity:.6;cursor:default}
+.primary{background:linear-gradient(155deg,#18bada,#067da6);border:1px solid #67e9fb;box-shadow:inset 0 1px #befaff55,0 6px 18px #002f4e55}
+.secondary{background:#1c3450}
+.wrap{width:min(1260px,100%);margin:0 auto;padding:12px 14px 22px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px}
+.brand{min-width:0}
+.brand strong{font-weight:950;letter-spacing:.025em;font-size:clamp(1.06rem,2.8vw,1.5rem)}
+.brand small{display:block;color:var(--soft);font-size:.79rem}
+.tools{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.tools button{min-width:44px;min-height:43px;padding:7px 11px}
+.hud{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.stat{background:#112e4c;border:1px solid #315b7c;border-radius:13px;padding:8px 11px;min-width:0}
+.stat span{display:block;color:#b7cfe4;text-transform:uppercase;font-size:.67rem;letter-spacing:.06em;font-weight:800}
+.stat b{font-size:clamp(.98rem,2vw,1.2rem);font-variant-numeric:tabular-nums}
+.progress{height:5px;background:#203d5d;border-radius:99px;overflow:hidden;margin-bottom:8px}
+#progressFill{height:100%;width:0;background:linear-gradient(90deg,#3de5c4,#e7e95b);transition:width .2s}
+.gameShell{background:#041327;border:1px solid #396b8c;border-radius:17px;padding:7px;box-shadow:0 14px 40px #04101d88}
+.canvasWrap{position:relative;height:clamp(325px,55svh,600px);border-radius:12px;overflow:hidden;background:#7dd3fc}
+canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+#toast{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#0c2845e9;border:1px solid #67c9ed;border-radius:99px;padding:10px 18px;z-index:2;max-width:90%;min-width:200px;text-align:center;font-size:.9rem;font-weight:850;pointer-events:none;opacity:0;transition:opacity .18s}
+#toast.show{opacity:1}
+.touch{display:none;grid-template-columns:1fr 1fr .4fr 1.3fr;gap:9px;margin:9px 0 0;user-select:none;-webkit-user-select:none}
+.touch button{min-height:72px;border-radius:17px;touch-action:none;user-select:none;-webkit-user-select:none;font-size:1.55rem;box-shadow:0 4px 0 #071626;position:relative}
+.touch button[data-holding="true"]{background:#117e9f;border-color:#8af6f9;transform:translateY(2px);box-shadow:0 2px 0 #071626}
+.touch .jump{background:linear-gradient(160deg,#3dc47c,#0b8b65);border-color:#7cf9b8;font-size:1.05rem}
+.touch .jump span{display:block;font-size:1.55rem}
+.helper{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:10px;color:#c2d9ea;font-size:.9rem;flex-wrap:wrap}
+.helper p{margin:0;flex:1 1 270px}
+.helper .small{font-size:.78rem;color:#abcce0}
+.overlay{position:fixed;inset:0;z-index:20;background:#05142fe9;backdrop-filter:blur(7px);display:flex;align-items:center;justify-content:center;overflow-y:auto;padding:clamp(12px,3vmin,32px) max(12px,env(safe-area-inset-left));padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.hidden{display:none!important}
+.panel{background:linear-gradient(155deg,#173d57,#0c2544 72%);border:2px solid #509bc0;border-radius:23px;width:min(660px,100%);max-height:calc(100svh - 30px);overflow-y:auto;overscroll-behavior:contain;padding:clamp(17px,4vmin,32px);box-shadow:0 25px 100px #0008}
+.panel h1,.panel h2{margin:0 0 9px;line-height:1.12;font-size:clamp(1.5rem,5vmin,2.3rem)}
+.panel p{color:#d9e9f4;line-height:1.48;margin:9px 0 15px}
+.panel .eyebrow{color:var(--green);font-size:.8rem;font-weight:900;letter-spacing:.08em;margin-bottom:6px;text-transform:uppercase}
+.panel .lead{font-size:1.02rem}
+.pills{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+.pills span{background:#254f68;border:1px solid #387692;padding:7px 11px;border-radius:12px;font-size:.82rem;font-weight:750}
+.panel button{min-height:53px;padding:11px 17px;font-size:1rem}
+.panel .wide{width:100%;margin-top:9px}
+.panel .fine{font-size:.8rem;color:#bfd1e3}
+.knowledge{background:#0a3244;border-left:5px solid var(--green);border-radius:13px;padding:14px 17px;margin:15px 0;color:#e9ffff;line-height:1.5;font-size:1.08rem}
+.knowledge strong{color:#74ffd0}
+.answers{display:grid;grid-template-columns:1fr;gap:10px;margin:16px 0}
+.answers button{width:100%;text-align:left;min-height:57px;background:#1b4260;border:1px solid #568bab;padding:12px 16px;font-size:1rem;line-height:1.3}
+.answers button:hover{background:#26546f}
+.answers button:focus-visible{border-color:#d6f0ff}
+.feedback{padding:14px;border-radius:14px;border:1px solid #4b8f9b;background:#123b4d;margin:14px 0}
+.feedback.err{background:#4d2939;border-color:#ca667d}
+.feedback.ok{background:#134b3b;border-color:#65d5a5}
+.feedback p{margin:7px 0}
+.badge{display:inline-block;background:#105067;color:#eafffb;border:1px solid #3faebd;padding:6px 12px;border-radius:999px;font-weight:800;font-size:.83rem}
+.result{background:#0c324b;padding:15px;border-radius:13px;margin:12px 0}
+.result b{color:#8cfbd5}
+.rowbtn{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.rowbtn button{flex:1 1 160px}
+@media(max-width:900px), (pointer:coarse){.touch{display:grid}}
+@media(max-width:700px){.wrap{padding:7px 8px 16px}.top{margin-bottom:7px}.brand strong{font-size:1.02rem}.brand small{font-size:.72rem}.tools button{min-height:41px;min-width:39px;padding:7px}.hud{gap:4px}.stat{padding:6px;border-radius:9px}.stat span{font-size:.57rem;letter-spacing:0}.stat b{font-size:.9rem}.gameShell{padding:4px}.canvasWrap{height:clamp(300px,50svh,550px)}.touch{gap:7px}.touch button{min-height:72px}.helper{font-size:.79rem}}
+@media(max-width:380px){.brand small{font-size:.67rem}.brand strong{font-size:.93rem}.tools{gap:3px}.stat b{font-size:.82rem}.panel{padding:16px}}
+@media(orientation:landscape) and (max-height:540px){.wrap{padding:3px 8px 6px}.top{margin-bottom:4px}.brand strong{font-size:.99rem}.brand small{display:none}.tools button{min-height:34px}.hud{margin-bottom:3px}.stat{padding:3px 8px}.stat span{display:inline;font-size:.64rem;margin-right:6px}.stat b{font-size:.89rem}.progress{margin-bottom:3px;height:3px}.canvasWrap{height:clamp(175px,53svh,360px)}.touch{margin-top:4px}.touch button{min-height:46px;font-size:1.3rem}.touch .jump span{display:inline;font-size:1.2rem}.helper{margin-top:4px;font-size:.7rem}.panel{max-height:calc(100svh - 14px);padding:12px 18px}.panel h1,.panel h2{font-size:1.4rem}.panel p{margin:5px 0 8px}.panel button{min-height:42px;padding:8px 12px}.knowledge{margin:8px 0;padding:10px}.answers{gap:5px;margin:8px 0}.answers button{min-height:42px}.overlay{padding:7px}}
+@media(orientation:landscape) and (max-height:540px){#startOverlay .pills,#startOverlay .panel .fine,#startOverlay .panel>p:not(.lead){display:none}#startOverlay .panel .lead{font-size:.9rem;line-height:1.22}#startOverlay .panel .knowledge{padding:8px 12px;font-size:.91rem;line-height:1.25;margin:7px 0}#startOverlay .panel h1{font-size:1.3rem}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* V5: respuesta escrita cómoda en teléfonos y tabletas */
+.writeBox{display:flex;flex-direction:column;gap:11px;margin:14px 0}
+.writeBox input{appearance:none;width:100%;border:2px solid #73d6dc;background:#e8fcff;color:#113047;border-radius:15px;padding:15px 16px;min-height:58px;font:700 1.06rem system-ui;outline:none;scroll-margin-bottom:40px}
+.writeBox input:focus{border-color:#f6e26c;box-shadow:0 0 0 4px #f6e26c44}
+.questTop{display:flex;gap:9px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:2px 0 10px}
+.questTop .badge{background:#20435e}
+.questProgress{width:100%;height:9px;background:#2d4d67;border-radius:50px;overflow:hidden}
+.questProgress div{height:100%;background:linear-gradient(90deg,#36d5e0,#a1f3a9);transition:width .2s}
+.questionType{font-size:.82rem;color:#9cf5e1;letter-spacing:.03em;font-weight:850}
+#quizContent .lead{font-size:clamp(1.07rem,2.7vmin,1.28rem);font-weight:700;color:#f5fcff}
+.panel{scrollbar-width:thin}
+.panel .hintBtn{margin-top:7px}
+@media(max-width:600px){.panel h2{font-size:1.4rem}.writeBox input{font-size:16px;min-height:58px}.questTop{font-size:.82rem}}
+@media(orientation:landscape) and (max-height:540px){.writeBox{margin:7px 0;gap:6px}.writeBox input{min-height:45px;padding:9px 12px}.questTop{margin:0 0 5px}.questProgress{height:5px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top">
+    <div class="brand"><strong>🌍 ECORUNNER · MISIÓN TIERRA</strong><small>CEIP Miguel Servet · CNM · 6.º Primaria · SdA 2</small></div>
+    <div class="tools">
+      <button id="soundBtn" aria-label="Activar o desactivar sonido" title="Sonido">🔊</button>
+      <button id="pauseBtn" aria-label="Pausar juego" title="Pausa">⏸</button>
+      <button id="fullBtn" aria-label="Pantalla completa" title="Pantalla completa">⛶</button>
+    </div>
+  </div>
+  <div class="hud" aria-label="Marcadores de la aventura">
+    <div class="stat"><span>🌎 Mundo</span><b id="level">1 / 3</b></div>
+    <div class="stat"><span>🧠 Saberes</span><b id="mastered">0 / 48</b></div>
+    <div class="stat"><span>💚 Energía</span><b id="energy">4 / 4</b></div>
+    <div class="stat"><span>🪙 Ecofichas</span><b id="coins">0 / 24</b></div>
+    <div class="stat"><span>⭐ Puntos</span><b id="score">0</b></div>
+  </div>
+  <div class="progress" aria-label="Progreso del recorrido"><div id="progressFill"></div></div>
+  <section class="gameShell" aria-label="Zona de juego">
+    <div class="canvasWrap" id="canvasWrap">
+      <canvas id="game" tabindex="0" role="img" aria-label="Juego de plataformas con puertas de aprendizaje obligatorio sobre el movimiento por tierra"></canvas>
+      <div id="toast" aria-live="polite"></div>
+    </div>
+    <div class="touch" aria-label="Controles táctiles">
+      <button id="leftBtn" aria-label="Mover hacia la izquierda">◀</button>
+      <button id="rightBtn" aria-label="Mover hacia la derecha">▶</button>
+      <div aria-hidden="true"></div>
+      <button id="jumpBtn" class="jump" aria-label="Saltar"><span>⤴</span> SALTAR</button>
+    </div>
+  </section>
+  <div class="helper"><p id="msg" role="status">Corre, salta y supera los retos para abrir las puertas del camino.</p><span class="small">Teclado: ← → / A D · Salto: ESPACIO / ↑ / W</span></div>
+</main>
+
+<div class="overlay" id="startOverlay" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+  <div class="panel">
+    <div class="eyebrow">CEIP Miguel Servet · 6.º · CNM</div>
+    <h1 id="startTitle">🌍 ¡Salva la movilidad de la Tierra!</h1>
+    <p class="lead">Tres mundos, 12 puertas y 48 retos: aprende el vocabulario de las páginas 30-33 del libro para abrirte camino.</p>
+    <div class="pills"><span>🏙 Ciudad</span><span>🚆 Ferrocarril</span><span>🌱 Ecozona</span></div>
+    <div class="knowledge"><strong>Tu misión:</strong> hay <b>12 puertas y 48 desafíos curriculares</b>: escribirás vocabulario y resolverás situaciones reales. Cada puerta exige 4 pruebas para abrirse. Si te equivocas, recibirás pistas progresivas y volverás a intentarlo sin perder tu avance.</div>
+    <p>💚 Si te caes o te quedas sin energía, vuelves al último punto de control. <strong>No pierdes lo aprendido.</strong></p>
+    <p class="fine">Móvil/tableta: mantén pulsadas ◀ ▶ y toca SALTAR. Ordenador: flechas o A/D, espacio para saltar. Puedes pausar en cualquier momento.</p>
+    <button class="primary wide" id="startBtn">▶ ¡EMPEZAR LA AVENTURA!</button>
+    <button class="secondary wide hidden" id="resumeBtn">↪ CONTINUAR MI PARTIDA</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="quizOverlay" role="dialog" aria-modal="true" aria-labelledby="quizHeading">
+  <div class="panel">
+    <div class="eyebrow" id="quizEyebrow">Reto del conocimiento</div>
+    <h2 id="quizHeading">⚡ Aprende para avanzar</h2>
+    <div id="quizContent" aria-live="polite"></div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="stageOverlay" role="dialog" aria-modal="true" aria-labelledby="stageHeading">
+  <div class="panel">
+    <div class="eyebrow" id="stageEyebrow">¡Mundo superado!</div>
+    <h2 id="stageHeading">🚆 Nuevo destino</h2>
+    <p id="stageCopy"></p>
+    <div class="knowledge" id="stageTip"></div>
+    <button class="primary wide" id="stageBtn">▶ ¡SIGUIENTE MUNDO!</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseHeading">
+  <div class="panel">
+    <h2 id="pauseHeading">⏸ Aventura en pausa</h2>
+    <p>Todo está exactamente como lo dejaste. Puedes seguir cuando quieras.</p>
+    <button class="primary wide" id="resumePauseBtn">▶ SEGUIR JUGANDO</button>
+    <button class="secondary wide" id="restartPauseBtn">↻ EMPEZAR DE NUEVO</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="endOverlay" role="dialog" aria-modal="true" aria-labelledby="endHeading">
+  <div class="panel">
+    <div class="eyebrow">Misión Tierra · Dominio del vocabulario</div>
+    <h1 id="endHeading">🏆 ¡Experto en movimiento por tierra!</h1>
+    <div id="endContent"></div>
+    <button class="primary wide" id="restartBtn">↻ NUEVA AVENTURA</button>
+    <button class="secondary wide hidden" id="reviewBtn">🧠 PRACTICAR MIS ERRORES</button>
+  </div>
+</div>
+
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+const canvas=$('game'),ctx=canvas.getContext('2d');
+const VIEW_H=540;let VIEW_W=960,cameraX=0,last=0,toastTimer=0;
+const storeKey='ecorunner-mision-tierra-v5';const bestKey='ecorunner-mision-tierra-record-v5';
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const near=(a,b)=>a.x < b.x+b.w && a.x+a.w>b.x && a.y<b.y+b.h && a.y+a.h>b.y;
+const rand=(a,b)=>a+Math.random()*(b-a);
+const levels=[
+{
+  name:'Ciudad',
+  length:2600,
+  ground:470,
+  platforms:[
+    [0,470,700,70],[780,470,520,70],[1370,470,500,70],[1950,470,650,70],
+    [420,390,150,22],[960,365,150,22],[1510,385,170,22],[2150,360,170,22]
+  ],
+  enemies:[
+    {x:560,y:430,w:42,h:40,type:'smog',vx:65,min:520,max:660},
+    {x:1100,y:430,w:46,h:40,type:'car',vx:90,min:980,max:1240},
+    {x:1650,y:430,w:44,h:40,type:'oil',vx:55,min:1500,max:1820},
+    {x:2270,y:320,w:44,h:40,type:'smog',vx:70,min:2150,max:2300}
+  ],
+  pickups:[
+    {x:470,y:345,q:0},{x:900,y:420,q:null},{x:1040,y:320,q:1},
+    {x:1450,y:420,q:null},{x:1590,y:340,q:2},{x:2040,y:420,q:null},
+    {x:2230,y:315,q:3},{x:2420,y:420,q:null}
+  ],
+  goal:2520
+},
+{
+  name:'Zona ferroviaria',
+  length:2500,
+  ground:470,
+  platforms:[
+    [0,470,620,70],[700,470,600,70],[1380,470,420,70],[1880,470,620,70],
+    [340,370,160,22],[840,350,170,22],[1480,360,160,22],[2050,340,180,22]
+  ],
+  enemies:[
+    {x:500,y:430,w:44,h:40,type:'oil',vx:70,min:420,max:590},
+    {x:980,y:430,w:46,h:40,type:'car',vx:100,min:820,max:1220},
+    {x:1580,y:320,w:44,h:40,type:'smog',vx:70,min:1470,max:1610},
+    {x:2200,y:430,w:44,h:40,type:'oil',vx:65,min:2020,max:2390}
+  ],
+  pickups:[
+    {x:380,y:325,q:4},{x:760,y:420,q:null},{x:900,y:305,q:5},
+    {x:1420,y:420,q:null},{x:1530,y:315,q:6},{x:1980,y:420,q:null},
+    {x:2120,y:295,q:7},{x:2380,y:420,q:null}
+  ],
+  goal:2420
+},
+{
+  name:'Ecozona',
+  length:2300,
+  ground:470,
+  platforms:[
+    [0,470,560,70],[640,470,500,70],[1220,470,480,70],[1780,470,520,70],
+    [300,355,170,22],[770,330,170,22],[1320,360,170,22],[1880,325,190,22]
+  ],
+  enemies:[
+    {x:440,y:430,w:46,h:40,type:'car',vx:110,min:330,max:540},
+    {x:920,y:290,w:44,h:40,type:'smog',vx:70,min:780,max:930},
+    {x:1490,y:430,w:44,h:40,type:'oil',vx:70,min:1300,max:1640},
+    {x:2010,y:285,w:44,h:40,type:'smog',vx:80,min:1880,max:2040}
+  ],
+  pickups:[
+    {x:350,y:310,q:8},{x:720,y:420,q:null},{x:820,y:285,q:9},
+    {x:1280,y:420,q:null},{x:1380,y:315,q:10},{x:1820,y:420,q:null},
+    {x:1940,y:280,q:11},{x:2180,y:420,q:null}
+  ],
+  goal:2220
+}
+];
+// Los cuatro controles de conocimiento se sitúan sobre suelo firme en cada mundo.
+const gates=[[300,860,1450,2050],[270,785,1440,1970],[260,740,1290,1830]];
+const missions=[
+{topic:'Fuerzas y movimiento',icon:'⚡',theory:'Una fuerza es una acción capaz de cambiar el estado de movimiento o reposo de un cuerpo: puede ponerlo en marcha, detenerlo o desviarlo. El libro distingue las fuerzas de contacto y las fuerzas a distancia.',items:[
+ {type:'write',q:'Escribe el término científico: acciones capaces de cambiar el movimiento o el reposo de los cuerpos.',answers:['fuerzas','fuerza'],tip:'Es una palabra de 7 letras en plural. Empieza por F.',why:'Las fuerzas pueden iniciar, detener o desviar un movimiento.'},
+ {type:'choice',q:'Un vehículo que circula se detiene al frenar. ¿Qué demuestra este caso?',a:['Que las fuerzas pueden modificar el estado de movimiento.','Que al frenar solo actúa la gravedad.','Que el movimiento cambia sin intervención de ninguna fuerza.','Que solo se pueden modificar trayectorias y nunca velocidades.'],ok:0,tip:'El libro dice que pueden detener, modificar o desviar el movimiento.',why:'Frenar implica modificar el movimiento mediante fuerzas.'},
+ {type:'write',q:'Completa el concepto: si dos cuerpos deben tocarse para ejercer una fuerza, es una fuerza de ________.',answers:['contacto','fuerza de contacto'],tip:'La mano tiene que tocar el carrito. Empieza por CON.',why:'Las fuerzas de contacto actúan directamente sobre otro cuerpo.'},
+ {type:'choice',q:'¿Qué situación muestra una fuerza de contacto?',a:['Una persona lanza una pelota con la mano.','La Tierra atrae una piedra sin tocarla.','Un imán atrae una pieza de hierro sin tocarla.','La gravedad atrae a la Luna.'],ok:0,tip:'Busca la situación donde un cuerpo toca al otro.',why:'Al lanzar una pelota, la mano ejerce una fuerza por contacto.'}
+]},
+{topic:'Gravedad, peso y masa',icon:'🌍',theory:'Una fuerza a distancia actúa sin contacto. La gravedad atrae los cuerpos hacia el centro de la Tierra. El peso es una fuerza relacionada con la gravedad y la masa; masa y peso no son lo mismo.',items:[
+ {type:'write',q:'¿Cómo se llama la fuerza que atrae los cuerpos hacia el centro de la Tierra?',answers:['gravedad','fuerza de la gravedad','fuerza gravitatoria'],tip:'Empieza por GRA y tiene relación con la caída de los cuerpos.',why:'La gravedad atrae los cuerpos hacia el centro de la Tierra.'},
+ {type:'choice',q:'¿Por qué decimos que la gravedad es una fuerza a distancia?',a:['Porque actúa sobre los cuerpos sin necesidad de tocarlos.','Porque necesita que dos objetos se rocen.','Porque solo actúa cuando hay un motor.','Porque únicamente afecta a los imanes.'],ok:0,tip:'No hace falta que la Tierra te toque con una mano.',why:'La gravedad actúa sin contacto directo.'},
+ {type:'write',q:'¿Qué nombre recibe la fuerza relacionada con la gravedad y la masa de un cuerpo?',answers:['peso','el peso'],tip:'En el dibujo del coche, esta fuerza se representa con una flecha hacia abajo. Empieza por P.',why:'El peso es una fuerza relacionada con la gravedad y la masa.'},
+ {type:'choice',q:'¿Qué afirmación distingue correctamente masa y peso?',a:['La masa es una propiedad del cuerpo; el peso es una fuerza.','La masa es siempre la fuerza de empuje.','Peso y masa son exactamente la misma magnitud.','La gravedad solo existe si aumenta la masa del coche.'],ok:0,tip:'El libro explica que el peso es una fuerza relacionada con la masa.',why:'Masa y peso están relacionados, pero no significan lo mismo.'}
+]},
+{topic:'Empuje y magnetismo',icon:'🧲',theory:'La fuerza de empuje puede poner en marcha un vehículo. Una fuerza a distancia puede actuar sin tocar el cuerpo: la gravedad y la fuerza magnética son ejemplos. Algunos imanes atraen objetos de hierro o acero.',items:[
+ {type:'write',q:'¿Cómo se llama la fuerza que, según el dibujo del vehículo, hace que se mueva?',answers:['empuje','fuerza de empuje'],tip:'Piensa en la acción de empujar. Empieza por EM.',why:'La fuerza de empuje puede hacer que un vehículo empiece a moverse.'},
+ {type:'choice',q:'Un imán atrae un objeto de hierro sin tocarlo. ¿Qué tipo de fuerza aplica?',a:['Una fuerza a distancia.','Una fuerza de contacto.','Una fuerza de rozamiento por contacto.','Ninguna fuerza, porque no hay contacto.'],ok:0,tip:'Para que exista fuerza, no siempre tiene que haber contacto.',why:'La atracción magnética es una fuerza a distancia.'},
+ {type:'write',q:'Escribe la fuerza que ejercen los imanes sobre determinados objetos de hierro o acero.',answers:['magnetica','fuerza magnetica','magnetismo','fuerza magnética'],tip:'Empieza por MAG y se relaciona con los imanes.',why:'La fuerza magnética permite atraer ciertos metales sin tocarlos.'},
+ {type:'choice',q:'¿Qué emparejamiento entre fuerza y ejemplo es correcto?',a:['Empuje: contacto; gravedad: a distancia; magnetismo: a distancia.','Empuje: a distancia; gravedad: contacto; magnetismo: contacto.','Todas las fuerzas necesitan contacto directo.','El peso siempre es una fuerza de empuje horizontal.'],ok:0,tip:'Clasifica según si los cuerpos se tocan o no.',why:'Empuje, gravedad y magnetismo permiten diferenciar los dos grandes tipos de fuerzas.'}
+]},
+{topic:'Aplicar las fuerzas',icon:'🚘',theory:'En un vehículo terrestre pueden intervenir fuerzas que lo mueven, lo frenan, lo desvían o lo atraen hacia la Tierra. El libro señala la fuerza de empuje y el peso y explica cómo las fuerzas cambian el movimiento.',items:[
+ {type:'write',q:'Cuando el movimiento cambia de dirección, una fuerza puede ________ la trayectoria. Escribe el verbo en infinitivo.',answers:['desviar','desviarlo','desviar la trayectoria'],tip:'No lo detiene necesariamente: hace que vaya hacia otro lado. Empieza por DES.',why:'Las fuerzas pueden desviar el movimiento de un cuerpo.'},
+ {type:'choice',q:'Si al mover un vehículo se aplica empuje hacia delante y el peso actúa hacia abajo, ¿qué explicación es mejor?',a:['Son fuerzas distintas, con efectos y direcciones diferentes.','El peso sustituye al motor y empuja hacia delante.','Todas las fuerzas actúan siempre en la misma dirección.','El empuje es siempre una fuerza a distancia.'],ok:0,tip:'Observa las flechas del vehículo en la página del libro.',why:'El empuje y el peso no son la misma fuerza ni realizan la misma función.'},
+ {type:'write',q:'Completa el vocabulario: las fuerzas se dividen en fuerzas de contacto y fuerzas a ________.',answers:['distancia','a distancia'],tip:'La gravedad y los imanes actúan sin tocar los cuerpos. Empieza por DIS.',why:'El libro diferencia fuerzas de contacto y fuerzas a distancia.'},
+ {type:'choice',q:'¿Cuál de estas afirmaciones recoge lo esencial del bloque sobre fuerzas?',a:['Una fuerza puede mover, parar o desviar un cuerpo.','Solo existen fuerzas cuando un objeto está moviéndose.','La gravedad solo actúa sobre los trenes.','Una fuerza nunca puede modificar el reposo.'],ok:0,tip:'Una fuerza también puede sacar un objeto del reposo.',why:'El movimiento y el reposo pueden cambiar por la acción de fuerzas.'}
+]},
+{topic:'Rodadura por raíles',icon:'🛤️',theory:'Los trenes, tranvías y funiculares se desplazan por raíles. Su rodadura se produce con ruedas de acero sobre carriles del mismo material. Los carriles se llaman también rieles o raíles y sirven de guía.',items:[
+ {type:'write',q:'Escribe el nombre del movimiento de las ruedas de un tren sobre el carril: ________.',answers:['rodadura','la rodadura'],tip:'No es la vía ni la locomotora. Empieza por ROD.',why:'La rodadura se realiza mediante ruedas que avanzan sobre los carriles.'},
+ {type:'choice',q:'¿Qué tres tipos de vehículos aparecen en el libro como ejemplos de movimiento por raíles?',a:['Trenes, tranvías y funiculares.','Trenes, tranvías y autobuses.','Trenes, funiculares y camiones.','Tranvías, motocicletas y funiculares.'],ok:0,tip:'Uno de ellos sube pendientes mediante un sistema especial de ferrocarril.',why:'Trenes, tranvías y funiculares utilizan el desplazamiento por raíles.'},
+ {type:'write',q:'Los carriles del ferrocarril también se llaman rieles o ________.',answers:['railes','raíles'],tip:'Empieza por RAI y es la palabra del título «Movimiento por ...».',why:'Carriles, rieles y raíles son nombres utilizados para las vías de rodadura.'},
+ {type:'choice',q:'¿Para qué sirven los carriles del tren, además de sostener las ruedas?',a:['Para guiar su recorrido.','Para girar el volante del conductor.','Para emitir energía eléctrica necesariamente.','Para sustituir el motor de todos los trenes.'],ok:0,tip:'El tren sigue un trazado ya establecido.',why:'Los raíles sirven de guía para el desplazamiento ferroviario.'}
+]},
+{topic:'Apoyo de las ruedas',icon:'⚙️',theory:'En la zona de apoyo el tren descarga su peso a través de las ruedas sobre los carriles, y estos lo transmiten al terreno. Las ruedas deben conservar su forma para repartir bien la carga. Ruedas y carriles son de acero.',items:[
+ {type:'write',q:'¿De qué material están hechas las ruedas y los carriles del tren descrito en el libro?',answers:['acero','de acero'],tip:'Metal resistente. Empieza por A y tiene 5 letras.',why:'Las ruedas y los carriles son de acero.'},
+ {type:'choice',q:'¿Cuál es la secuencia correcta de transmisión del peso del tren al suelo?',a:['Tren → ruedas → carriles → terreno.','Tren → ventanas → motor → cielo.','Carriles → tren → ruedas → aire.','Tren → volante → carretera → terreno.'],ok:0,tip:'Primero se apoya en las ruedas y después en el suelo mediante la vía.',why:'El tren descarga su peso por las ruedas, los carriles y finalmente el terreno.'},
+ {type:'write',q:'Para repartir correctamente la carga, las ruedas del tren NO deben estar ________.',answers:['deformadas','deformada'],tip:'Su forma no debe alterarse. Empieza por DEF.',why:'Las ruedas no deben estar deformadas para repartir bien el peso.'},
+ {type:'choice',q:'¿Qué diferencia principal existe entre las ruedas del tren y las de muchos vehículos de carretera?',a:['En el tren se usan ruedas de acero; en carretera, ruedas con caucho.','Los trenes tienen siempre ruedas de caucho.','Los coches usan vías de acero para guiarse.','No hay diferencias entre rueda ferroviaria y rueda de carretera.'],ok:0,tip:'Recuerda la clasificación de la actividad 7 del libro.',why:'La rodadura por carriles emplea acero; en carretera son habituales los neumáticos de caucho.'}
+]},
+{topic:'Transmisión y adherencia',icon:'🚂',theory:'El motor impulsa el tren y hace girar sus ruedas. La transmisión del movimiento permite avanzar. La adherencia es el agarre entre la rueda y el carril que evita que patine durante ese proceso.',items:[
+ {type:'write',q:'¿Qué elemento impulsa el tren y hace girar las ruedas?',answers:['motor','el motor'],tip:'Transforma energía en movimiento. Empieza por MOT.',why:'El motor hace girar las ruedas y proporciona el impulso.'},
+ {type:'choice',q:'El motor funciona, pero las ruedas patinan sobre el carril. ¿Qué condición está fallando?',a:['La adherencia entre rueda y carril.','La iluminación artificial del vagón.','La señalización del andén.','La inclinación de la ventanilla.'],ok:0,tip:'Se trata del agarre entre dos superficies.',why:'La adherencia permite transmitir el movimiento sin patinar.'},
+ {type:'write',q:'Escribe el término: agarre entre la rueda del tren y el carril para evitar que patine.',answers:['adherencia','la adherencia'],tip:'Empieza por ADH. Es una palabra del recuadro «Transmisión del movimiento».',why:'La adherencia evita que las ruedas patinen y facilita la transmisión del movimiento.'},
+ {type:'write',q:'Completa el concepto del libro: ________ del movimiento es el proceso por el que el motor hace girar las ruedas.',answers:['transmision','transmisión','la transmision','transmision del movimiento'],tip:'Empieza por TRANS y significa comunicar el movimiento a las ruedas.',why:'El libro llama a este proceso transmisión del movimiento.'}
+]},
+{topic:'Autoguiado y trazado',icon:'🚆',theory:'El autoguiado permite que el tren siga el trazado de la vía sin volante o manillar. Las pestañas interiores de las ruedas rozan con la cara interior de los carriles, por lo que puede seguir las curvas.',items:[
+ {type:'write',q:'¿Cómo se llama el sistema que permite al tren seguir por sí solo el trazado de la vía?',answers:['autoguiado','autoguiado del tren','el autoguiado'],tip:'Es una palabra compuesta: AUTO + GUIADO.',why:'El autoguiado permite que el tren siga la vía sin usar un volante.'},
+ {type:'choice',q:'En una curva, ¿qué parte de la rueda ayuda a guiar al tren junto al carril?',a:['Las pestañas de la parte interior de las ruedas.','Los neumáticos de caucho del tren.','Los espejos laterales del vagón.','El volante que gira cada viajero.'],ok:0,tip:'Busca una pequeña prolongación de las ruedas que roza la cara interna del carril.',why:'Las pestañas interiores ayudan a guiar las ruedas y a seguir las curvas.'},
+ {type:'write',q:'Según el libro, ¿qué dispositivo del coche no necesita el tren para seguir la vía? Escribe uno.',answers:['volante','manillar','un volante','un manillar'],tip:'Es el que giras con las manos al conducir un coche. Empieza por VOL.',why:'Gracias al autoguiado, el tren no necesita un volante ni un manillar.'},
+ {type:'write',q:'¿Cómo se llama la fuerza que permite al tren seguir una curva y adaptarse a ella, según el recuadro de autoguiado?',answers:['guiado','fuerza de guiado','la fuerza de guiado'],tip:'Empieza por GUI. Aparece en la explicación de autoguiado.',why:'El libro menciona la fuerza de guiado para explicar cómo el tren sigue las curvas.'}
+]},
+{topic:'La bicicleta y su energía',icon:'🚴',theory:'El libro presenta la bicicleta como el transporte terrestre más ecológico y sostenible. Se mueve con energía mecánica proporcionada por las personas y no emite contaminantes durante su funcionamiento.',items:[
+ {type:'write',q:'¿Qué vehículo considera el libro el medio de transporte terrestre más ecológico y sostenible?',answers:['bicicleta','la bicicleta','bici'],tip:'Necesita pedalear y usa la energía humana. Empieza por BIC.',why:'La bicicleta utiliza la energía proporcionada por la persona y no emite gases de escape.'},
+ {type:'choice',q:'¿Por qué la bicicleta no necesita combustible para circular?',a:['Porque la persona aporta la energía al pedalear.','Porque utiliza exclusivamente la gravedad para avanzar en llano.','Porque los neumáticos transforman la gravedad en energía.','Porque las ruedas giran sin que actúe ninguna fuerza.'],ok:0,tip:'Piensa en el esfuerzo que hacen las piernas.',why:'La energía necesaria procede de la persona que pedalea.'},
+ {type:'write',q:'¿Qué tipo de energía proporciona la persona a la bicicleta para avanzar? Escribe el término del libro.',answers:['mecanica','energia mecanica','mecánica','energía mecánica'],tip:'Empieza por MEC. Se relaciona con producir movimiento.',why:'El libro habla de energía mecánica proporcionada por los seres humanos.'},
+ {type:'choice',q:'¿Qué afirmación sobre la bicicleta coincide con el libro?',a:['Funciona con energía humana y no emite contaminantes al desplazarse.','Genera gases de escape cada vez que se pedalea.','Es siempre menos ecológica que un coche de gasolina.','Solo puede circular si tiene motor eléctrico.'],ok:0,tip:'Comprueba de dónde procede su energía.',why:'La bicicleta permite desplazarse sin emisiones directas durante su uso.'}
+]},
+{topic:'Transporte público sostenible',icon:'🚌',theory:'En general, el transporte público se considera más sostenible que el privado: al viajar varias personas en el mismo vehículo, puede reducirse el número de vehículos que circulan y la cantidad de emisiones, con menor impacto ambiental.',items:[
+ {type:'write',q:'¿Qué tipo de transporte comparten varias personas y se considera, en general, más sostenible que el privado?',answers:['publico','transporte publico','público','transporte público'],tip:'Empieza por PÚ. Incluye autobús, metro y tranvía.',why:'El transporte público puede reducir vehículos y emisiones por viajero.'},
+ {type:'choice',q:'¿Por qué un autobús lleno puede causar menos emisiones por persona que muchos coches individuales?',a:['Porque lleva a muchas personas en un solo vehículo.','Porque todos los autobuses funcionan siempre sin emitir gases.','Porque compartir transporte elimina por completo el consumo energético.','Porque aumenta el número de vehículos circulando.'],ok:0,tip:'Piensa cuántos vehículos son necesarios para trasladar a 40 personas.',why:'Compartir un medio de transporte puede reducir la circulación de vehículos y las emisiones.'},
+ {type:'write',q:'Completa: al disminuir los vehículos en circulación, pueden reducirse las ________ contaminantes.',answers:['emisiones','emisiones contaminantes','emision'],tip:'Es lo que expulsan los vehículos cuando contaminan. Empieza por EMI.',why:'Menos emisiones favorecen una menor contaminación del aire.'},
+ {type:'choice',q:'¿Qué opción refleja mejor la idea de «impacto ambiental» del libro?',a:['Las consecuencias que una actividad o transporte produce en el medioambiente.','El número de pasajeros que caben en un vehículo.','La velocidad máxima de un coche eléctrico.','La cantidad de ruedas que tiene un tranvía.'],ok:0,tip:'Se refiere a los efectos en el entorno y la naturaleza.',why:'El impacto ambiental permite valorar las consecuencias de la movilidad en el entorno.'}
+]},
+{topic:'Metro y tranvía',icon:'🚇',theory:'El metro es un tren eléctrico que circula parcial o totalmente bajo tierra. El tranvía es un tren eléctrico que circula al aire libre; el libro explica que necesita menos energía que el metro al no requerir iluminación artificial de túneles.',items:[
+ {type:'write',q:'¿Qué tren eléctrico circula parcial o totalmente bajo tierra?',answers:['metro','el metro'],tip:'Empieza por MET. Sus estaciones suelen estar bajo las calles.',why:'El metro es un tren eléctrico que puede circular bajo tierra.'},
+ {type:'choice',q:'Según el libro, ¿por qué el tranvía consume menos energía que el metro?',a:['Porque al ir al aire libre no requiere iluminación artificial de los túneles.','Porque no necesita energía eléctrica.','Porque sus ruedas son de madera.','Porque siempre transporta menos pasajeros.'],ok:0,tip:'Compara un túnel con el aire libre.',why:'El libro relaciona el menor consumo del tranvía con circular al aire libre.'},
+ {type:'write',q:'¿Qué tren eléctrico circula al aire libre por la ciudad?',answers:['tranvia','tranvía','el tranvia','el tranvía'],tip:'Empieza por TRAN. Circula sobre raíles a la vista en las calles.',why:'El tranvía es un tren eléctrico de superficie.'},
+ {type:'choice',q:'¿Qué pareja es correcta según el texto?',a:['Metro: parcialmente bajo tierra; tranvía: al aire libre.','Metro: siempre bicicleta; tranvía: carretera sin raíles.','Metro: no es eléctrico; tranvía: solo navega por agua.','Metro: siempre al aire libre; tranvía: siempre subterráneo.'],ok:0,tip:'Uno suele estar bajo tierra, el otro circula al aire libre.',why:'Metro y tranvía son transportes eléctricos con recorridos diferentes.'}
+]},
+{topic:'Electricidad, hidrógeno y huella',icon:'🌱',theory:'El coche eléctrico y el autobús eléctrico no emiten gases directamente mientras circulan. Sin embargo, generar electricidad tiene huella ecológica. El libro menciona modelos de autobús que utilizan hidrógeno producido con energías renovables.',items:[
+ {type:'write',q:'¿Qué vehículo particular no emite gases a la atmósfera directamente al circular, aunque producir su electricidad tenga huella ecológica?',answers:['coche electrico','el coche electrico','coche eléctrico','automovil electrico','automóvil eléctrico'],tip:'Es un vehículo privado que funciona con electricidad. Empieza por COCHE E.',why:'El coche eléctrico no tiene emisiones de escape directas, pero producir la electricidad tiene impacto.'},
+ {type:'choice',q:'¿Cuál es la afirmación más precisa sobre la huella ecológica del coche eléctrico?',a:['No emite gases de escape, pero la producción de electricidad también tiene un impacto.','No produce ningún impacto ambiental desde su fabricación hasta su uso.','Contamina siempre exactamente igual que uno de gasolina.','No consume energía para funcionar.'],ok:0,tip:'El libro advierte sobre el origen de la electricidad.',why:'No emitir gases directamente no significa que el ciclo energético carezca de huella.'},
+ {type:'write',q:'¿Qué combustible alternativo menciona el libro para ciertos autobuses, generado con energías renovables?',answers:['hidrogeno','hidrógeno','el hidrogeno','hidrogeno verde'],tip:'Empieza por HIDR y también aparece en tecnologías energéticas.',why:'El libro cita modelos de autobús que utilizan hidrógeno generado con energías renovables.'},
+ {type:'write',q:'¿Qué tipo de energías se utilizan para generar el hidrógeno mencionado para algunos autobuses?',answers:['renovables','energias renovables','energías renovables'],tip:'Proceden de fuentes que se renuevan de forma natural. Empieza por REN.',why:'El libro menciona hidrógeno generado con energías renovables para algunos autobuses.'}
+]}
+];const stageIntro=[
+ 'Ciudad: fuerzas de contacto y a distancia, gravedad, peso, empuje, magnetismo y efectos sobre el movimiento.',
+ 'Ferrocarril: rodadura, raíles, acero, apoyo, transmisión, adherencia, pestañas y autoguiado.',
+ 'Ecozona: bicicleta, energía mecánica, emisiones, transporte público, metro, tranvía, electricidad e hidrógeno.'
+];
+const keyState={left:false,right:false};let jumpBuffer=0,coyote=0,invulnerable=0,frameTime=0;
+const player={x:80,y:360,w:34,h:48,vx:0,vy:0,onGround:false,facing:1};
+const GRAVITY=1650,SPEED=285,JUMP=755;
+let running=false,paused=false,finished=false,score=0,energy=4,coins=0,levelIndex=0,checkpointX=80,solved=Array(12).fill(false),mastery=Array(48).fill(false),mistakes=Array(48).fill(0),attemptsTotal=0;
+let quizState=null,reviewQueue=[],resumeQuestion=null;let soundOn=true,audioCtx=null;
+for(const l of levels){for(const e of l.enemies){e.startX=e.x;e.startVx=e.vx;}}
+function safeRead(k){try{const x=localStorage.getItem(k);return x?JSON.parse(x):null}catch(e){return null}}
+function safeSave(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function clearSave(){try{localStorage.removeItem(storeKey)}catch(e){}}
+function savedGame(){const s=safeRead(storeKey);return s&&s.v===5&&Array.isArray(s.solved)&&s.solved.length===12&&Array.isArray(s.mastery)&&s.mastery.length===48&&Number.isInteger(s.levelIndex)&&s.levelIndex>=0&&s.levelIndex<3?s:null}
+function save(){safeSave(storeKey,{v:5,score,energy,coins,levelIndex,checkpointX,solved,mastery,mistakes,attemptsTotal,pendingQuiz:quizState?.mode==='gate'&&!solved[quizState.idx]?{idx:quizState.idx,at:quizState.phase==='correct'?Math.min(3,quizState.at+1):quizState.at,tries:quizState.tries}:null,taken:levels.map(l=>l.pickups.map(p=>Boolean(p.taken)))})}
+function resetLevelEntities(){for(const l of levels){for(const p of l.pickups)p.taken=false;for(const e of l.enemies){e.x=e.startX;e.vx=e.startVx;}}}
+function setWorld(){const L=levels[levelIndex];player.x=clamp(checkpointX,45,L.length-100);player.y=380;player.vx=player.vy=0;player.onGround=false;coyote=0;jumpBuffer=0;invulnerable=2;cameraX=clamp(player.x-VIEW_W*.33,0,Math.max(0,L.length-VIEW_W));clearInput();updateHUD();}
+function newGame(){score=0;energy=4;coins=0;levelIndex=0;checkpointX=80;solved=Array(12).fill(false);mastery=Array(48).fill(false);mistakes=Array(48).fill(0);attemptsTotal=0;finished=false;reviewQueue=[];resumeQuestion=null;resetLevelEntities();setWorld();save()}
+function restoreGame(s){resetLevelEntities();score=Math.max(0,Number(s.score)||0);energy=clamp(Number(s.energy)||4,1,4);coins=clamp(Number(s.coins)||0,0,24);levelIndex=s.levelIndex;checkpointX=Number(s.checkpointX)||80;solved=s.solved.map(Boolean);mastery=s.mastery.map(Boolean);mistakes=Array.isArray(s.mistakes)?s.mistakes.slice(0,48).map(x=>Math.max(0,Number(x)||0)):Array(48).fill(0);attemptsTotal=Number(s.attemptsTotal)||0;for(let i=0;i<3;i++)for(let j=0;j<8;j++)levels[i].pickups[j].taken=Boolean(s.taken?.[i]?.[j]);finished=false;resumeQuestion=s.pendingQuiz&&!solved[s.pendingQuiz.idx]&&Number.isInteger(s.pendingQuiz.at)&&s.pendingQuiz.at>=0&&s.pendingQuiz.at<4?s.pendingQuiz:null;setWorld()}
+function updateHUD(){ $('level').textContent=(levelIndex+1)+' / 3';$('mastered').textContent=mastery.filter(Boolean).length+' / 48';$('energy').textContent=energy+' / 4';$('coins').textContent=coins+' / 24';$('score').textContent=score.toLocaleString('es-ES')}
+function setMsg(t){$('msg').textContent=t}
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2200)}
+function sound(f=440,d=.1,type='sine',volume=.035,delta=0){if(!soundOn)return;try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();const osc=audioCtx.createOscillator(),gain=audioCtx.createGain(),at=audioCtx.currentTime;osc.type=type;osc.frequency.setValueAtTime(f,at);if(delta)osc.frequency.linearRampToValueAtTime(f+delta,at+d);gain.gain.setValueAtTime(volume,at);gain.gain.exponentialRampToValueAtTime(.0001,at+d);osc.connect(gain);gain.connect(audioCtx.destination);osc.start(at);osc.stop(at+d)}catch(e){}}
+function sfx(n){if(n==='jump')sound(390,.11,'sine',.035,230);if(n==='coin')sound(820,.10,'triangle',.04,220);if(n==='hit')sound(180,.20,'sawtooth',.025,-90);if(n==='good'){sound(620,.1,'triangle',.05,160);setTimeout(()=>sound(890,.15,'triangle',.05,60),100)}if(n==='bad')sound(260,.14,'triangle',.045,-65);if(n==='win'){sound(450,.1,'triangle',.06,180);setTimeout(()=>sound(720,.17,'triangle',.05,190),130)}}
+function hideOverlays(){for(const id of ['startOverlay','quizOverlay','stageOverlay','pauseOverlay','endOverlay'])$(id).classList.add('hidden')}
+function start(restore=false){if(restore&&savedGame())restoreGame(savedGame());else newGame();hideOverlays();running=true;paused=false;finished=false;setMsg('¡Aventura en marcha! Cada puerta tiene 4 desafíos: algunos exigen escribir la respuesta.');canvas.focus({preventScroll:true});sfx('good');if(restore&&resumeQuestion){const s=resumeQuestion;resumeQuestion=null;openLesson(s.idx,'gate',s.at);quizState.phase='question';quizState.tries=s.tries||0;renderQuiz();}}
+function clearInput(){keyState.left=keyState.right=false;jumpBuffer=0;for(const id of ['leftBtn','rightBtn'])$(id).dataset.holding='false'}
+function jump(){if(!running||paused||finished)return;jumpBuffer=.17}
+function showOverlay(id){clearInput();paused=true;$(id).classList.remove('hidden')}
+function moveCheckpoint(x){checkpointX=x;invulnerable=2.1;energy=Math.min(4,energy+1);save();updateHUD()}
+function respawn(cause){energy=Math.max(0,energy-1);if(energy===0){energy=4;toast('💚 Energía recargada: ¡vuelve a intentarlo!')}else toast(cause==='fall'?'🪂 Vuelves al punto de control':'🛡️ Te recuperas en el control');setWorld();invulnerable=2.5;save();sfx('hit');setMsg('No has perdido tus retos. Observa el salto y vuelve a intentarlo.')}
+function damage(){if(invulnerable>0)return;energy--;score=Math.max(0,score-15);sfx('hit');invulnerable=2.0;player.vy=-230;player.vx=-player.facing*130;toast('💥 ¡Cuidado con la contaminación!');if(energy<=0){energy=4;setWorld();toast('💚 Recarga completa. Conservas tu progreso.')}updateHUD();save()}
+function shuffledAnswers(q){const arr=q.a.map((text,i)=>({text,correct:i===q.ok}));for(let i=arr.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr}
+function currentGateIndex(){return levelIndex*4}
+function questionId(s){return s.idx*4+s.at}
+function currentQuestion(s){return missions[s.idx].items[s.at]}
+function normalize(t){return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9ñ ]/g,' ').replace(/\s+/g,' ').trim().replace(/^(?:el|la|los|las|un|una|de|del)\s+/,'')}
+// Tolera errores tipográficos mínimos en palabras largas, no respuestas conceptualmente distintas.
+function editDistance1(a,b){if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,d=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++d>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++;}}return d+(a.length-i)+(b.length-j)<=1}
+function matchesWrite(text,answers){const t=normalize(text);if(!t)return false;return answers.some(a=>{const n=normalize(a);return t===n||(n.length>=7&&t.length>=7&&editDistance1(t,n))})}
+function openLesson(idx,mode='gate',item=0){quizState={idx,mode,phase:mode==='review'?'question':'study',at:item,tries:0,wrongCount:0};showOverlay('quizOverlay');renderQuiz()}
+function renderQuiz(){const s=quizState;if(!s)return;const m=missions[s.idx],q=currentQuestion(s),qid=questionId(s),box=$('quizContent');box.replaceChildren();$('quizEyebrow').textContent=s.mode==='review'?'🧠 Refuerzo del vocabulario':`🔐 Puerta ${s.idx%4+1}/4 · Mundo ${levelIndex+1} · Prueba ${s.at+1}/4`;$('quizHeading').textContent=m.icon+' '+m.topic;
+ const add=(tag,content='',cl='',parent=box)=>{const el=document.createElement(tag);if(cl)el.className=cl;if(content!==undefined)el.textContent=content;parent.appendChild(el);return el};
+ const btn=(label,handler,cl='primary wide',parent=box)=>{const b=add('button',label,cl,parent);b.type='button';b.addEventListener('click',handler);return b};
+ const top=add('div',undefined,'questTop');add('span',s.mode==='review'?'🧠 Repaso':'🧩 '+(s.at+1)+' de 4 · '+(q.type==='write'?'ESCRIBIR':'APLICAR'), 'badge',top);add('span','📚 Libro CNM · págs. 30–33','questionType',top);const pr=add('div',undefined,'questProgress');const bar=add('div','', '',pr);bar.style.width=(s.mode==='review'?50:(s.at/4*100))+'%';
+ if(s.phase==='study'){
+  add('p','Observa la explicación. Después tendrás que recordarla para abrir esta puerta.','lead');add('div',m.theory,'knowledge');add('p','La puerta tiene 4 pruebas: incluye vocabulario que debes escribir y decisiones que debes explicar con tus conocimientos.');btn('🧠 ¡ACEPTO EL DESAFÍO!',()=>{s.phase='question';renderQuiz()});
+ }else if(s.phase==='question'){
+  add('p',q.q,'lead');
+  if(q.type==='write'){
+   add('div','✍️ ESCRIBE LA PALABRA O EXPRESIÓN CORRECTA','questionType');const form=add('form',undefined,'writeBox');form.setAttribute('autocomplete','off');const input=add('input',undefined,'',form);input.type='text';input.name='respuesta';input.maxLength=90;input.autocapitalize='off';input.autocomplete='off';input.spellcheck=false;input.placeholder='Tu respuesta…';input.setAttribute('aria-label','Escribe tu respuesta');const submit=add('button','✅ COMPROBAR RESPUESTA','primary',form);submit.type='submit';form.addEventListener('submit',e=>{e.preventDefault();if(!input.value.trim()){input.focus();return}answer(matchesWrite(input.value,q.answers))});
+   add('p','Se aceptan mayúsculas, minúsculas y ausencia de tildes; pequeños errores ortográficos no bloquean el avance.','fine');
+  }else{
+   add('div','🎯 APLICA LO APRENDIDO','questionType');const ab=add('div',undefined,'answers');for(const option of shuffledAnswers(q)){const b=add('button',option.text,'',ab);b.type='button';b.addEventListener('click',()=>answer(option.correct))}
+  }
+  btn('📖 Volver a estudiar el concepto',()=>{s.phase='study';renderQuiz()},'secondary wide');
+ }else if(s.phase==='wrong'){
+  const fb=add('div',undefined,'feedback err');add('strong','🔎 Aún no. Pista '+Math.min(s.tries,3)+' de 3','',fb);add('p',q.tip,'',fb);if(s.tries>=2)add('p','RECUERDA: '+m.theory,'',fb);if(s.tries>=3&&q.type==='write'){const target=q.answers[0];add('p',`Ayuda extra: empieza por «${target.substring(0,Math.min(3,target.length)).toUpperCase()}…». Intenta recordar el resto.`, '',fb)}
+  add('p','El error no te quita una vida. Esta prueba sigue pendiente: necesitas resolverla para abrir la puerta.');btn('🔁 INTENTAR OTRA VEZ',()=>{s.phase='question';renderQuiz()});
+ }else if(s.phase==='correct'){
+  const fb=add('div',undefined,'feedback ok');add('strong','✅ ¡Concepto dominado!','',fb);add('p',q.why,'',fb);add('div',s.tries===0?'⭐ +40 · ¡Sin pistas!':'⭐ +25 · ¡Lo has aprendido!','badge');btn(s.mode==='review'?'➡ CONTINUAR EL REPASO':s.at===3?'🔓 ¡ABRIR LA PUERTA!':'➡ SIGUIENTE PRUEBA ('+(s.at+2)+'/4)',advanceQuiz);
+ }else if(s.phase==='door'){
+  const fb=add('div',undefined,'feedback ok');add('strong','🔓 ¡PUERTA DESBLOQUEADA!','',fb);add('p','Has superado sus cuatro pruebas. El punto de control ya está guardado.','',fb);add('p','Esta puerta exigía conocer: '+m.topic+'.');btn('🎮 ¡VOLVER A LAS PLATAFORMAS!',finishQuiz);
+ }
+}
+function answer(correct){const s=quizState;if(!s||s.phase!=='question')return;attemptsTotal++;
+ if(!correct){s.tries++;s.wrongCount++;mistakes[questionId(s)]++;s.phase='wrong';sfx('bad');renderQuiz();save();return}
+ mastery[questionId(s)]=true;score+=s.tries===0?40:25;s.phase='correct';sfx('good');updateHUD();renderQuiz();save();}
+function advanceQuiz(){const s=quizState;if(!s)return;
+ if(s.mode==='review'){finishQuiz();return}
+ if(s.at===3){solved[s.idx]=true;score+=100;moveCheckpoint(gates[levelIndex][s.idx%4]+45);s.phase='door';sfx('win');save();renderQuiz();return}
+ s.at++;s.tries=0;s.phase='question';renderQuiz();save();}
+function finishQuiz(){const s=quizState;if(!s)return;const mode=s.mode;quizState=null;$('quizOverlay').classList.add('hidden');paused=false;
+ if(mode==='review'){if(reviewQueue.length){const id=reviewQueue.shift();openLesson(Math.floor(id/4),'review',id%4)}else{showFinal(true)}return}
+ const gateX=gates[levelIndex][s.idx%4];player.x=Math.max(player.x,gateX+47);player.vx=0;player.vy=Math.min(0,player.vy);invulnerable=2;toast('🔓 ¡Puerta abierta! Punto de control guardado');setMsg('4/4 desafíos superados. Sigue hacia la próxima puerta.');save();canvas.focus({preventScroll:true})}
+function levelCompleted(){if(solved.slice(levelIndex*4,levelIndex*4+4).some(x=>!x)){const first=solved.findIndex((x,i)=>i>=levelIndex*4&&i<levelIndex*4+4&&!x);openLesson(first);return}
+ score+=200;updateHUD();save();sfx('win');if(levelIndex===2){showFinal(false);return}
+ $('stageEyebrow').textContent=`Mundo ${levelIndex+1} completado · 16/16 saberes dominados`;
+ $('stageHeading').textContent=levelIndex===0?'🚆 ¡Rumbo al ferrocarril!':'🌱 ¡Llegaste a la ecozona!';
+ $('stageCopy').textContent='Has superado 16 desafíos y conservas tus avances. Puedes continuar cuando quieras: tu partida está guardada.';
+ $('stageTip').textContent=stageIntro[levelIndex+1];showOverlay('stageOverlay')}
+function nextLevel(){levelIndex++;energy=4;checkpointX=80;setWorld();save();$('stageOverlay').classList.add('hidden');paused=false;toast('🌟 ¡Nuevo mundo desbloqueado!');setMsg(stageIntro[levelIndex]);canvas.focus({preventScroll:true})}
+function showFinal(review){running=false;finished=true;paused=true;hideOverlays();const old=Number(safeRead(bestKey))||0;const best=Math.max(old,score);safeSave(bestKey,best);clearSave();const wrong=mistakes.map((n,i)=>({n,i})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n);const content=$('endContent');content.replaceChildren();const p=document.createElement('p');p.className='lead';p.textContent='Has completado los 3 mundos y los 48 desafíos del bloque de movimiento por tierra.';content.appendChild(p);
+ const r=document.createElement('div');r.className='result';r.innerHTML='<b>48/48 conocimientos practicados y superados</b>';const lines=document.createElement('p');lines.textContent=`⭐ ${score.toLocaleString('es-ES')} puntos · 🪙 ${coins} ecofichas · 🏆 Récord ${best.toLocaleString('es-ES')} · 💡 ${attemptsTotal} intentos`;r.appendChild(lines);content.appendChild(r);
+ const reviewText=document.createElement('p');reviewText.textContent=wrong.length?'Conceptos que necesitas consolidar: '+[...new Set(wrong.slice(0,7).map(x=>missions[Math.floor(x.i/4)].topic))].slice(0,4).join(', ')+'.':'Has respondido todas las cuestiones a la primera. Puedes intentar un nuevo recorrido.';content.appendChild(reviewText);
+ const b=$('reviewBtn');b.classList.toggle('hidden',!wrong.length);b.textContent=review?'🧠 REPETIR REPASO DE DUDAS':'🧠 PRACTICAR MIS ERRORES';$('endOverlay').classList.remove('hidden')}
+function startReview(){reviewQueue=mistakes.map((n,i)=>({n,i})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).map(x=>x.i);if(!reviewQueue.length)return;finished=false;running=false;$('endOverlay').classList.add('hidden');const id=reviewQueue.shift();openLesson(Math.floor(id/4),'review',id%4)}
+function update(dt){if(!running||paused||finished)return;frameTime+=dt;invulnerable=Math.max(0,invulnerable-dt);jumpBuffer=Math.max(0,jumpBuffer-dt);coyote=Math.max(0,coyote-dt);
+ const L=levels[levelIndex];const move=(keyState.right?1:0)-(keyState.left?1:0);player.vx=move*SPEED;if(move)player.facing=move;
+ if((player.onGround||coyote>0)&&jumpBuffer>0){player.vy=-JUMP;player.onGround=false;coyote=0;jumpBuffer=0;sfx('jump')}
+ const previousBottom=player.y+player.h;player.vy=Math.min(1040,player.vy+GRAVITY*dt);player.x=clamp(player.x+player.vx*dt,0,L.length-player.w);player.y+=player.vy*dt;
+ // Plataformas de un solo sentido: se puede saltar a ellas desde abajo.
+ let grounded=false;
+ if(player.vy>=0){for(const p of L.platforms){if(player.x+player.w>p[0]+5&&player.x<p[0]+p[2]-5&&previousBottom<=p[1]+9&&player.y+player.h>=p[1]){if(!grounded||p[1]<player.y+player.h){player.y=p[1]-player.h;player.vy=0;grounded=true}}}}
+ if(grounded){player.onGround=true;coyote=.11}else player.onGround=false;
+ if(player.y>VIEW_H+100){respawn('fall');return}
+ // Las puertas son obligatorias y no se pueden saltar por arriba.
+ const startIdx=currentGateIndex();for(let j=0;j<4;j++){const gx=gates[levelIndex][j];if(!solved[startIdx+j]&&player.x+player.w>=gx-65){player.x=Math.min(player.x,gx-66-player.w);player.vx=0;openLesson(startIdx+j);return}}
+ for(const e of L.enemies){e.x+=e.vx*dt;if(e.x<e.min){e.x=e.min;e.vx=Math.abs(e.vx)}if(e.x>e.max){e.x=e.max;e.vx=-Math.abs(e.vx)}if(invulnerable===0&&near(player,e))damage()}
+ for(const p of L.pickups){if(p.taken)continue;const dx=p.x+14-(player.x+player.w/2),dy=p.y+14-(player.y+player.h/2);if(Math.abs(dx)<48&&Math.abs(dy)<64){p.taken=true;coins++;score+=25;sfx('coin');toast('🪙 ¡+25 ecofichas!');save();updateHUD()}}
+ if(player.x>=L.goal){levelCompleted();return}
+ const target=clamp(player.x-VIEW_W*.35,0,Math.max(0,L.length-VIEW_W));cameraX+=(target-cameraX)*Math.min(1,dt*7);
+ $('progressFill').style.width=((player.x/L.length)*100).toFixed(1)+'%';
+}
+const WX=x=>x-cameraX;
+function rounded(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function drawSky(){const w=VIEW_W;const sky=ctx.createLinearGradient(0,0,0,540);sky.addColorStop(0,'#64bcff');sky.addColorStop(.66,'#c2eafa');sky.addColorStop(1,'#f3f7d8');ctx.fillStyle=sky;ctx.fillRect(0,0,w,540);
+ ctx.fillStyle='#fff6';for(let i=0;i<16;i++){const base=(i*179-cameraX*.17)%(w+450);const x=(base+w+450)%(w+450)-100,y=70+(i%4)*36;ctx.beginPath();ctx.ellipse(x,y,40,17,0,0,7);ctx.ellipse(x+31,y-7,30,17,0,0,7);ctx.fill()}
+ ctx.fillStyle='#a5dfc5';for(let i=0;i<20;i++){const x=i*108-cameraX*.3;ctx.beginPath();ctx.moveTo(x-80,435);ctx.lineTo(x+40,325+(i%3)*23);ctx.lineTo(x+150,435);ctx.fill()}
+ ctx.fillStyle=levelIndex===2?'#55bb92':'#75c5a1';ctx.fillRect(0,430,w,110);
+ if(levelIndex!==2){for(let i=0;i<20;i++){const x=i*135-cameraX*.49;if(x<-140||x>w+120)continue;ctx.fillStyle='#85a6bd';ctx.fillRect(x,302-(i%3)*28,82,140);ctx.fillStyle='#d7eaf1';for(let j=0;j<3;j++)for(let k=0;k<3;k++)ctx.fillRect(x+12+j*21,313-(i%3)*28+k*33,10,14)}}
+ else{for(let i=0;i<25;i++){const x=i*105-cameraX*.58;if(x<-100||x>w+100)continue;ctx.fillStyle='#225e51';ctx.fillRect(x+28,376,13,66);ctx.fillStyle='#22a66f';ctx.beginPath();ctx.arc(x+35,366,32,0,7);ctx.fill()}}
+}
+function drawPlatforms(L){for(const p of L.platforms){const x=WX(p[0]);if(x>VIEW_W+20||x+p[2]<-20)continue;rounded(x,p[1],p[2],p[3],3,'#34516a');ctx.fillStyle='#7dedbd';ctx.fillRect(x,p[1],p[2],9);ctx.fillStyle='#234052';for(let i=18;i<p[2];i+=55)ctx.fillRect(x+i,p[1]+23,26,7)}
+ // Mostrar el peligro de caerse, sin reiniciar la aventura.
+ ctx.fillStyle='#173e59';ctx.fillRect(0,537,VIEW_W,3)}
+function drawCollectible(p){if(p.taken)return;let x=WX(p.x+14);if(x<-40||x>VIEW_W+40)return;const y=p.y+14+Math.sin(frameTime*5+p.x*.01)*5;ctx.save();ctx.shadowBlur=18;ctx.shadowColor='#ffe275';ctx.fillStyle='#facc4e';ctx.beginPath();ctx.arc(x,y,14,0,7);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#fff2a1';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#836411';ctx.font='bold 16px system-ui';ctx.textAlign='center';ctx.fillText('✦',x,y+5);ctx.restore()}
+function drawEnemies(e){const x=WX(e.x),y=e.y;if(x<-70||x>VIEW_W+70)return;ctx.save();ctx.shadowBlur=10;ctx.shadowColor='#ff7b7c';if(e.type==='smog'){ctx.fillStyle='#687a90';ctx.beginPath();ctx.arc(x+15,y+24,18,0,7);ctx.arc(x+33,y+19,18,0,7);ctx.arc(x+25,y+11,17,0,7);ctx.fill();ctx.fillStyle='#202939';ctx.font='21px system-ui';ctx.fillText('☁',x+12,y+31)}else if(e.type==='oil'){ctx.fillStyle='#202633';ctx.beginPath();ctx.ellipse(x+23,y+28,23,15,0,0,7);ctx.fill();ctx.font='27px system-ui';ctx.fillText('🛢',x+7,y+29)}else{rounded(x,y+10,46,28,6,'#b94e53');rounded(x+9,y+3,25,14,3,'#e2eeef');ctx.fillStyle='#182a42';ctx.beginPath();ctx.arc(x+11,y+38,7,0,7);ctx.arc(x+36,y+38,7,0,7);ctx.fill()}ctx.restore()}
+function drawGates(){for(let j=0;j<4;j++){const gx=gates[levelIndex][j],x=WX(gx);if(x<-90||x>VIEW_W+90)continue;const done=solved[levelIndex*4+j];ctx.save();ctx.globalAlpha=done?.6:1;ctx.fillStyle=done?'#077e67':'#074475';ctx.fillRect(x,242,16,228);ctx.fillStyle=done?'#4ff0aa':'#6ae7ff';ctx.fillRect(x+4,250,8,214);ctx.shadowColor=done?'#39f9b0':'#24d7ff';ctx.shadowBlur=done?9:23;ctx.strokeStyle=done?'#38f0ae':'#38dafa';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x,242);ctx.lineTo(x+15,242);ctx.lineTo(x+15,470);ctx.stroke();ctx.shadowBlur=0;rounded(x-55,206,124,32,10,done?'#086b59':'#0d4168');ctx.textAlign='center';ctx.font='bold 14px system-ui';ctx.fillStyle='#fff';ctx.fillText(done?'✓ ABIERTO':'🔒 4 PRUEBAS',x+7,227);ctx.restore()}}
+function drawPlayer(){const x=WX(player.x),y=player.y;ctx.save();if(invulnerable>0&&Math.floor(frameTime*12)%2===0)ctx.globalAlpha=.55;ctx.shadowColor='#0c98d0';ctx.shadowBlur=12;rounded(x+5,y+13,25,27,7,'#087bb8');ctx.shadowBlur=0;rounded(x+11,y,17,18,8,'#ffe3b0');ctx.fillStyle='#0d2a45';ctx.fillRect(x+18+(player.facing===1?3:-3),y+7,3,3);ctx.fillStyle='#38d896';ctx.fillRect(x+4,y+17,8,15);ctx.fillStyle='#14283c';ctx.fillRect(x+8,y+39,8,9);ctx.fillRect(x+23,y+39,9,9);ctx.restore()}
+function drawGoal(L){const x=WX(L.goal);if(x<-100||x>VIEW_W+90)return;ctx.fillStyle='#155f5e';ctx.fillRect(x,310,12,160);rounded(x+11,325,110,55,8,'#dffeed');ctx.fillStyle='#0b6556';ctx.font='bold 16px system-ui';ctx.fillText('🏁 META',x+16,351);ctx.font='12px system-ui';ctx.fillText('SOSTENIBLE',x+16,369)}
+function drawInfo(){rounded(14,15,Math.min(VIEW_W-28,300),40,14,'#062a45c9');ctx.fillStyle='#f3ffff';ctx.font='bold 17px system-ui';const names=['🏙 CIUDAD','🚆 FERROCARRIL','🌿 ECOZONA'];ctx.fillText(names[levelIndex],27,40);const done=solved.slice(levelIndex*4,levelIndex*4+4).filter(Boolean).length;rounded(Math.max(15,VIEW_W-154),17,138,35,12,'#062a45c9');ctx.fillStyle='#7cffe5';ctx.textAlign='center';ctx.font='bold 14px system-ui';ctx.fillText('PUERTAS '+done+'/4',VIEW_W-85,39);ctx.textAlign='left'}
+function render(){ctx.clearRect(0,0,VIEW_W,VIEW_H);const L=levels[levelIndex];drawSky();drawPlatforms(L);L.pickups.forEach(drawCollectible);L.enemies.forEach(drawEnemies);drawGates();drawGoal(L);drawPlayer();drawInfo()}
+function frame(t){const dt=Math.min(.033,Math.max(0,(t-last)/1000||0));last=t;update(dt);render();requestAnimationFrame(frame)}
+function resizeCanvas(){const r=$('canvasWrap').getBoundingClientRect();if(r.width<50||r.height<50)return;VIEW_W=clamp(Math.round(VIEW_H*r.width/r.height),330,1550);canvas.width=VIEW_W;canvas.height=VIEW_H;cameraX=clamp(cameraX,0,Math.max(0,levels[levelIndex].length-VIEW_W));render()}
+function bindHold(id,key){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keyState[key]=true;b.dataset.holding='true'});const off=e=>{if(e)e.preventDefault();keyState[key]=false;b.dataset.holding='false'};b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off)}
+bindHold('leftBtn','left');bindHold('rightBtn','right');
+$('jumpBtn').addEventListener('pointerdown',e=>{e.preventDefault();jump();$('jumpBtn').dataset.holding='true'});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])$('jumpBtn').addEventListener(event,()=>{$('jumpBtn').dataset.holding='false'});
+document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea,[contenteditable=true]'))return;if(['ArrowLeft','ArrowRight','ArrowUp','Space','KeyA','KeyD','KeyW'].includes(e.code)&&!e.repeat){if(!$('startOverlay').classList.contains('hidden')||!$('quizOverlay').classList.contains('hidden'))return;e.preventDefault();if(e.code==='ArrowLeft'||e.code==='KeyA')keyState.left=true;if(e.code==='ArrowRight'||e.code==='KeyD')keyState.right=true;if(['Space','ArrowUp','KeyW'].includes(e.code))jump()}else if(['ArrowLeft','ArrowRight','ArrowUp','Space'].includes(e.code)&&running&&!paused)e.preventDefault()});
+document.addEventListener('keyup',e=>{if(['ArrowLeft','KeyA'].includes(e.code))keyState.left=false;if(['ArrowRight','KeyD'].includes(e.code))keyState.right=false});
+window.addEventListener('blur',()=>{clearInput();if(running&&!paused&&!finished)pauseGame()});
+function pauseGame(){if(!running||paused||finished)return;showOverlay('pauseOverlay')}
+$('pauseBtn').addEventListener('click',()=>{if(running&&!paused)pauseGame();else if(running&&$('pauseOverlay').classList.contains('hidden')===false)resumePause()});
+function resumePause(){$('pauseOverlay').classList.add('hidden');paused=false;canvas.focus({preventScroll:true})}
+$('resumePauseBtn').addEventListener('click',resumePause);
+$('restartPauseBtn').addEventListener('click',()=>{if(confirm('¿Empezar una nueva aventura? Se borrará el progreso actual.'))start(false)});
+$('soundBtn').addEventListener('click',()=>{soundOn=!soundOn;$('soundBtn').textContent=soundOn?'🔊':'🔇';if(soundOn)sfx('coin')});
+$('fullBtn').addEventListener('click',async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch(e){toast('Usa la opción de pantalla completa del navegador')}setTimeout(resizeCanvas,180)});
+$('startBtn').addEventListener('click',()=>start(false));$('resumeBtn').addEventListener('click',()=>start(true));$('stageBtn').addEventListener('click',nextLevel);$('restartBtn').addEventListener('click',()=>start(false));$('reviewBtn').addEventListener('click',startReview);
+$('resumeBtn').classList.toggle('hidden',!savedGame());
+resizeCanvas();if(typeof ResizeObserver!=='undefined'){new ResizeObserver(resizeCanvas).observe($('canvasWrap'))}else window.addEventListener('resize',resizeCanvas);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
