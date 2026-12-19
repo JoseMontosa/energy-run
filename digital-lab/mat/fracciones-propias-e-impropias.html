@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fracciones propias e impropias</title>
+<style>
+:root{font:17px system-ui,sans-serif;color:#152540;background:#eff4ff}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at top,#e9dfff,transparent 60%),#eff4ff}
+main{width:min(100%,650px);background:white;border:1px solid #d8def1;border-radius:28px;padding:clamp(18px,5vw,42px);box-shadow:0 16px 46px #30235b19}
+h1{font-size:clamp(1.65rem,5vw,2.55rem);line-height:1.1;letter-spacing:-.045em;margin:0 0 12px}
+p{line-height:1.5;margin:10px 0}
+.stats{display:flex;justify-content:space-between;gap:12px;margin-top:24px;font-weight:700}
+progress{width:100%;height:12px;accent-color:#5133bd}
+.stage{text-align:center;background:#f3efff;border-radius:20px;margin:18px 0;padding:15px}
+.fraction{display:inline-grid;font-size:2.6rem;font-weight:800;line-height:1.12;font-variant-numeric:tabular-nums}
+.fraction span{padding:4px 16px}
+.fraction span:first-child{border-bottom:3px solid currentColor}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{font:inherit;font-weight:750;border:2px solid transparent;min-height:52px;padding:8px 12px;border-radius:12px;cursor:pointer}
+button:focus-visible{outline:3px solid #172f51;outline-offset:4px}
+.choice{background:#e9e2ff;color:#352185}
+.choice:hover:not(:disabled){border-color:#5133bd}
+.choice:disabled{cursor:default}
+.correct{background:#d9f5e5;color:#145235}
+.incorrect{background:#fce1e5;color:#8b1d32}
+.action{background:#5133bd;color:white;width:100%}
+#feedback{min-height:3em;font-weight:650}
+details{margin-top:20px;color:#382a66}
+summary{cursor:pointer;font-weight:700}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Fracciones propias e impropias</h1>
+<section id="game" aria-label="Partida">
+<p>¿Qué tipo de fracción ves? Elige una opción.</p>
+<div class="stats"><span id="round"></span><span id="score"></span></div>
+<progress id="progress" max="10" value="0" aria-label="Fracciones respondidas"></progress>
+<div class="stage">
+<div class="fraction" id="fraction" role="img"><span id="top"></span><span id="bottom"></span></div>
+</div>
+<div class="choices">
+<button class="choice" type="button" id="proper">Propia</button>
+<button class="choice" type="button" id="improper">Impropia</button>
+</div>
+<p id="feedback" role="status"></p>
+<button class="action" type="button" id="next" hidden>Siguiente</button>
+<details id="hint"><summary>Ver pista</summary>
+<p><strong>Propia:</strong> el número de arriba es menor que el de abajo. Vale menos de 1.</p>
+<p><strong>Impropia:</strong> el número de arriba es mayor que el de abajo. Vale más de 1.</p>
+</details>
+</section>
+<section id="end" hidden>
+<h2 id="result" tabindex="-1"></h2>
+<button class="action" type="button" id="restart">Jugar otra vez</button>
+</section>
+</main>
+<script>
+"use strict";
+const get = id => document.getElementById(id);
+const properButton = get("proper");
+const improperButton = get("improper");
+const nextButton = get("next");
+const feedback = get("feedback");
+const total = 10;
+let questions, index, score, answered;
+
+function shuffle(items) {
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  return items;
+}
+
+function start() {
+  const proper = [];
+  const improper = [];
+  for (let denominator = 2; denominator <= 12; denominator++) {
+    for (let numerator = 1; numerator <= 15; numerator++) {
+      if (numerator < denominator) proper.push([numerator, denominator]);
+      if (numerator > denominator) improper.push([numerator, denominator]);
+    }
+  }
+  questions = shuffle([...shuffle(proper).slice(0, 5), ...shuffle(improper).slice(0, 5)]);
+  index = 0;
+  score = 0;
+  get("progress").value = 0;
+  get("game").hidden = false;
+  get("end").hidden = true;
+  showQuestion();
+}
+
+function showQuestion() {
+  const [numerator, denominator] = questions[index];
+  get("round").textContent = `Ronda ${index + 1} de ${total}`;
+  get("score").textContent = `Aciertos: ${score}`;
+  get("top").textContent = numerator;
+  get("bottom").textContent = denominator;
+  get("fraction").setAttribute("aria-label", `Fracción: ${numerator} partido por ${denominator}`);
+  feedback.textContent = "";
+  get("hint").open = false;
+  nextButton.hidden = true;
+  for (const button of [properButton, improperButton]) {
+    button.disabled = false;
+    button.className = "choice";
+  }
+  answered = false;
+}
+
+function check(chosenButton) {
+  if (answered) return;
+  answered = true;
+  const [numerator, denominator] = questions[index];
+  const isProper = numerator < denominator;
+  const correctButton = isProper ? properButton : improperButton;
+  const correct = chosenButton === correctButton;
+  correctButton.classList.add("correct");
+  if (correct) score++;
+  else chosenButton.classList.add("incorrect");
+  properButton.disabled = true;
+  improperButton.disabled = true;
+  get("score").textContent = `Aciertos: ${score}`;
+  get("progress").value = index + 1;
+  const relation = isProper ? "menor" : "mayor";
+  const kind = isProper ? "propia" : "impropia";
+  feedback.textContent = `${correct ? "¡Correcto!" : "Revisa tu elección."} ${numerator} es ${relation} que ${denominator}. La fracción es ${kind}.`;
+  nextButton.textContent = index + 1 === total ? "Ver resultado" : "Siguiente";
+  nextButton.hidden = false;
+  nextButton.focus();
+}
+
+properButton.addEventListener("click", () => check(properButton));
+improperButton.addEventListener("click", () => check(improperButton));
+nextButton.addEventListener("click", () => {
+  if (!answered) return;
+  index++;
+  if (index === total) {
+    get("game").hidden = true;
+    get("end").hidden = false;
+    get("result").textContent = `Has acertado ${score} de ${total} fracciones.`;
+    get("result").focus();
+  } else {
+    showQuestion();
+    properButton.focus();
+  }
+});
+get("restart").addEventListener("click", () => {
+  start();
+  properButton.focus();
+});
+start();
+</script>
+</body>
+</html>
