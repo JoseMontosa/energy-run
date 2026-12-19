@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SdA2 - Reconstruye el problema</title>
+<style>
+:root{--bg:#0b1120;--panel:#1e293b;--panel2:#0f172a;--border:#334155;--text:#e2e8f0;--primary:#38bdf8;--ok:#4ade80;--danger:#f87171;--accent:#fcd34d;--hint:#f59e0b}
+*{box-sizing:border-box}
+body{font-family:"Segoe UI",Tahoma,Geneva,Verdana,sans-serif;background:var(--bg);color:var(--text);margin:0;padding:20px;display:flex;flex-direction:column;align-items:center}
+h1,h2,h3{color:var(--primary);text-align:center;margin-top:0}
+.screen{display:none;width:100%;max-width:950px;background:var(--panel);padding:30px;border-radius:12px;border:1px solid var(--border);box-shadow:0 10px 25px rgba(0,0,0,.45);margin-top:20px}
+.screen.active{display:block}
+button{background:var(--primary);color:#0f172a;font-weight:700;border:0;padding:12px 20px;border-radius:7px;font-size:1.05rem;margin:8px;cursor:pointer}
+button:hover{filter:brightness(1.08)}
+button:disabled{background:#64748b;cursor:not-allowed;filter:none}
+.action-btn{background:var(--ok)}
+.hint-btn{background:var(--hint);color:#fff;font-size:.92rem;padding:9px 15px}
+.problem-text{font-size:1.2rem;background:var(--panel2);padding:20px;border-left:4px solid var(--primary);border-radius:5px;line-height:1.55;margin-bottom:18px}
+.solution-box{background:#052e16;border:1px solid #166534;color:#bbf7d0;padding:14px;border-radius:7px;margin:12px 0;font-weight:700}
+.input-group{margin:14px 0}
+.input-group label{display:block;font-weight:700;color:var(--accent);margin-bottom:6px}
+input[type=text]{width:100%;padding:11px;font-size:1.08rem;background:var(--panel2);color:#fff;border:1px solid var(--border);border-radius:6px}
+.readonly-num{width:130px!important;text-align:center;font-size:1.3rem!important;font-weight:700}
+.msg{min-height:26px;text-align:center;font-weight:700;margin:14px 0;font-size:1.08rem}
+.error{color:var(--danger)} .success{color:var(--ok)}
+.progress-hud{display:none;justify-content:space-between;align-items:center;width:100%;max-width:950px;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.hud-item{font-size:1.05rem;font-weight:700;background:var(--panel);padding:8px 14px;border-radius:6px;border:1px solid var(--border);color:var(--ok)}
+.score-hud{color:var(--accent)}
+.phase-indicator{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:18px;background:var(--panel2);padding:10px;border-radius:7px}
+.phase-step{color:#64748b;font-weight:700;font-size:.82rem;padding:6px 8px;border-radius:4px;flex:1;text-align:center;min-width:105px}
+.phase-step.active{background:var(--primary);color:#0f172a}.phase-step.done{color:var(--ok)}
+.hint-box{display:none;background:#451a03;border:1px solid #b45309;color:#fde68a;padding:11px;border-radius:6px;margin:12px 0;font-style:italic}
+.keypad{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;max-width:470px;margin:14px auto}
+.keypad button{margin:0;padding:14px 0;background:var(--panel2);color:#fff;border:1px solid var(--border);font-size:1.25rem}
+.keypad button.ctrl{background:#7f1d1d;color:#fecaca}
+.num-row{display:flex;gap:14px;justify-content:center;align-items:end;flex-wrap:wrap;margin:12px 0}
+.num-card{background:var(--panel2);padding:12px;border:1px solid var(--border);border-radius:7px;min-width:180px;text-align:center}
+.num-card label{display:block;color:var(--accent);font-weight:700;margin-bottom:7px}
+.choice-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.choice-row button{background:#1d4ed8;color:white}
+.choice-row button.selected{outline:3px solid var(--accent)}
+.stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:18px}
+.stat-card{background:var(--panel2);padding:15px;border:1px solid var(--border);border-radius:7px;text-align:center}
+.stat-value{font-size:1.45rem;color:var(--primary);font-weight:700;margin-top:5px}
+@media(max-width:650px){body{padding:10px}.screen{padding:18px}.phase-step{min-width:30%;font-size:.72rem}.stats-grid{grid-template-columns:1fr}.keypad{grid-template-columns:repeat(5,1fr)}}
+</style>
+</head>
+<body>
+<div class="progress-hud" id="hud">
+  <div class="hud-item" id="probNum">PROBLEMA 1 / 6</div>
+  <div class="hud-item score-hud" id="probScore">RENDIMIENTO: 100%</div>
+  <button onclick="toggleAudio()" style="margin:0;padding:8px 12px;font-size:.9rem">Sonido: <span id="sndStatus">ON</span></button>
+</div>
+
+<div id="screenIntro" class="screen active">
+  <h1>🧩 RECONSTRUYE EL PROBLEMA</h1>
+  <h2>La solución ya existe. Descubre qué falta.</h2>
+  <div class="problem-text" style="font-size:1.05rem;border-color:var(--ok)">
+    <p>En cada misión recibirás un <strong>enunciado incompleto</strong> y su <strong>solución</strong>.</p>
+    <ol>
+      <li><strong>LEO</strong> el enunciado y la solución.</li>
+      <li><strong>INTERPRETO</strong> qué me dice la solución.</li>
+      <li><strong>IDENTIFICO</strong> qué información falta.</li>
+      <li><strong>RAZONO</strong> qué valores pueden funcionar.</li>
+      <li><strong>COMPLETO</strong> el enunciado.</li>
+      <li><strong>COMPRUEBO</strong> que el problema reconstruido produce la solución.</li>
+    </ol>
+    <p style="color:var(--danger);font-weight:700">Los errores restan puntos de forma irreversible.</p>
+    <p style="color:var(--hint);font-weight:700">Las pistas ayudan, pero también reducen el rendimiento.</p>
+    <p style="color:var(--accent);font-weight:700">Necesitas al menos un 80% en cada problema. Los no superados volverán al final con otra variante.</p>
+  </div>
+  <center><button onclick="startTraining()">COMENZAR</button></center>
+</div>
+
+<div id="screenGame" class="screen">
+  <div class="phase-indicator">
+    <div class="phase-step" id="ind_1">1 LEO</div>
+    <div class="phase-step" id="ind_2">2 INTERPRETO</div>
+    <div class="phase-step" id="ind_3">3 QUÉ FALTA</div>
+    <div class="phase-step" id="ind_4">4 RAZONO</div>
+    <div class="phase-step" id="ind_5">5 COMPLETO</div>
+    <div class="phase-step" id="ind_6">6 COMPRUEBO</div>
+  </div>
+  <button id="btnShowText" onclick="toggleProblemText()" style="display:none;font-size:.82rem;margin-top:-8px">VER ENUNCIADO</button>
+  <div class="problem-text" id="problemText"></div>
+  <div id="workspace"></div>
+  <div style="display:flex;justify-content:center"><button id="btnHint" class="hint-btn" onclick="useHint()">💡 PISTA (-3 %)</button></div>
+  <div class="hint-box" id="hintBox"></div>
+  <div class="msg" id="msgArea"></div>
+  <center><button id="btnAction" class="action-btn" onclick="processPhase()">CONTINUAR</button></center>
+</div>
+
+<div id="screenProbResult" class="screen">
+  <h1 id="probResultTitle"></h1>
+  <div class="problem-text" id="probResultMsg" style="text-align:center"></div>
+  <center><button onclick="nextQueue()">CONTINUAR ENTRENAMIENTO</button></center>
+</div>
+
+<div id="screenFinal" class="screen">
+  <h1>📊 INFORME DE RECONSTRUCCIÓN DE PROBLEMAS</h1>
+  <div id="finalReportContent"></div>
+</div>
+
+<script>
+let scormAPI = null;
+function findAPI(win) {
+    let attempts = 0;
+    while ((win.API == null) && (win.parent != null) && (win.parent != win)) {
+        attempts++;
+        if (attempts > 7) return null;
+        win = win.parent;
+    }
+    return win.API;
+}
+function initSCORM() {
+    scormAPI = findAPI(window);
+    if (scormAPI) {
+        scormAPI.LMSInitialize("");
+        scormAPI.LMSSetValue("cmi.core.lesson_status", "incomplete");
+    }
+}
+function setScore(score) {
+    if (scormAPI) {
+        scormAPI.LMSSetValue("cmi.core.score.raw", score);
+        scormAPI.LMSSetValue("cmi.core.score.min", "0");
+        scormAPI.LMSSetValue("cmi.core.score.max", "100");
+        if (score >= 80) scormAPI.LMSSetValue("cmi.core.lesson_status", "passed");
+        else scormAPI.LMSSetValue("cmi.core.lesson_status", "failed");
+        scormAPI.LMSCommit("");
+    }
+}
+function setSuspendData(data) {
+    if (scormAPI) {
+        scormAPI.LMSSetValue("cmi.suspend_data", data);
+        scormAPI.LMSCommit("");
+    }
+}
+function finishSCORM() { if (scormAPI) scormAPI.LMSFinish(""); }
+window.onload = initSCORM;
+window.onunload = finishSCORM;
+
+</script>
+<script>
+let audioCtx=null,soundOn=true;
+function initAudio(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)()}
+function toggleAudio(){soundOn=!soundOn;document.getElementById('sndStatus').innerText=soundOn?'ON':'OFF'}
+function playTone(f,t,d){if(!soundOn||!audioCtx)return;try{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=t;o.frequency.setValueAtTime(f,audioCtx.currentTime);g.gain.setValueAtTime(.08,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+d);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d)}catch(e){}}
+const sndCorrect=()=>{playTone(600,'sine',.1);setTimeout(()=>playTone(800,'sine',.18),100)};
+const sndError=()=>playTone(210,'sawtooth',.25);
+const sndPhase=()=>playTone(500,'triangle',.1);
+const sndPass=()=>{playTone(450,'square',.1);setTimeout(()=>playTone(650,'square',.1),100);setTimeout(()=>playTone(850,'square',.25),200)};
+const sndFail=()=>{playTone(300,'sawtooth',.25);setTimeout(()=>playTone(190,'sawtooth',.35),250)};
+const sndHint=()=>playTone(700,'sine',.12);
+const sndKey=()=>playTone(440,'sine',.04);
+
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){let t=b;b=a%b;a=t}return a}
+function lcm(a,b){return Math.abs(a*b)/gcd(a,b)}
+function normalizeText(s){return String(s||'').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9\s]/g," ").replace(/\s+/g," ").trim()}
+function containsGroups(text,groups,minGroups=groups.length){
+  const t=normalizeText(text);let hit=0;
+  for(const group of groups){if(group.some(w=>t.includes(normalizeText(w))))hit++}
+  return hit>=minGroups
+}
+function exactNum(v,expected){const n=parseInt(v,10);return Number.isInteger(n)&&n===expected}
+function variantByAttempt(arr,attempt){return arr[(attempt-1)%arr.length]}
+
+const problemTemplates=[
+{
+ id:1,
+ variants:[
+  {total:35,low:30,high:40,a:5,b:7},
+  {total:42,low:40,high:50,a:6,b:7},
+  {total:30,low:25,high:35,a:5,b:6}
+ ],
+ gen(attempt){const v=variantByAttempt(this.variants,attempt);return{
+  title:"Agrupaciones exactas",
+  text:`Un bote contiene entre ${v.low} y ${v.high} canicas. Si las contamos de [ ? ] en [ ? ] o de [ ? ] en [ ? ], no sobra ninguna. ¿Cuántas canicas hay en el bote?`,
+  solution:`En el bote hay ${v.total} canicas.`,
+  interpretationGroups:[[String(v.total)],["canica","canicas","cantidad","total"]],
+  missingGroups:[["numero","numeros","cantidad","cantidades","divisor","divisores"],["contar","cuentan","grupo","grupos","agrupar"]],
+  reason:{kind:"pair",labels:["Primer número","Segundo número"],check:(x,y)=>x>1&&y>1&&x!==y&&v.total%x===0&&v.total%y===0},
+  complete:{kind:"pairRepeat",labels:["Primer número","Segundo número"],check:(x,y)=>x>1&&y>1&&x!==y&&v.total%x===0&&v.total%y===0},
+  check:{kind:"divisionPair",total:v.total,getPair:()=>phaseData.completeVals},
+  hints:[
+   ["Lee el enunciado y fíjate también en la solución.","La solución te dice cuántas canicas hay realmente.","Los huecos deben permitir contar todas las canicas sin que sobre ninguna."],
+   ["Busca el número que aparece en la solución.","Relaciona ese número con las canicas del bote.","Piensa qué debe cumplirse para poder agruparlas exactamente."],
+   ["Localiza los cuatro huecos del enunciado.","En realidad faltan dos cantidades que se repiten: de ___ en ___ y de ___ en ___.","Esas cantidades deben ser divisores exactos del total."],
+   ["Piensa qué números dividen exactamente al total.","Busca dos divisores distintos mayores que 1.","Comprueba mentalmente si al dividir el total entre cada número el resto es 0."],
+   ["Usa los dos valores que ya has demostrado que funcionan.","Cada valor debe repetirse en su expresión: de n en n.","No cambies los valores entre RAZONO y COMPLETO."],
+   ["Divide el total entre cada valor elegido.","Las dos divisiones deben ser exactas.","Si no hay resto en ninguna de las dos, el enunciado reconstruido es coherente."]
+  ]
+ }}
+},
+{
+ id:2,
+ variants:[
+  {target:15,a:3,b:5,max:10},
+  {target:21,a:3,b:7,max:10},
+  {target:35,a:5,b:7,max:10}
+ ],
+ gen(attempt){const v=variantByAttempt(this.variants,attempt);return{
+  title:"Coincidencias periódicas",
+  text:`Eva y Miguel comienzan hoy una partida online. Eva se conecta cada [ ? ] días y Miguel cada [ ? ] días. Las dos frecuencias son números primos distintos menores que ${v.max}. ¿Cada cuánto vuelven a coincidir?`,
+  solution:`Sus avatares vuelven a coincidir cada ${v.target} días.`,
+  interpretationGroups:[[String(v.target)],["dia","dias","coinciden","coincidir"]],
+  missingGroups:[["dia","dias","frecuencia","frecuencias","numero","numeros"],["eva","miguel","cada"]],
+  reason:{kind:"pair",labels:["Días de Eva","Días de Miguel"],check:(x,y)=>x!==y&&x>1&&y>1&&x<v.max&&y<v.max&&isPrime(x)&&isPrime(y)&&lcm(x,y)===v.target},
+  complete:{kind:"pairRepeat",labels:["Eva: cada ... días","Miguel: cada ... días"],check:(x,y)=>x!==y&&x>1&&y>1&&x<v.max&&y<v.max&&isPrime(x)&&isPrime(y)&&lcm(x,y)===v.target},
+  check:{kind:"lcm",target:v.target,getPair:()=>phaseData.completeVals},
+  hints:[
+   ["Lee las frecuencias que faltan y la solución final.","La solución indica el primer día en que vuelven a coincidir.","Las dos frecuencias deben ser números primos distintos."],
+   ["Fíjate en el número de días de la solución.","Ese número debe ser múltiplo de las dos frecuencias.","Además debe ser la primera coincidencia común."],
+   ["Faltan las dos frecuencias de conexión.","Son dos números primos distintos menores que el límite indicado.","Debes reconstruir cuántos días pasan entre conexiones de cada jugador."],
+   ["Busca dos números primos cuyo mínimo común múltiplo sea el de la solución.","No basta con que ambos dividan al resultado: la primera coincidencia debe ser exactamente esa.","Prueba con factores primos del número de la solución."],
+   ["Introduce las dos frecuencias que ya has razonado.","El orden entre Eva y Miguel puede intercambiarse si ambas condiciones se cumplen.","Lee el enunciado completo antes de validar."],
+   ["Calcula el m.c.m. de las dos frecuencias elegidas.","Ese m.c.m. debe coincidir exactamente con la solución.","Si el m.c.m. es menor o mayor, los datos reconstruidos no son válidos."]
+  ]
+ }}
+},
+{
+ id:3,
+ variants:[
+  {prefix:37896,digit:0,divs:[2,3,5],whole:378960},
+  {prefix:1248,digit:0,divs:[2,3,5],whole:12480},
+  {prefix:5412,digit:0,divs:[2,3,5],whole:54120}
+ ],
+ gen(attempt){const v=variantByAttempt(this.variants,attempt);return{
+  title:"Criterios de divisibilidad",
+  text:`Añade una cifra al final del número ${v.prefix} para que el número resultante sea divisible por 2, por 3 y por 5.`,
+  solution:`El número completo es ${v.whole}.`,
+  interpretationGroups:[[String(v.whole)],["numero","cifra","completo","resultante"]],
+  missingGroups:[["cifra","digito","numero"],["final","falta","anadir","añadir"]],
+  reason:{kind:"single",labels:["Cifra que falta"],check:(x)=>Number.isInteger(x)&&x>=0&&x<=9&&[...v.divs].every(d=>Number(String(v.prefix)+String(x))%d===0)},
+  complete:{kind:"singleWhole",label:"Número completo",check:(x)=>x===v.whole},
+  check:{kind:"remainders",whole:v.whole,divs:v.divs},
+  hints:[
+   ["Lee qué cifra falta y observa la solución completa.","La solución muestra exactamente cómo queda el número.","La cifra añadida debe cumplir tres criterios de divisibilidad a la vez."],
+   ["Compara el número inicial con el número de la solución.","Fíjate en la última cifra que aparece en la solución.","Comprueba que el número completo cumple los tres criterios."],
+   ["Solo falta una cifra al final.","No falta una operación ni una palabra.","Debes identificar el dígito añadido."],
+   ["Para ser divisible por 5, la última cifra está muy limitada.","Además debe ser par para ser divisible por 2.","Comprueba también que la suma de cifras sea múltiplo de 3."],
+   ["Construye el número completo usando todas sus cifras.","No escribas solo la cifra añadida.","El número debe coincidir con todas las condiciones."],
+   ["Calcula el resto al dividir el número entre 2, 3 y 5.","Los tres restos deben ser iguales.","Si el número es divisible exactamente, el resto debe ser 0."]
+  ]
+ }}
+},
+{
+ id:4,
+ variants:[
+  {boxes1:7,each1:3,boxes2:3,each2:7,total:21},
+  {boxes1:8,each1:4,boxes2:4,each2:8,total:32},
+  {boxes1:6,each1:5,boxes2:5,each2:6,total:30}
+ ],
+ gen(attempt){const v=variantByAttempt(this.variants,attempt);return{
+  title:"Reconstruir el total",
+  text:`Javi quiere guardar [ ? ] botones en varias cajas, sin que sobre ninguno. Una posibilidad es usar ${v.boxes1} cajas con ${v.each1} botones en cada una. Otra posibilidad es usar ${v.boxes2} cajas con ${v.each2} botones en cada una. ¿Cuántos botones tiene Javi?`,
+  solution:`Javi tiene ${v.total} botones.`,
+  interpretationGroups:[[String(v.total)],["boton","botones","total","tiene"]],
+  missingGroups:[["boton","botones","total","cantidad","numero"],["falta","hueco"]],
+  reason:{kind:"single",labels:["Total deducido"],check:(x)=>x===v.total},
+  complete:{kind:"singleWhole",label:"Número de botones",check:(x)=>x===v.total},
+  check:{kind:"products",a:[v.boxes1,v.each1],b:[v.boxes2,v.each2],target:v.total},
+  hints:[
+   ["Lee las dos formas de colocar los botones.","Ambas agrupaciones representan la misma cantidad total.","La solución confirma cuál es ese total."],
+   ["Fíjate en el número de botones que aparece en la solución.","Ese total debe poder formarse de las dos maneras descritas.","Multiplicar cajas por botones por caja debe dar el mismo resultado."],
+   ["Falta la cantidad total de botones.","No faltan las cantidades de cajas ni los botones por caja.","El hueco inicial debe ser el total."],
+   ["Calcula cajas × botones por caja en una de las dos opciones.","Haz lo mismo con la otra opción.","Los dos productos deben coincidir."],
+   ["Introduce el total que has deducido.","Ese número debe hacer verdadero todo el enunciado.","No cambies el resultado entre RAZONO y COMPLETO."],
+   ["Calcula los dos productos indicados.","Ambos deben dar el mismo total.","Si coinciden con la solución, la reconstrucción es correcta."]
+  ]
+ }}
+},
+{
+ id:5,
+ variants:[
+  {coins:[1,2,5,10],price:10},
+  {coins:[1,2,4,8],price:8},
+  {coins:[1,3,5,15],price:15}
+ ],
+ gen(attempt){const v=variantByAttempt(this.variants,attempt);return{
+  title:"Pago exacto con una sola clase",
+  text:`Blanca quiere pagar exactamente [ ? ] € en una máquina usando siempre el mismo tipo de moneda o billete. Puede hacerlo usando piezas de ${v.coins.join(", ")} €. El importe es el menor precio positivo que permite pagar exactamente con cualquiera de esas cantidades. ¿Cuánto cuesta?`,
+  solution:`El precio es ${v.price} €.`,
+  interpretationGroups:[[String(v.price)],["euro","euros","precio","cuesta","importe"]],
+  missingGroups:[["precio","importe","euros","cantidad","numero"],["falta","hueco","pagar"]],
+  reason:{kind:"single",labels:["Precio posible"],check:(x)=>x===v.price&&v.coins.every(c=>x%c===0)},
+  complete:{kind:"singleWhole",label:"Precio del aparcamiento (€)",check:(x)=>x===v.price},
+  check:{kind:"commonMultiple",target:v.price,coins:v.coins},
+  hints:[
+   ["Lee los tipos de moneda o billete y la solución.","El precio debe poder pagarse exactamente usando solo una clase cada vez.","La solución indica el menor importe que cumple todo."],
+   ["El precio es múltiplo de cada cantidad disponible.","Debe ser común a todas.","Además buscamos el menor múltiplo común positivo."],
+   ["Falta el precio exacto de la máquina.","No faltan las denominaciones disponibles.","El hueco debe contener un importe en euros."],
+   ["Busca el menor múltiplo común de todas las cantidades.","Comprueba una por una si dividen exactamente al precio.","El primer valor positivo que sirve para todas es el que necesitas."],
+   ["Introduce el precio que has demostrado que funciona.","Debe ser divisible por todas las cantidades disponibles.","No uses un múltiplo común mayor si el enunciado pide el menor."],
+   ["Divide el precio entre cada denominación.","Todas las divisiones deben ser exactas.","Si alguna deja resto, el precio reconstruido no cumple la solución."]
+  ]
+ }}
+},
+{
+ id:6,
+ variants:[
+  {total:54,a:6,b:9,low:50,high:60},
+  {total:72,a:8,b:9,low:70,high:80},
+  {total:45,a:5,b:9,low:40,high:50}
+ ],
+ gen(attempt){const v=variantByAttempt(this.variants,attempt);return{
+  title:"Reconstrucción integrada",
+  text:`En una caja hay entre ${v.low} y ${v.high} fichas. Se pueden repartir exactamente en grupos de [ ? ] fichas y también en grupos de [ ? ] fichas. El primer número es ${v.a%2===0?"par":"impar"} y el segundo es ${v.b%2===0?"par":"impar"}. ¿Cuántas fichas hay?`,
+  solution:`Hay ${v.total} fichas.`,
+  interpretationGroups:[[String(v.total)],["ficha","fichas","total","hay"]],
+  missingGroups:[["grupo","grupos","numero","numeros","cantidad","cantidades"],["ficha","fichas","repartir"]],
+  reason:{kind:"pair",labels:["Primer tamaño de grupo","Segundo tamaño de grupo"],check:(x,y)=>x===v.a&&y===v.b},
+  complete:{kind:"pairRepeat",labels:["Primer hueco","Segundo hueco"],check:(x,y)=>x===v.a&&y===v.b},
+  check:{kind:"divisionPair",total:v.total,getPair:()=>phaseData.completeVals},
+  hints:[
+   ["Lee el intervalo, los dos huecos y la solución.","La solución fija el total de fichas.","Los dos tamaños de grupo deben dividir exactamente al total."],
+   ["Fíjate en el total de la solución.","Los tamaños de grupo tienen condiciones de paridad.","Además deben permitir repartos exactos."],
+   ["Faltan los dos tamaños de grupo.","No falta el total: ya aparece en la solución.","Debes encontrar qué cantidades completan los dos huecos."],
+   ["Busca divisores del total que cumplan las condiciones de paridad.","Respeta el orden: primer hueco y segundo hueco.","Comprueba que ambos dividan exactamente al total."],
+   ["Usa exactamente los dos tamaños de grupo razonados.","Cada hueco corresponde a una de las condiciones del enunciado.","Lee el problema completo antes de validar."],
+   ["Divide el total entre cada tamaño de grupo.","Las dos divisiones deben ser exactas.","Si ambos cocientes son enteros, los datos reconstruidos encajan."]
+  ]
+ }}
+}
+];
+
+function isPrime(n){if(n<2)return false;for(let i=2;i*i<=n;i++)if(n%i===0)return false;return true}
+
+let queue=[],currP=null,pScore=100,currentPhase=1,hintState=0;
+let activeNumInput=null;
+let phaseData={reasonVals:[],completeVals:[]};
+let globalStats={interpretacion:[],identificacion:[],razonamiento:[],completado:[],comprobacion:[],pistasCount:0,pistasPenalty:0,probScores:{}};
+
+function initQueue(){
+ queue=problemTemplates.map((tpl,i)=>({tpl,attempt:1,originalIndex:i+1}));
+ globalStats={interpretacion:[],identificacion:[],razonamiento:[],completado:[],comprobacion:[],pistasCount:0,pistasPenalty:0,probScores:{}};
+}
+function startTraining(){initAudio();initQueue();document.getElementById('screenIntro').classList.remove('active');document.getElementById('hud').style.display='flex';loadProblemFromQueue()}
+function loadProblemFromQueue(){
+ if(queue.length===0){finishGlobal();return}
+ const item=queue[0];currP=item.tpl.gen(item.attempt);currP.meta=item;pScore=100;currentPhase=1;hintState=0;activeNumInput=null;phaseData={reasonVals:[],completeVals:[]};
+ document.getElementById('probNum').innerText=`PROBLEMA ${item.originalIndex} / 6${item.attempt>1?` (Intento ${item.attempt})`:''}`;
+ document.getElementById('screenProbResult').classList.remove('active');document.getElementById('screenGame').classList.add('active');
+ updateHUD();renderPhase()
+}
+function updateHUD(){
+ document.getElementById('probScore').innerText=`RENDIMIENTO: ${pScore}%`;
+ document.getElementById('probScore').style.color=pScore<80?'var(--danger)':'var(--accent)';
+ for(let i=1;i<=6;i++){const e=document.getElementById(`ind_${i}`);e.className='phase-step';if(i<currentPhase)e.classList.add('done');if(i===currentPhase)e.classList.add('active')}
+}
+function penalize(points,cat){pScore=Math.max(0,pScore-points);if(!currP.stats)currP.stats={};currP.stats[cat]=(currP.stats[cat]||0)-points;updateHUD()}
+function resetHint(){hintState=0;const b=document.getElementById('btnHint');b.innerText='💡 PISTA (-3 %)';b.disabled=false;const h=document.getElementById('hintBox');h.style.display='none';h.innerHTML=''}
+function useHint(){
+ if(hintState>=3)return;sndHint();
+ const penalties=[3,5,10],pen=penalties[hintState];pScore=Math.max(0,pScore-pen);globalStats.pistasCount++;globalStats.pistasPenalty+=pen;updateHUD();
+ const h=document.getElementById('hintBox');h.innerHTML=currP.hints[currentPhase-1][hintState];h.style.display='block';hintState++;
+ const b=document.getElementById('btnHint');if(hintState===1)b.innerText='💡 OTRA PISTA (-5 %)';else if(hintState===2)b.innerText='💡 ÚLTIMA PISTA (-10 %)';else{b.innerText='💡 PISTAS AGOTADAS';b.disabled=true}
+}
+function toggleProblemText(){const e=document.getElementById('problemText'),b=document.getElementById('btnShowText');if(e.style.display==='none'){e.style.display='block';b.innerText='OCULTAR ENUNCIADO'}else{e.style.display='none';b.innerText='VER ENUNCIADO'}}
+function setProblemText(){
+ document.getElementById('problemText').innerHTML=`<strong>${currP.title}</strong><br><br>${currP.text}<div class="solution-box">SOLUCIÓN DADA: ${currP.solution}</div>`;
+ document.getElementById('problemText').style.display='block';document.getElementById('btnShowText').style.display=currentPhase===1?'none':'inline-block';document.getElementById('btnShowText').innerText='OCULTAR ENUNCIADO'
+}
+function createNumInput(id,label){
+ return `<div class="num-card"><label>${label}</label><input id="${id}" class="readonly-num" type="text" readonly inputmode="none" onclick="activateNum('${id}')"></div>`
+}
+function keypadHtml(){
+ return `<div class="keypad">
+ ${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button type="button" onclick="numKey('${n}')">${n}</button>`).join('')}
+ <button type="button" class="ctrl" onclick="numKey('DEL')">⌫</button>
+ <button type="button" class="ctrl" onclick="numKey('C')">C</button>
+ </div><p style="text-align:center;font-size:.9rem;color:#94a3b8">Pulsa primero el campo que quieres completar y después usa el teclado.</p>`
+}
+function activateNum(id){activeNumInput=document.getElementById(id);document.querySelectorAll('.readonly-num').forEach(e=>e.style.outline='none');activeNumInput.style.outline='3px solid var(--primary)'}
+function numKey(v){sndKey();if(!activeNumInput)return;if(v==='C')activeNumInput.value='';else if(v==='DEL')activeNumInput.value=activeNumInput.value.slice(0,-1);else activeNumInput.value+=v}
+function getInt(id){const e=document.getElementById(id);if(!e||e.value==='')return null;const n=parseInt(e.value,10);return Number.isInteger(n)?n:null}
+
+function renderReason(){
+ const r=currP.reason;
+ if(r.kind==='single')return `<p>Introduce el valor que crees que puede ocupar el dato que falta y valida tu razonamiento.</p><div class="num-row">${createNumInput('r1',r.labels[0])}</div>${keypadHtml()}`;
+ if(r.kind==='pair')return `<p>Introduce los dos valores que cumplen las condiciones matemáticas del problema.</p><div class="num-row">${createNumInput('r1',r.labels[0])}${createNumInput('r2',r.labels[1])}</div>${keypadHtml()}`;
+ return ''
+}
+function renderComplete(){
+ const c=currP.complete;
+ if(c.kind==='singleWhole')return `<p>Completa ahora el dato que falta en el enunciado.</p><div class="num-row">${createNumInput('c1',c.label)}</div>${keypadHtml()}`;
+ if(c.kind==='pairRepeat')return `<p>Rellena los dos huecos del enunciado con los valores que has deducido.</p><div class="num-row">${createNumInput('c1',c.labels[0])}${createNumInput('c2',c.labels[1])}</div>${keypadHtml()}`;
+ return ''
+}
+function renderCheck(){
+ const c=currP.check;
+ if(c.kind==='divisionPair'){
+  const [a,b]=c.getPair();return `<p>Comprueba tus datos haciendo las dos divisiones.</p><div class="num-row">${createNumInput('k1',`${c.total} ÷ ${a} =`)}${createNumInput('k2',`${c.total} ÷ ${b} =`)}</div>${keypadHtml()}`
+ }
+ if(c.kind==='lcm'){
+  const [a,b]=c.getPair();return `<p>Calcula el mínimo común múltiplo de los dos valores elegidos.</p><div class="num-row">${createNumInput('k1',`m.c.m.(${a}, ${b}) =`)}</div>${keypadHtml()}`
+ }
+ if(c.kind==='remainders'){
+  return `<p>Comprueba los restos de las divisiones. Si es divisible exactamente, el resto debe ser 0.</p><div class="num-row">${c.divs.map((d,i)=>createNumInput(`k${i+1}`,`${c.whole} ÷ ${d}: resto`)).join('')}</div>${keypadHtml()}`
+ }
+ if(c.kind==='products'){
+  return `<p>Comprueba que las dos agrupaciones producen el mismo total.</p><div class="num-row">${createNumInput('k1',`${c.a[0]} × ${c.a[1]} =`)}${createNumInput('k2',`${c.b[0]} × ${c.b[1]} =`)}</div>${keypadHtml()}`
+ }
+ if(c.kind==='commonMultiple'){
+  return `<p>Comprueba que el precio es divisible exactamente por todas las cantidades disponibles.</p><div class="num-row">${c.coins.map((d,i)=>createNumInput(`k${i+1}`,`${c.target} ÷ ${d} =`)).join('')}</div>${keypadHtml()}`
+ }
+ return ''
+}
+function renderPhase(){
+ const ws=document.getElementById('workspace'),msg=document.getElementById('msgArea'),btn=document.getElementById('btnAction');msg.innerHTML='';resetHint();setProblemText();activeNumInput=null;
+ if(currentPhase===1){ws.innerHTML=`<h3>FASE 1: LEO</h3><p>Lee con atención el enunciado incompleto y la solución dada.</p>`;btn.innerText='✅ LO HE LEÍDO'}
+ else if(currentPhase===2){ws.innerHTML=`<h3>FASE 2: INTERPRETO LA SOLUCIÓN</h3><div class="input-group"><label>¿Qué información te da la solución?</label><input type="text" id="txtInterpret" placeholder="Escríbelo con tus palabras..."></div>`;btn.innerText='VALIDAR INTERPRETACIÓN'}
+ else if(currentPhase===3){ws.innerHTML=`<h3>FASE 3: IDENTIFICO QUÉ FALTA</h3><div class="input-group"><label>¿Qué dato, cifra o condición falta en el enunciado?</label><input type="text" id="txtMissing" placeholder="Explícalo con tus palabras..."></div>`;btn.innerText='VALIDAR'}
+ else if(currentPhase===4){ws.innerHTML=`<h3>FASE 4: RAZONO LOS POSIBLES VALORES</h3>${renderReason()}`;btn.innerText='VALIDAR RAZONAMIENTO';setTimeout(()=>{const e=document.getElementById('r1');if(e)activateNum('r1')},50)}
+ else if(currentPhase===5){ws.innerHTML=`<h3>FASE 5: COMPLETO EL ENUNCIADO</h3>${renderComplete()}`;btn.innerText='VALIDAR ENUNCIADO';setTimeout(()=>{const e=document.getElementById('c1');if(e)activateNum('c1')},50)}
+ else if(currentPhase===6){ws.innerHTML=`<h3>FASE 6: COMPRUEBO</h3>${renderCheck()}`;btn.innerText='COMPROBAR Y FINALIZAR';setTimeout(()=>{const e=document.getElementById('k1');if(e)activateNum('k1')},50)}
+ updateHUD()
+}
+function advance(){sndPhase();currentPhase++;renderPhase()}
+function processPhase(){
+ const msg=document.getElementById('msgArea');
+ if(currentPhase===1){advance();return}
+ if(currentPhase===2){
+  const t=document.getElementById('txtInterpret').value.trim();if(!t)return;
+  if(containsGroups(t,currP.interpretationGroups)){advance()}else{sndError();penalize(15,'interpretacion');msg.innerHTML='<span class="error">La explicación no refleja todavía la información principal de la solución. Relee la solución dada.</span>'}
+  return
+ }
+ if(currentPhase===3){
+  const t=document.getElementById('txtMissing').value.trim();if(!t)return;
+  if(containsGroups(t,currP.missingGroups,1)){advance()}else{sndError();penalize(10,'identificacion');msg.innerHTML='<span class="error">No queda claro qué información falta. Localiza los huecos del enunciado y descríbelos.</span>'}
+  return
+ }
+ if(currentPhase===4){
+  const r=currP.reason;let ok=false;
+  if(r.kind==='single'){const x=getInt('r1');if(x===null)return;ok=r.check(x);if(ok)phaseData.reasonVals=[x]}
+  else if(r.kind==='pair'){const x=getInt('r1'),y=getInt('r2');if(x===null||y===null)return;ok=r.check(x,y);if(ok)phaseData.reasonVals=[x,y]}
+  if(ok){sndCorrect();advance()}else{sndError();penalize(15,'razonamiento');msg.innerHTML='<span class="error">Ese valor no cumple todas las condiciones matemáticas. Revisa el razonamiento.</span>'}
+  return
+ }
+ if(currentPhase===5){
+  const c=currP.complete;let ok=false;
+  if(c.kind==='singleWhole'){const x=getInt('c1');if(x===null)return;ok=c.check(x);if(ok)phaseData.completeVals=[x]}
+  else if(c.kind==='pairRepeat'){const x=getInt('c1'),y=getInt('c2');if(x===null||y===null)return;ok=c.check(x,y);if(ok)phaseData.completeVals=[x,y]}
+  if(ok){sndCorrect();advance()}else{sndError();penalize(15,'completado');msg.innerHTML='<span class="error">El enunciado completado no es compatible con la solución dada.</span>'}
+  return
+ }
+ if(currentPhase===6){
+  const c=currP.check;let ok=false;
+  if(c.kind==='divisionPair'){const [a,b]=c.getPair(),x=getInt('k1'),y=getInt('k2');if(x===null||y===null)return;ok=x===c.total/a&&y===c.total/b}
+  else if(c.kind==='lcm'){const [a,b]=c.getPair(),x=getInt('k1');if(x===null)return;ok=x===lcm(a,b)&&x===c.target}
+  else if(c.kind==='remainders'){ok=c.divs.every((d,i)=>getInt(`k${i+1}`)===c.whole%d)}
+  else if(c.kind==='products'){const x=getInt('k1'),y=getInt('k2');if(x===null||y===null)return;ok=x===c.a[0]*c.a[1]&&y===c.b[0]*c.b[1]&&x===c.target&&y===c.target}
+  else if(c.kind==='commonMultiple'){ok=c.coins.every((d,i)=>getInt(`k${i+1}`)===c.target/d)}
+  if(ok){sndCorrect();finishProblem()}else{sndError();penalize(10,'comprobacion');msg.innerHTML='<span class="error">La comprobación no coincide. Revisa los cálculos antes de terminar.</span>'}
+ }
+}
+function safePush(cat,val){globalStats[cat].push(Math.max(0,100+(val||0)))}
+function finishProblem(){
+ document.getElementById('screenGame').classList.remove('active');document.getElementById('screenProbResult').classList.add('active');
+ const item=queue.shift();
+ if(pScore>=80){
+  sndPass();document.getElementById('probResultTitle').innerText='PROBLEMA SUPERADO';document.getElementById('probResultTitle').style.color='var(--ok)';
+  document.getElementById('probResultMsg').innerHTML=`Has reconstruido el problema con un rendimiento del <strong>${pScore}%</strong>.`;
+  const s=currP.stats||{};safePush('interpretacion',s.interpretacion);safePush('identificacion',s.identificacion);safePush('razonamiento',s.razonamiento);safePush('completado',s.completado);safePush('comprobacion',s.comprobacion);globalStats.probScores[item.originalIndex]=pScore;
+ }else{
+  sndFail();document.getElementById('probResultTitle').innerText='PROBLEMA NO SUPERADO';document.getElementById('probResultTitle').style.color='var(--danger)';
+  document.getElementById('probResultMsg').innerHTML=`Rendimiento: <strong>${pScore}%</strong>.<br><br>Has llegado al final, pero debes repetir un problema equivalente porque no alcanzas el 80%.`;
+  item.attempt++;queue.push(item)
+ }
+ setSuspendData(JSON.stringify({pending:queue.length,current:item.originalIndex,attempt:item.attempt}))
+}
+function nextQueue(){if(queue.length>0)loadProblemFromQueue();else finishGlobal()}
+function avg(a){return a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0}
+function finishGlobal(){
+ document.getElementById('hud').style.display='none';document.getElementById('screenGame').classList.remove('active');document.getElementById('screenProbResult').classList.remove('active');document.getElementById('screenFinal').classList.add('active');
+ const scores=Object.values(globalStats.probScores);const globalScore=scores.length===6?Math.round(scores.reduce((a,b)=>a+b,0)/6):0;
+ const ai=avg(globalStats.interpretacion),aid=avg(globalStats.identificacion),ar=avg(globalStats.razonamiento),ac=avg(globalStats.completado),ach=avg(globalStats.comprobacion);
+ let html=`<div class="stats-grid">
+ <div class="stat-card">Interpretación de la solución<div class="stat-value">${ai}%</div></div>
+ <div class="stat-card">Identificación de lo que falta<div class="stat-value">${aid}%</div></div>
+ <div class="stat-card">Razonamiento matemático<div class="stat-value">${ar}%</div></div>
+ <div class="stat-card">Reconstrucción del enunciado<div class="stat-value">${ac}%</div></div>
+ <div class="stat-card">Comprobación<div class="stat-value">${ach}%</div></div>
+ </div><h2 style="margin-top:28px;font-size:2rem;color:var(--ok)">NOTA GLOBAL: ${globalScore}%</h2>
+ <div class="problem-text" style="text-align:center;border-color:var(--hint)"><strong>Pistas utilizadas:</strong> ${globalStats.pistasCount}<br><strong>Penalización acumulada por pistas:</strong> -${globalStats.pistasPenalty}%</div>`;
+ const low=Math.min(ai,aid,ar,ac,ach);
+ let feedback='Has completado correctamente el entrenamiento.';
+ if(low===ai)feedback='Antes de completar un problema, interpreta con precisión qué información te aporta la solución.';
+ else if(low===aid)feedback='Localiza exactamente qué dato, cifra o condición falta en el enunciado.';
+ else if(low===ar)feedback='Relaciona la solución con múltiplos, divisores y criterios de divisibilidad antes de probar valores.';
+ else if(low===ac)feedback='Comprueba que los datos que escribes al final son los mismos que has razonado.';
+ else if(low===ach)feedback='No des por terminado el problema sin demostrar que tus datos producen la solución dada.';
+ html+=`<div class="problem-text" style="text-align:center">${feedback}</div><center><button onclick="location.reload()">VOLVER A ENTRENAR</button></center>`;
+ document.getElementById('finalReportContent').innerHTML=html;setScore(globalScore)
+}
+</script>
+</body>
+</html>
