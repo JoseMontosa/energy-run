@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Central de las Fuentes de Energía</title>
+<style>
+  :root{--bg1:#0e2f4a;--bg2:#1c7a5f;--card:#fff;--ink:#17323a;--muted:#5b6b73;--ok:#1faa59;--bad:#e04848;--gold:#f5b700;--accent:#ff7a3d}
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{font-family:"Trebuchet MS","Segoe UI",Verdana,sans-serif;color:var(--ink);background:linear-gradient(160deg,var(--bg1),var(--bg2));background-attachment:fixed;display:flex;justify-content:center}
+  #app{width:100%;max-width:780px;padding:14px 12px 30px}
+  .screen{display:none;animation:fade .3s ease}.screen.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .card{background:var(--card);border-radius:22px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  h1,h2,h3{margin:0 0 10px}h1{font-size:1.9rem;line-height:1.15}p{line-height:1.5;margin:8px 0}
+  .center{text-align:center}.big{font-size:4rem;line-height:1;margin-bottom:6px}
+  button{font-family:inherit;cursor:pointer;border:none}
+  .btn{background:var(--accent);color:#fff;font-size:1.1rem;font-weight:700;padding:13px 24px;border-radius:16px;box-shadow:0 5px 0 #c4561f}
+  .btn:active{transform:translateY(4px);box-shadow:0 1px 0 #c4561f}
+  .btn.sec{background:#e6eef0;color:var(--ink);box-shadow:0 5px 0 #bccbd0}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+  input[type=text]{font:inherit;font-size:1.15rem;padding:12px 14px;border-radius:12px;border:3px solid #bccbd0;width:100%;text-align:center;color:var(--ink)}
+  input[type=text]:focus{outline:none;border-color:var(--accent)}
+  input.right{border-color:var(--ok);background:#e5f8ec}input.wrong{border-color:var(--bad);background:#fdeaea}
+  .topbar{display:flex;justify-content:space-between;align-items:center;color:#fff;margin-bottom:10px;gap:8px}
+  .pill{background:rgba(255,255,255,.18);padding:6px 12px;border-radius:999px;font-weight:700;font-size:.92rem}
+  .iconbtn{background:rgba(255,255,255,.18);color:#fff;border-radius:999px;padding:6px 12px;font-size:1rem;font-weight:700}
+  .map{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+  @media(max-width:480px){.map{grid-template-columns:1fr}}
+  .node{border-radius:18px;padding:14px;background:#eef3f4;text-align:left;border:3px solid transparent;display:flex;gap:12px;align-items:center;width:100%;font-size:1rem;color:var(--ink)}
+  .node .ic{font-size:2.1rem}.node b{display:block}.node small{color:var(--muted)}
+  .node.open{background:#fff7e6;border-color:var(--gold)}.node.done{background:#e8f8ee;border-color:var(--ok)}
+  .node.locked{opacity:.5;cursor:not-allowed;filter:grayscale(.6)}.node .st{margin-left:auto;white-space:nowrap}
+  .book{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+  @media(max-width:520px){.book{grid-template-columns:1fr}}
+  .bk{border-left:8px solid;border-radius:12px;padding:9px 12px;background:#f4f8f9}.bk b{display:block}.bk p{margin:3px 0 0;font-size:.92rem}
+  h3.grp{margin:14px 0 2px;color:var(--bg1)}
+  .cartel{line-height:2.4;font-size:1.08rem;background:#f4f8f9;border-radius:14px;padding:12px 14px}
+  .cartel small{color:var(--muted);font-size:.8rem}
+  .gap{display:inline-block;min-width:92px;padding:0 8px;border-bottom:3px dashed #8aa3ad;border-radius:6px;text-align:center;font-weight:800;cursor:pointer;color:#8aa3ad}
+  .gap.sel{background:#fff1d6;border-color:var(--accent)}
+  .gap.f{border-bottom-style:solid;background:#e3f1ff;color:#17507a;border-color:#17507a}
+  .bank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+  .chip{background:#fff;border:3px solid #bccbd0;border-radius:999px;padding:7px 14px;font-weight:800;font-size:.95rem;color:var(--ink)}
+  .chip:disabled{opacity:.3}
+  .bulbs{font-size:1.6rem;text-align:center;letter-spacing:4px}
+  .slots{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0}
+  .sl{width:28px;height:40px;border-bottom:4px solid var(--ink);text-align:center;font-size:1.5rem;font-weight:800;line-height:38px}.sl.sp{border:0;width:14px}
+  .kb{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:8px}
+  .kb button{width:38px;height:42px;border-radius:10px;font-weight:800;background:#e6eef0;font-size:1.05rem;color:var(--ink)}
+  .kb button.hit{background:#c9f0d8}.kb button.miss{background:#f6c9c9}.kb button:disabled{cursor:default}
+  .grid{display:grid;gap:2px;margin:10px auto;max-width:430px}
+  .cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#eef3f4;border-radius:6px;font-weight:800;font-size:.95rem;padding:0;color:var(--ink)}
+  .cell.s{background:#ffd98a}.cell.ok{background:#8fe3b0}.cell.hint{background:#b7dcff}
+  .clist{margin:8px 0 0;padding-left:20px}.clist li{margin:4px 0;font-size:.95rem}.clist li.found{color:var(--ok);text-decoration:line-through}
+  .qclue{font-size:1.2rem;font-weight:700;text-align:center;background:#f4f8f9;border-radius:14px;padding:14px;margin:10px 0}
+  .pat{text-align:center;font-size:1.3rem;letter-spacing:4px;font-weight:800;color:var(--muted);min-height:1.6em}
+  .bar{height:10px;background:#e3eaec;border-radius:99px;overflow:hidden;margin-bottom:10px}.bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
+  #fb{margin-top:12px;border-radius:14px;padding:10px 14px;font-weight:700;line-height:1.4;display:none}
+  #fb.ok{display:block;background:#e5f8ec;border:2px solid var(--ok)}#fb.ko{display:block;background:#fdeaea;border:2px solid var(--bad)}
+  .stars{font-size:2.6rem;letter-spacing:6px}
+  .diploma{border:6px double var(--gold);border-radius:18px;padding:24px 14px;background:#fffdf3}
+  .diploma .nm{font-size:2rem;font-weight:800;margin:10px 0;color:#1c7a5f;word-break:break-word}
+  @media print{body{background:#fff}.screen{display:none!important}#s-final.screen{display:block!important}.noprint,.topbar{display:none}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="s-start" class="screen active">
+    <div class="card center">
+      <div class="big">🏭</div>
+      <h1>La Central de las Fuentes de Energía</h1>
+      <p>¡Has sido contratado como técnico o técnica de la central! Para conseguir que vuelva la luz al pueblo tendrás que dominar las <b>palabras clave de las fuentes de energía</b>: completar carteles, adivinar palabras, encontrarlas en una sopa de letras y escribirlas tú mismo o misma.</p>
+      <p><b>¿Cómo te llamas?</b></p>
+      <div style="max-width:320px;margin:0 auto"><input type="text" id="pname" maxlength="30" aria-label="Alias opcional; no escribas tu nombre real" placeholder="Alias opcional (no tu nombre real)" autocomplete="off"></div>
+      <div class="row"><button class="btn" id="btnStart">¡A trabajar! ⚡</button></div>
+    </div>
+  </section>
+
+  <section id="s-learn" class="screen">
+    <div class="topbar"><button class="iconbtn" data-go="map">← Mapa</button><span class="pill">📖 Manual de la central</span></div>
+    <div class="card">
+      <h2>📖 Palabras clave</h2>
+      <p>Estas son las palabras que tendrás que reconocer, elegir y escribir en cada nivel.</p>
+      <div id="book"></div>
+      <div class="row"><button class="btn" data-go="map">¡Ir a los niveles! ⚙️</button></div>
+    </div>
+  </section>
+
+  <section id="s-map" class="screen">
+    <div class="topbar"><span class="pill" id="mName">🏭</span><span class="pill" id="mKeys">🔋 0/4</span><button class="iconbtn" id="btnSound">🔊</button></div>
+    <div class="card">
+      <h2>🗺️ Panel de la central</h2>
+      <p>Supera cada nivel para encender el siguiente. ¡Consigue las 3 estrellas ⭐ en todos!</p>
+      <div class="map" id="mapGrid"></div>
+      <div class="row noprint">
+        <button class="btn sec" data-go="learn" style="font-size:.95rem;padding:9px 16px">📖 Ver el manual</button>
+        <button class="btn sec" id="btnReset" style="font-size:.95rem;padding:9px 16px">Borrar progreso</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="s-play" class="screen">
+    <div class="topbar"><button class="iconbtn" id="btnQuit">← Salir</button><span class="pill" id="pTitle"></span><span id="pInfo" style="font-size:1.2rem;color:#fff;font-weight:700"></span></div>
+    <div class="card" id="stage"></div>
+  </section>
+
+  <section id="s-result" class="screen"><div class="card center" id="resCard"></div></section>
+
+  <section id="s-final" class="screen">
+    <div class="card center">
+      <div class="diploma">
+        <div class="big">🏆</div>
+        <h1>¡La luz ha vuelto!</h1>
+        <p>Este diploma certifica que</p>
+        <div class="nm" id="dipName"></div>
+        <p>reconoce las <b>fuentes de energía</b>: combustibles fósiles, sustancias radiactivas, energía hidráulica, solar y eólica, y sabe cómo contaminan la atmósfera, el agua y el suelo.</p>
+        <div style="font-size:2rem">🛢️ ☢️ 💧 ☀️ 🌬️</div>
+        <p id="dipStars"></p>
+      </div>
+      <div class="row noprint"><button class="btn" onclick="window.print()">🖨️ Imprimir diploma</button><button class="btn sec" data-go="map">Volver al mapa</button></div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ===== PALABRAS CLAVE (azul y negrita del libro, pp. 50-51) ===== */
+const W={
+ fuente:{g:"Cualquier fuente",label:"fuente de energía",forms:["fuente de energía"],clue:"Recurso natural del que se puede obtener energía.",fact:"Una fuente de energía es un recurso natural a partir del cual se puede obtener energía."},
+ fosiles:{g:"No renovables",label:"combustibles fósiles",forms:["combustibles fósiles","fósiles"],clue:"Proceden de seres vivos del pasado, enterrados y transformados: petróleo, carbón y gas natural.",fact:"Los combustibles fósiles proceden de la descomposición de seres vivos que vivieron en el pasado."},
+ radiactivas:{g:"No renovables",label:"sustancias radiactivas",forms:["sustancias radiactivas","radiactivas"],clue:"Liberan una gran cantidad de calor que puede convertirse en energía eléctrica. El uranio es un ejemplo.",fact:"Las sustancias radiactivas, como el uranio, liberan mucho calor que se puede transformar en energía eléctrica."},
+ petroleo:{g:"No renovables",label:"petróleo",forms:["petróleo"],clue:"Combustible fósil líquido del que se obtienen la gasolina y el diésel.",fact:"El petróleo procede de antiguos organismos y se refina para obtener gasolina o diésel."},
+ carbon:{g:"No renovables",label:"carbón",forms:["carbón"],clue:"Combustible fósil que procede de antiguas plantas y es el que más contribuye al cambio climático.",fact:"El carbón procede de antiguos restos de plantas."},
+ gas:{g:"No renovables",label:"gas natural",forms:["gas natural"],clue:"Mezcla de gases que suele estar junto al petróleo y llega a casas e industrias por tuberías.",fact:"El gas natural suele hallarse junto al petróleo y se distribuye por tuberías."},
+ atmosfera:{g:"Contaminación",label:"atmósfera",forms:["atmósfera"],clue:"Capa de aire que se contamina cuando se queman combustibles.",fact:"La quema de combustibles produce gases que contaminan la atmósfera."},
+ lluvia:{g:"Contaminación",label:"lluvia ácida",forms:["lluvia ácida"],clue:"Cae cuando los gases contaminantes se precipitan: daña el agua, el suelo y la vegetación.",fact:"Muchos gases se precipitan en forma de lluvia ácida, que contamina el agua y el suelo y destruye la vegetación."},
+ agua:{g:"Contaminación",label:"agua",forms:["agua"],clue:"Los vertidos contaminan este recurso de ríos y mares.",fact:"El agua se ve afectada por los vertidos."},
+ suelo:{g:"Contaminación",label:"suelo",forms:["suelo"],clue:"La acumulación de residuos lo daña: es donde crecen las plantas.",fact:"El suelo se ve afectado por la acumulación de residuos."},
+ hidraulica:{g:"Renovables",label:"energía hidráulica",forms:["energía hidráulica","hidráulica","energía hidroeléctrica","hidroeléctrica"],clue:"La energía mecánica del agua en movimiento de saltos y corrientes. También se llama hidroeléctrica.",fact:"La energía hidráulica o hidroeléctrica es la energía mecánica del agua en movimiento."},
+ centrales:{g:"Renovables",label:"centrales hidroeléctricas",forms:["centrales hidroeléctricas","hidroeléctricas"],clue:"Instalaciones que convierten la energía del agua en energía eléctrica.",fact:"Las centrales hidroeléctricas convierten la energía del agua en energía eléctrica."},
+ solar:{g:"Renovables",label:"energía solar",forms:["energía solar","solar"],clue:"Es la energía lumínica que llega del Sol.",fact:"La energía solar es la energía lumínica proveniente del Sol."},
+ paneles:{g:"Renovables",label:"paneles solares",forms:["paneles solares","paneles"],clue:"Transforman la energía del Sol en energía eléctrica o térmica.",fact:"Los paneles solares transforman la energía solar en energía eléctrica o térmica."},
+ eolica:{g:"Renovables",label:"energía eólica",forms:["energía eólica","eólica"],clue:"Es la energía mecánica del viento.",fact:"La energía eólica es la energía mecánica del viento."},
+ aero:{g:"Renovables",label:"aerogeneradores",forms:["aerogeneradores","aerogenerador"],clue:"Aparatos con grandes aspas que convierten la energía del viento en energía eléctrica.",fact:"Los aerogeneradores convierten la energía eólica en energía eléctrica."}
+};
+const KEYS=Object.keys(W);
+const ROUNDS=[
+ {title:"Cartel 1 · Fuentes no renovables",extra:["hidraulica","solar"],text:"Una {fuente|} es un recurso natural del que se obtiene energía. Los {fosiles|} proceden de seres vivos que vivieron hace millones de años. De ellos se extraen el {petroleo|del que sale la gasolina}, el {carbon|que viene de antiguas plantas} y el {gas|que llega por tuberías}. El uranio es una de las {radiactivas|}, que liberan mucho calor. Quemar combustibles contamina la {atmosfera|} y provoca la {lluvia|}."},
+ {title:"Cartel 2 · Fuentes renovables",extra:["petroleo","carbon"],text:"La {hidraulica|la del agua en movimiento} se aprovecha en las {centrales|} para producir electricidad. La {solar|la que llega del Sol} se transforma con {paneles|} en electricidad o calor. La {eolica|la del viento} se aprovecha con {aero|} de grandes aspas. La contaminación daña también el {agua|de ríos y mares} y el {suelo|donde crecen las plantas}."}
+];
+const HANG=["petroleo","carbon","gas","lluvia","paneles","eolica","aero","fosiles","centrales","radiactivas"];
+const SOPA=[["petroleo","PETROLEO","Fuente fósil líquida de la que sale la gasolina"],["carbon","CARBON","Combustible fósil que viene de antiguas plantas"],["atmosfera","ATMOSFERA","Capa de aire que se contamina al quemar combustibles"],["eolica","EOLICA","Energía del viento (energía …)"],["solar","SOLAR","Energía que llega del Sol (energía …)"],["hidraulica","HIDRAULICA","Energía del agua en movimiento (energía …)"],["fosiles","FOSILES","Combustibles … (proceden de seres vivos del pasado)"],["paneles","PANELES","Transforman la luz del Sol en electricidad"]];
+const LV=[
+ {icon:"🪧",title:"Carteles de la central",place:"Nivel 1 · Elige y completa"},
+ {icon:"💡",title:"El ahorcado de la central",place:"Nivel 2 · Letra a letra"},
+ {icon:"🔎",title:"Sopa de la central",place:"Nivel 3 · Busca y marca"},
+ {icon:"⚡",title:"Prueba final",place:"Nivel 4 · Escribe la palabra clave"}
+];
+
+/* ===== UTILIDADES ===== */
+const SKEY="central_fuentes_v1",NL=LV.length;
+let save={name:"",stars:new Array(NL).fill(0),sound:true};
+try{const s=JSON.parse(localStorage.getItem(SKEY));if(s&&s.stars&&s.stars.length===NL)save=Object.assign(save,s);}catch(e){}
+const persist=()=>{try{localStorage.setItem(SKEY,JSON.stringify(save));}catch(e){}};
+const $=id=>document.getElementById(id);
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));$("s-"+id).classList.add("active");window.scrollTo(0,0);}
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const strip=s=>String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z\s]/g," ").replace(/\s+/g," ").trim();
+let actx=null;
+function beep(f,d,t){if(!save.sound)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();let x=actx.currentTime;f.forEach(q=>{const o=actx.createOscillator(),g=actx.createGain();o.type=t||"triangle";o.frequency.value=q;g.gain.setValueAtTime(.14,x);g.gain.exponentialRampToValueAtTime(.001,x+d);o.connect(g);g.connect(actx.destination);o.start(x);o.stop(x+d);x+=d*.9;});}catch(e){}}
+const sOk=()=>beep([660,900],.12),sKo=()=>beep([200,140],.2,"sawtooth"),sWin=()=>beep([523,659,784,1046],.16);
+const setLives=(n,m)=>{$("pInfo").textContent="🔋".repeat(n)+"🪫".repeat(m-n);};
+function fb(h,c){const f=$("fb");f.className=c;f.innerHTML=h;}
+let cur=null;
+
+/* ===== MANUAL Y MAPA ===== */
+function renderBook(){
+  let h="";["No renovables","Contaminación","Renovables"].forEach(g=>{
+    h+=`<h3 class="grp">${g}</h3><div class="book">`+KEYS.filter(k=>W[k].g===g).map(k=>`<div class="bk" style="border-color:#1c7a5f"><b>${W[k].label}</b><p>${W[k].fact}</p></div>`).join("")+"</div>";
+  });
+  $("book").innerHTML=h;
+}
+const unlocked=i=>i===0||save.stars[i-1]>0;
+function renderMap(){
+  $("mName").textContent="🏭 "+(save.name||"Técnico/a");
+  $("mKeys").textContent="🔋 "+save.stars.filter(s=>s>0).length+"/"+NL;
+  $("btnSound").textContent=save.sound?"🔊":"🔇";
+  const g=$("mapGrid");g.innerHTML="";
+  LV.forEach((L,i)=>{
+    const b=document.createElement("button"),st=save.stars[i],op=unlocked(i);
+    b.className="node "+(st>0?"done":op?"open":"locked");b.disabled=!op;
+    b.innerHTML=`<span class="ic">${L.icon}</span><span><b>${L.title}</b><small>${L.place}</small></span><span class="st">${st>0?"⭐".repeat(st)+"☆".repeat(3-st):(op?"¡Jugar!":"🔒")}</span>`;
+    b.onclick=()=>startLevel(i);g.appendChild(b);
+  });
+}
+function startLevel(i){
+  cur={i,onKey:null};$("pTitle").textContent=LV[i].icon+" "+LV[i].title;$("pInfo").textContent="";
+  show("play");[lvl1,lvl2,lvl3,lvl4][i]();
+}
+function finish(won,stars,detail){
+  cur.onKey=null;const rc=$("resCard");
+  if(!won){
+    rc.innerHTML=`<div class="big">🔌</div><h2>¡Se ha producido un apagón!</h2><p>${detail||""}</p><p>Repasa el manual y vuelve a intentarlo.</p><div class="row"><button class="btn" id="rRetry">Reintentar</button><button class="btn sec" id="rBook">📖 Manual</button><button class="btn sec" id="rMap">Mapa</button></div>`;
+    show("result");$("rRetry").onclick=()=>startLevel(cur.i);$("rBook").onclick=()=>show("learn");$("rMap").onclick=()=>{renderMap();show("map");};return;
+  }
+  const isNew=save.stars[cur.i]===0;if(stars>save.stars[cur.i])save.stars[cur.i]=stars;persist();sWin();
+  const all=save.stars.every(s=>s>0);
+  rc.innerHTML=`<div class="big">🎉</div><h2>¡Nivel superado!</h2><div class="stars">${"⭐".repeat(stars)}${"☆".repeat(3-stars)}</div><p>${detail||""}</p>${isNew?"<p>🔋 <b>¡Nueva batería cargada!</b></p>":""}<div class="row" id="rBtns"></div>`;
+  const add=(t,c,f)=>{const b=document.createElement("button");b.className="btn "+c;b.textContent=t;b.onclick=f;$("rBtns").appendChild(b);};
+  if(stars<3)add("Mejorar mis estrellas","sec",()=>startLevel(cur.i));
+  if(all)add("🏆 Ver mi diploma","",showFinal);else if(cur.i<NL-1)add("Siguiente nivel ➜","",()=>startLevel(cur.i+1));
+  add("Mapa","sec",()=>{renderMap();show("map");});show("result");
+}
+function showFinal(){
+  $("dipName").textContent=save.name||"Técnico/a";
+  $("dipStars").textContent="Estrellas conseguidas: "+save.stars.reduce((a,b)=>a+b,0)+" de "+(NL*3)+" ⭐";show("final");
+}
+
+/* ===== NIVEL 1: CARTELES (elegir y colocar) ===== */
+function lvl1(){
+  let ri=0,lives=3;setLives(lives,3);
+  const R=ROUNDS.map(r=>{
+    let gi=0;
+    const parts=r.text.split(/(\{\w+\|[^}]*\})/).filter(x=>x).map(t=>{const m=t.match(/^\{(\w+)\|(.*)\}$/);return m?{g:gi++,k:m[1],h:m[2],f:null}:{t};});
+    const gaps=parts.filter(p=>p.g!==undefined);
+    return {title:r.title,parts,gaps,chips:shuffle(gaps.map(g=>g.k).concat(r.extra)).map(k=>({k,used:false})),sel:-1,done:false};
+  });
+  function render(msg,cls){
+    const r=R[ri];
+    $("stage").innerHTML=`<h3>${r.title}</h3><p>Toca un hueco y después una palabra clave del banco (¡sobran algunas!). Toca un hueco lleno para vaciarlo.</p>
+      <div class="cartel">${r.parts.map(p=>p.t!==undefined?p.t:`<span class="gap${p.f!==null?" f":""}${r.sel===p.g?" sel":""}" data-g="${p.g}">${p.f!==null?W[p.f].label:"· · · · ·"}</span>${p.h?`<small>(${p.h})</small>`:""}`).join("")}</div>
+      <div class="bank">${r.chips.map((c,i)=>`<button class="chip" data-c="${i}"${c.used||r.done?" disabled":""}>${W[c.k].label}</button>`).join("")}</div>
+      <div class="row"><button class="btn" id="chk"${!r.done&&r.gaps.every(g=>g.f!==null)?"":" disabled"}>Comprobar ✔</button>${r.done?`<button class="btn" id="nxt">${ri===R.length-1?"Terminar 🏁":"Siguiente cartel ➜"}</button>`:""}</div><div id="fb"></div>`;
+    if(msg)fb(msg,cls);
+    $("stage").querySelectorAll(".gap").forEach(e=>e.onclick=()=>{if(r.done)return;const g=r.gaps[+e.dataset.g];if(g.f!==null){r.chips.find(c=>c.k===g.f).used=false;g.f=null;}r.sel=g.g;render();});
+    $("stage").querySelectorAll(".chip").forEach(e=>e.onclick=()=>{
+      const c=r.chips[+e.dataset.c];let g=r.gaps[r.sel];
+      if(!g||g.f!==null)g=r.gaps.find(x=>x.f===null);
+      if(!g)return;g.f=c.k;c.used=true;const n=r.gaps.find(x=>x.f===null);r.sel=n?n.g:-1;render();
+    });
+    $("chk").onclick=()=>{
+      const bad=r.gaps.filter(g=>g.f!==g.k);
+      if(!bad.length){r.done=true;sOk();render("🎉 ¡Cartel perfecto! Todas las palabras clave están en su sitio.","ok");return;}
+      lives--;setLives(lives,3);sKo();
+      const tips=bad.slice(0,2).map(g=>"📖 "+W[g.k].fact).join("<br>");
+      bad.forEach(g=>{r.chips.find(c=>c.k===g.f).used=false;g.f=null;});
+      if(lives<=0){finish(false,0,"Te has equivocado demasiadas veces al colocar las palabras.");return;}
+      render("❌ "+bad.length+(bad.length>1?" palabras estaban mal colocadas":" palabra estaba mal colocada")+" y se han devuelto al banco. Pista:<br>"+tips,"ko");
+    };
+    if($("nxt"))$("nxt").onclick=()=>{ri++;if(ri>=R.length)finish(true,lives,"Has completado los dos carteles con "+lives+" batería(s) de reserva.");else render();};
+  }
+  render();
+}
+
+/* ===== NIVEL 2: AHORCADO ===== */
+function lvl2(){
+  const words=shuffle(HANG).slice(0,8);let wi=0,lives=3,guessed,misses,done;setLives(lives,3);
+  function nextWord(){guessed=new Set();misses=0;done=false;draw();}
+  function draw(msg,cls){
+    const k=words[wi],lab=W[k].label,L=[..."abcdefghijklmnopqrstuvwxyz"];
+    $("stage").innerHTML=`<div class="bar"><i style="width:${wi/words.length*100}%"></i></div><p class="center"><b>Palabra ${wi+1} de ${words.length}</b></p>
+      <div class="qclue">${W[k].clue}</div><div class="bulbs">${"💡".repeat(6-misses)}${"🌑".repeat(misses)}</div>
+      <div class="slots">${[...lab].map(ch=>ch===" "?'<span class="sl sp"></span>':`<span class="sl">${guessed.has(strip(ch))||done?ch:""}</span>`).join("")}</div>
+      <div class="kb">${L.map(l=>`<button data-l="${l}"${guessed.has(l)||done?" disabled":""} class="${guessed.has(l)?(strip(lab).includes(l)?"hit":"miss"):""}">${l.toUpperCase()}</button>`).join("")}</div>
+      <div id="fb"></div><div class="row">${done?`<button class="btn" id="nxt">${wi===words.length-1?"Terminar 🏁":"Siguiente ➜"}</button>`:""}</div>`;
+    if(msg)fb(msg,cls);
+    $("stage").querySelectorAll(".kb button").forEach(b=>b.onclick=()=>guess(b.dataset.l));
+    if($("nxt"))$("nxt").onclick=()=>{if(lives<=0)return finish(false,0,"Se te apagaron las bombillas demasiadas veces.");wi++;if(wi>=words.length)finish(true,lives,"Has descubierto las 8 palabras con "+lives+" batería(s) de reserva.");else nextWord();};
+  }
+  function guess(l){
+    if(done||guessed.has(l))return;guessed.add(l);
+    const lab=W[words[wi]].label,letters=new Set(strip(lab).replace(/ /g,""));
+    if(!letters.has(l)){misses++;sKo();}else sOk();
+    if([...letters].every(x=>guessed.has(x))){done=true;sOk();draw("🎉 ¡Correcto! "+W[words[wi]].fact,"ok");return;}
+    if(misses>=6){done=true;lives--;setLives(lives,3);draw("🌑 Se apagaron todas las bombillas. Era <b>"+lab+"</b>. "+W[words[wi]].fact,"ko");return;}
+    draw();
+  }
+  cur.onKey=e=>{const l=strip(e.key);if(l.length===1&&/[a-z]/.test(l))guess(l);};
+  nextWord();
+}
+
+/* ===== NIVEL 3: SOPA DE LETRAS ===== */
+function lvl3(){
+  const N=12,grid=Array.from({length:N},()=>Array(N).fill(null)),placed=[];
+  const dirs=[[0,1],[1,0],[1,1]];
+  shuffle(SOPA).sort((a,b)=>b[1].length-a[1].length).forEach(w=>{
+    for(let t=0;t<400;t++){
+      const [dr,dc]=dirs[Math.floor(Math.random()*3)],r=Math.floor(Math.random()*N),c=Math.floor(Math.random()*N),cells=[];let ok=true;
+      for(let i=0;i<w[1].length;i++){const rr=r+dr*i,cc=c+dc*i;if(rr>=N||cc>=N||(grid[rr][cc]&&grid[rr][cc]!==w[1][i])){ok=false;break;}cells.push([rr,cc]);}
+      if(ok){cells.forEach((p,i)=>grid[p[0]][p[1]]=w[1][i]);placed.push({k:w[0],word:w[1],clue:w[2],cells,found:false});break;}
+    }
+  });
+  const abc="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(!grid[r][c])grid[r][c]=abc[Math.floor(Math.random()*26)];
+  let start=null,errors=0,hint=null,okCells=new Set();
+  const key=(r,c)=>r+","+c;
+  function render(msg,cls){
+    $("pInfo").textContent="❌ "+errors;
+    $("stage").innerHTML=`<p>Toca la <b>primera</b> letra y después la <b>última</b> letra de cada palabra clave (en línea recta: →, ↓ o ↘). Las palabras van sin tildes.</p>
+      <div class="grid" style="grid-template-columns:repeat(${N},1fr)">${grid.map((row,r)=>row.map((ch,c)=>`<button class="cell${okCells.has(key(r,c))?" ok":""}${start&&start[0]===r&&start[1]===c?" s":""}${hint&&hint[0]===r&&hint[1]===c?" hint":""}" data-r="${r}" data-c="${c}">${ch}</button>`).join("")).join("")}</div>
+      <h3>Palabras por encontrar (${placed.filter(p=>p.found).length}/${placed.length})</h3>
+      <ol class="clist">${placed.map(p=>`<li class="${p.found?"found":""}">${p.clue} <small>(${p.word.length} letras)</small></li>`).join("")}</ol>
+      <div id="fb"></div><div class="row"><button class="btn sec" id="hnt" style="font-size:.95rem;padding:9px 16px">💡 Pista (+1 fallo)</button></div>`;
+    if(msg)fb(msg,cls);
+    $("stage").querySelectorAll(".cell").forEach(b=>b.onclick=()=>tap(+b.dataset.r,+b.dataset.c));
+    $("hnt").onclick=()=>{const p=placed.find(x=>!x.found);if(!p)return;hint=p.cells[0];errors++;render("💡 La palabra «"+p.clue.toLowerCase()+"» empieza en la letra azul.","ko");};
+  }
+  function tap(r,c){
+    hint=null;
+    if(!start){start=[r,c];render();return;}
+    if(start[0]===r&&start[1]===c){start=null;render();return;}
+    const dr=r-start[0],dc=c-start[1];
+    if(!(dr===0||dc===0||Math.abs(dr)===Math.abs(dc))){start=[r,c];render();return;}
+    const n=Math.max(Math.abs(dr),Math.abs(dc)),sr=Math.sign(dr),sc=Math.sign(dc),cells=[];
+    for(let i=0;i<=n;i++)cells.push([start[0]+sr*i,start[1]+sc*i]);
+    const s=cells.map(p=>grid[p[0]][p[1]]).join(""),rv=[...s].reverse().join("");
+    const hit=placed.find(p=>!p.found&&(p.word===s||p.word===rv));
+    start=null;
+    if(hit){hit.found=true;cells.forEach(p=>okCells.add(key(p[0],p[1])));sOk();
+      if(placed.every(p=>p.found)){const st=errors<=2?3:errors<=5?2:1;finish(true,st,"Has encontrado las 8 palabras con "+errors+" fallo(s) o pista(s).");return;}
+      render("✅ ¡Encontrada! "+W[hit.k].fact,"ok");}
+    else{errors++;sKo();render("❌ Ahí no hay ninguna palabra clave de la lista. ¡Sigue buscando!","ko");}
+  }
+  render();
+}
+
+/* ===== NIVEL 4: ESCRIBE LA PALABRA CLAVE ===== */
+function lvl4(){
+  const qs=shuffle(KEYS).slice(0,10);let qi=0,errors=0,hints=0,shown=0,answered=false;setLives(3,3);
+  const pat=(k,n)=>W[k].label.split(" ").map(w=>[...w].map((ch,i)=>i<n?ch:"_").join(" ")).join("      ");
+  function draw(){
+    const k=qs[qi];answered=false;shown=0;
+    $("stage").innerHTML=`<div class="bar"><i style="width:${qi/qs.length*100}%"></i></div><p class="center"><b>Pregunta ${qi+1} de ${qs.length}</b> · Escribe la palabra clave</p>
+      <div class="qclue">${W[k].clue}</div><div class="pat" id="pat">${pat(k,0)}</div>
+      <div style="max-width:380px;margin:10px auto 0"><input type="text" id="ans" placeholder="Escribe aquí y pulsa Intro" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+      <div id="fb"></div><div class="row"><button class="btn sec" id="hnt" style="font-size:.95rem;padding:9px 16px">💡 Pista</button><button class="btn" id="go">Comprobar ✔</button></div>`;
+    $("ans").focus();
+    $("ans").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();act();}});
+    $("go").onclick=act;
+    $("hnt").onclick=()=>{if(answered||shown>=2)return;shown++;hints++;$("pat").textContent=pat(k,shown);$("ans").focus();};
+  }
+  function act(){
+    const k=qs[qi],inp=$("ans");
+    if(answered){
+      if(errors>=3)return finish(false,0,"Has fallado 3 respuestas.");
+      qi++;if(qi>=qs.length){const st=errors===0&&hints<=3?3:errors<=1?2:1;return finish(true,st,"Respuestas falladas: "+errors+" · Pistas usadas: "+hints+".");}
+      return draw();
+    }
+    const raw=inp.value.trim();if(!raw)return;
+    answered=true;inp.disabled=true;$("hnt").disabled=true;
+    const ok=W[k].forms.some(f=>strip(f)===strip(raw)),lower=raw.toLowerCase().replace(/\s+/g," ");
+    if(ok){sOk();inp.classList.add("right");
+      fb("✅ ¡Correcto! "+W[k].fact+(W[k].forms.includes(lower)?"":" ✏️ Se escribe con tilde: <b>"+W[k].label+"</b>."),"ok");}
+    else{errors++;setLives(3-errors,3);sKo();inp.classList.add("wrong");fb("❌ Casi… la palabra clave era <b>"+W[k].label+"</b>. "+W[k].fact,"ko");}
+    $("go").textContent=(errors>=3)?"Continuar":(qi===qs.length-1?"Terminar 🏁":"Siguiente ➜");$("go").focus();
+  }
+  draw();
+}
+
+/* ===== EVENTOS ===== */
+$("btnStart").onclick=()=>{const n=$("pname").value.trim();if(n)save.name=n;persist();renderMap();show("learn");};
+$("pname").addEventListener("keydown",e=>{if(e.key==="Enter")$("btnStart").click();});
+$("btnQuit").onclick=()=>{if(confirm("¿Salir del nivel? Perderás el progreso de este intento.")){if(cur)cur.onKey=null;renderMap();show("map");}};
+$("btnSound").onclick=()=>{save.sound=!save.sound;persist();renderMap();};
+$("btnReset").onclick=()=>{if(confirm("¿Seguro que quieres borrar todo el progreso?")){save.stars=new Array(NL).fill(0);persist();renderMap();}};
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{const t=b.getAttribute("data-go");if(t==="map")renderMap();show(t);});
+document.addEventListener("keydown",e=>{if(cur&&cur.onKey&&$("s-play").classList.contains("active")&&!(e.target&&e.target.tagName==="INPUT"))cur.onKey(e);});
+
+renderBook();
+$("pname").value=save.name||"";
+if(save.name&&save.stars.some(x=>x>0)){renderMap();show("map");}
+</script>
+</body>
+</html>
