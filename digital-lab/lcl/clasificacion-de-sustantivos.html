@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SdA2 - 08 - Clasificación experta de sustantivos</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:linear-gradient(#eaf2ff 0 34%,#f6f0ff 34% 100%);color:#1f2933}
+.app{max-width:980px;margin:12px auto;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 6px 22px #0003}
+header{padding:18px 20px;background:#f2f6ff;border-bottom:1px solid #d6e0f1}
+h1{margin:0;font-size:29px}
+.sub{margin:7px 0 0;color:#536170;line-height:1.4}
+.hud{display:flex;gap:9px;flex-wrap:wrap;padding:10px 18px;background:#fbfcff;border-bottom:1px solid #d6e0f1}
+.badge{padding:7px 11px;border-radius:999px;background:white;border:1px solid #cdd8eb;font-weight:700}
+.world{position:relative;height:180px;background:linear-gradient(135deg,#dfeaff,#f4e7ff);overflow:hidden;border-bottom:4px solid #b9c5da}
+.shelf{position:absolute;left:5%;right:5%;bottom:28px;height:14px;border-radius:8px;background:#9b7a55}
+.box{position:absolute;bottom:42px;font-size:54px;transition:transform .35s ease}
+.box:nth-child(2){left:10%}.box:nth-child(3){left:30%}.box:nth-child(4){left:50%}.box:nth-child(5){left:70%}
+.player{position:absolute;bottom:77px;left:8%;font-size:46px;transition:left .45s ease}
+.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+main{padding:22px}
+.card{max-width:820px;margin:0 auto}
+.q{font-size:22px;font-weight:800;line-height:1.4;margin:0 0 17px;text-align:center}
+.context{font-size:16px;line-height:1.45;margin:0 auto 16px;max-width:760px;padding:10px 14px;border-left:4px solid #7c5ac7;background:#f7f3ff;border-radius:8px}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.answer{border:2px solid #d6d9dc;background:#f9fbfc;color:#1f2933;border-radius:14px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;min-height:76px;line-height:1.35}
+.answer:hover{background:#f1f6f8}
+.answer.correct{background:#dff5e4;border-color:#2d8b49;color:#155724}
+.answer.wrong{background:#ffe5e2;border-color:#bd4035;color:#8b2018}
+.answer.disabled{pointer-events:none;opacity:.86}
+.feedback{margin:16px auto 0;max-width:820px;text-align:center;padding:12px;border-radius:12px;background:#f3f5f5;min-height:52px;font-weight:700;line-height:1.4}
+.feedback.ok{background:#e7f7eb;color:#17662d}.feedback.bad{background:#fff0ee;color:#9c3027}
+.controls{text-align:center;margin-top:14px;min-height:60px}#nextBtn{background:#315f9e;color:#fff;padding:14px 24px;font-size:18px;border:3px solid #fff;box-shadow:0 3px 10px #0003}
+button{border:0;border-radius:12px;background:#6e4aa5;color:#fff;font-size:16px;font-weight:800;padding:11px 20px;cursor:pointer}
+.final{display:none;text-align:center;padding:30px}.final .score{font-size:56px;font-weight:900}.stars{font-size:42px;letter-spacing:5px}
+.legend{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px 0 0}.legend span{font-size:13px;border-radius:999px;padding:5px 9px;background:#fff;border:1px solid #d6e0f1}
+@media(max-width:680px){.answers{grid-template-columns:1fr}.world{height:160px}.q{font-size:19px}.box{font-size:43px}.player{font-size:40px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<h1>SdA2 - 08 - 🧠 Clasificación experta de sustantivos</h1>
+<p class="sub">Analiza cada caso con atención. Una misma palabra puede pertenecer a varias clases de sustantivos a la vez.</p>
+<div class="legend"><span>Propio / común</span><span>Individual / colectivo</span><span>Concreto / abstracto</span><span>Contable / no contable</span></div>
+</header>
+<div class="hud">
+<span class="badge">Caso <b id="round">1</b>/12</span>
+<span class="badge">Aciertos a la primera <b id="hits">0</b></span>
+<span class="badge">Racha 🔥 <b id="streak">0</b></span>
+<span class="badge">Nota <b id="note">0.0</b>/10</span>
+</div>
+<div class="world" id="world">
+<div class="shelf"></div>
+<div class="box">📦</div><div class="box">🗂️</div><div class="box">📚</div><div class="box">🏷️</div>
+<div class="player" id="player">🕵️</div>
+</div>
+<main id="game">
+<div class="card">
+<p class="q" id="question"></p>
+<div class="context" id="context"></div>
+<div class="answers" id="answers"></div>
+<div class="feedback" id="feedback">Elige la clasificación correcta.</div>
+<div class="controls"><button id="nextBtn" style="display:none" onclick="nextQuestion()">Siguiente caso ▶</button></div>
+</div>
+</main>
+<section class="final" id="final">
+<h2>🏁 Clasificación terminada</h2>
+<div class="score"><span id="finalNote">0.0</span>/10</div>
+<div class="stars" id="stars">⭐</div>
+<p id="finalMsg"></p>
+<p>Para superar la actividad necesitas <strong>8/10</strong>.</p>
+<button id="retry">Intentarlo de nuevo</button>
+</section>
+</div>
+<script>
+let API=null,terminated=false;
+function findAPI(w){let n=0;while(w&&n<10){if(w.API_1484_11)return w.API_1484_11;if(w.parent===w)break;w=w.parent;n++}try{if(window.opener)return findAPI(window.opener)}catch(e){}return null}
+function scormInit(){API=findAPI(window);if(API){try{API.Initialize("");API.SetValue("cmi.completion_status","incomplete");API.SetValue("cmi.success_status","unknown");API.SetValue("cmi.score.min","0");API.SetValue("cmi.score.max","10");API.Commit("");terminated=false}catch(e){}}}
+function scormFinish(note){if(!API||terminated)return;try{API.SetValue("cmi.score.raw",note.toFixed(2));API.SetValue("cmi.score.scaled",String(note/10));API.SetValue("cmi.completion_status","completed");API.SetValue("cmi.success_status",note>=8?"passed":"failed");API.Commit("");API.Terminate("");terminated=true}catch(e){}}
+
+const questions=[
+ {q:"¿Cuál es la clasificación completa de «flor»?",c:"FanFest indica que un mismo sustantivo puede pertenecer a varias clases.",a:"común, individual, concreto y contable",d:["propio, individual, concreto y contable","común, colectivo, concreto y contable","común, individual, abstracto y no contable"],f:"«Flor» es el ejemplo de FanFest de un nombre común, individual, concreto y contable."},
+ {q:"¿Qué rasgo explica mejor que «bandada» sea un sustantivo colectivo?",c:"Piensa en lo que designa la palabra aunque esté escrita en singular.",a:"En singular se refiere a un conjunto de seres.",d:["Identifica una realidad concreta y única.","Designa una idea no material.","No puede contarse por unidades."],f:"Los colectivos designan en singular un conjunto de seres u objetos; FanFest usa «bandada» como ejemplo."},
+ {q:"En la clasificación de FanFest, «India» es un sustantivo...",c:"No basta con que nombre un lugar: fíjate en si lo distingue de otros.",a:"propio",d:["común","colectivo","abstracto"],f:"Los nombres propios identifican una realidad concreta y la distinguen de otras. FanFest pone «India» como ejemplo."},
+ {q:"¿Por qué «río» es un sustantivo común?",c:"Compara «río» con un nombre que identificara uno concreto por su nombre propio.",a:"Porque designa una realidad sin diferenciarla de otras de la misma clase.",d:["Porque en singular designa un conjunto.","Porque nombra una idea no material.","Porque no puede contarse."],f:"FanFest define los comunes como nombres que designan una realidad sin diferenciarla de otras y usa «río» como ejemplo."},
+ {q:"¿Qué clasificación corresponde a «belleza»?",c:"Pregunta clave: ¿se percibe directamente mediante los sentidos o designa una idea?",a:"abstracto",d:["concreto","colectivo","propio"],f:"«Belleza» designa una idea o realidad no material; por eso es un sustantivo abstracto."},
+ {q:"¿Qué clasificación corresponde a «lluvia» según la realidad que designa?",c:"FanFest incluye «lluvia» entre los ejemplos de una de estas clases.",a:"concreto",d:["abstracto","propio","colectivo"],f:"Los concretos designan realidades perceptibles con los sentidos. FanFest incluye «lluvia» como ejemplo."},
+ {q:"«Colmillo» pertenece a la clase de sustantivos...",c:"Piensa si podemos hablar de uno, dos o varios colmillos.",a:"contables",d:["no contables","abstractos","colectivos"],f:"FanFest usa «colmillo» como ejemplo de sustantivo contable: designa una realidad que se puede contar."},
+ {q:"¿Por qué «aliento» aparece como sustantivo no contable?",c:"Distingue entre contar unidades y medir o apreciar una materia o realidad.",a:"Porque no se cuenta por unidades, aunque pueda medirse o apreciarse.",d:["Porque identifica una realidad única con nombre propio.","Porque en singular designa un conjunto.","Porque siempre es una idea abstracta."],f:"FanFest incluye «aliento» entre los no contables: no se cuenta por unidades, aunque estas realidades pueden medirse, pesarse, etc."},
+ {q:"¿Cuál de estos sustantivos es individual?",c:"Un sustantivo individual designa un solo ser u objeto cuando está en singular.",a:"pez",d:["bandada","equipo","vajilla"],f:"FanFest usa «pez» como ejemplo de nombre individual; «bandada», «equipo» y «vajilla» son colectivos."},
+ {q:"¿Cuál de estos sustantivos es colectivo?",c:"Busca el que, estando en singular, designa un conjunto.",a:"equipo",d:["niña","tenedor","pez"],f:"«Equipo» es colectivo porque en singular designa un conjunto; los otros ejemplos aparecen como individuales."},
+ {q:"¿Qué grupo está formado solo por sustantivos propios?",c:"Todos deben identificar realidades concretas diferenciándolas de otras.",a:"India, Susana, Alpes",d:["río, marsopa, tiburones","pez, niña, tenedor","belleza, temor, justicia"],f:"FanFest presenta «India, Susana, los Alpes» como ejemplos de nombres propios."},
+ {q:"¿Qué serie relaciona correctamente cada clase con un ejemplo de FanFest?",c:"Aquí debes controlar cuatro clasificaciones diferentes al mismo tiempo.",a:"colectivo → bandada · abstracto → justicia · contable → hocico · no contable → pelaje",d:["colectivo → pez · abstracto → lluvia · contable → pelaje · no contable → hocico","colectivo → justicia · abstracto → bandada · contable → aliento · no contable → pezuña","colectivo → India · abstracto → raíz · contable → belleza · no contable → Susana"],f:"La serie correcta combina ejemplos exactos de la tabla de FanFest para colectivo, abstracto, contable y no contable."}
+];
+
+let order=[],idx=0,hits=0,streak=0,locked=false,firstTry=true;
+const $=id=>document.getElementById(id);
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function currentNote(){return questions.length?hits/questions.length*10:0}
+function start(){
+ if(terminated)scormInit();
+ order=shuffle([...Array(questions.length).keys()]);idx=0;hits=0;streak=0;locked=false;firstTry=true;
+ $("game").style.display="block";$("final").style.display="none";$("hits").textContent="0";$("streak").textContent="0";$("note").textContent="0.0";$("player").style.left="8%";show();
+}
+function show(){
+ locked=false;firstTry=true;const q=questions[order[idx]];$("round").textContent=idx+1;$("question").textContent=q.q;$("context").textContent=q.c;$("feedback").className="feedback";$("feedback").textContent="Elige la clasificación correcta.";$("nextBtn").style.display="none";
+ const opts=shuffle([q.a,...q.d]);$("answers").innerHTML="";opts.forEach(t=>{const b=document.createElement("button");b.className="answer";b.textContent=t;b.onclick=()=>answer(b,t===q.a,q);$("answers").appendChild(b);});
+}
+function answer(btn,ok,q){
+ if(locked||btn.classList.contains("wrong"))return;
+ if(ok){locked=true;btn.classList.add("correct");document.querySelectorAll(".answer").forEach(b=>b.classList.add("disabled"));if(firstTry){hits++;streak++;}else{streak=0;}$("feedback").className="feedback ok";$("feedback").textContent="✓ Correcto. "+q.f;$("hits").textContent=hits;$("streak").textContent=streak;$("note").textContent=currentNote().toFixed(1);const progress=(idx+1)/questions.length;$("player").style.left=(8+78*progress)+"%";$("nextBtn").style.display="inline-block";
+ }else{firstTry=false;streak=0;btn.classList.add("wrong");$("streak").textContent=streak;$("feedback").className="feedback bad";$("feedback").textContent="✗ No es correcto. Revisa qué realidad designa el sustantivo y vuelve a intentarlo.";$("world").classList.add("shake");setTimeout(()=>$("world").classList.remove("shake"),500);}
+}
+function nextQuestion(){if(!locked)return;idx++;if(idx<questions.length)show();else finish();}
+function finish(){$("game").style.display="none";$("final").style.display="block";const note=currentNote();$("finalNote").textContent=note.toFixed(1);$("stars").textContent=note>=9?"⭐⭐⭐":note>=8?"⭐⭐":note>=6?"⭐":"";$("finalMsg").textContent=note>=8?"✅ Has demostrado que puedes combinar varias clasificaciones del sustantivo.":"🔁 Necesitas afinar la clasificación múltiple. Recuerda que un mismo sustantivo puede pertenecer a varias clases.";scormFinish(note);}
+$("retry").onclick=start;window.addEventListener("beforeunload",()=>{if(API&&!terminated){try{API.Commit("")}catch(e){}}});scormInit();start();
+</script>
+</body>
+</html>
