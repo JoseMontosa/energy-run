@@ -1,0 +1,133 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>El sentido de la vista · Ojo 3D</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f6f7;color:#102c40;font:16px/1.45 system-ui,sans-serif}main{max-width:1180px;margin:auto;padding:24px}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}small{font-size:12px;letter-spacing:1.55px;font-weight:800;color:#086c70}h1,h2,p{margin:0}h1{font-size:clamp(28px,4vw,44px);letter-spacing:-.05em}article{display:grid;grid-template-columns:2.2fr 1fr;gap:16px;margin-top:18px}section,aside{border-radius:24px;overflow:hidden}section{background:radial-gradient(ellipse at 48% 46%,#214964,#0b2137 76%);color:white;display:flex;flex-direction:column;justify-content:center}aside{background:white;padding:22px;border:1px solid #dfe7ea}button{cursor:pointer;font:600 14px system-ui;color:inherit;border:1px solid #d5e0e5;background:white;padding:10px 14px;border-radius:22px}button:hover{border-color:#19b4ac}button[aria-pressed=true]{color:white;background:#096c70;border-color:transparent}section button{background:#ffffff0b;border-color:#ffffff44}section .row{padding:14px 16px 0}#stage{position:relative;aspect-ratio:1.56;touch-action:none;cursor:grab}#stage:active{cursor:grabbing}canvas,svg{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}#stage button{position:absolute;transform:translateY(-50%);padding:5px 8px;font-size:clamp(12px,1.3vw,15px);background:#102b41;white-space:nowrap}#stage button[aria-pressed=true]{background:#92efe0;color:#092938}footer{text-align:right;font-size:12px;color:#c5dedf;padding:6px 19px 14px}h2{font-size:26px;letter-spacing:-.03em;margin:8px 0}#parts{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0}#parts button{padding:8px 11px}#fact{padding:16px;background:#e6f5f2;border-radius:16px}#fact b{color:#086c70;display:block;margin-bottom:5px}.note{font-size:13px;color:#516b78;margin-top:14px}.help{text-align:center;color:#cee4ef;font-size:13px}#stage button:focus-visible,button:focus-visible{outline:3px solid orange}
+@media(max-width:850px){article{grid-template-columns:1fr}main{padding:12px}aside{padding:17px}article{margin-top:12px}header{gap:12px}}
+@media(max-width:550px){#stage{aspect-ratio:1.03}#stage button{font-size:12px;padding:4px 6px}section .row{padding:10px 9px 0}button{padding:9px 11px}section .row button{font-size:12px}footer{font-size:11px}.help{font-size:12px}}
+</style>
+<main><header><div><small>6.º PRIMARIA · SdA 4 · VEO, VEO</small><h1>El sentido de la vista</h1></div><nav><button id="inside" aria-pressed="true">Corte del ojo</button><button id="outside" aria-pressed="false">Vista exterior</button></nav></header>
+<article><section><div class="row"><button id="names" aria-pressed="true">Ocultar nombres</button><div><button id="turn" aria-label="Girar el ojo">Girar ↻</button> <button id="reset">Centrar</button></div></div>
+<div id="stage"><canvas aria-label="Modelo tridimensional del ojo"></canvas><svg></svg></div>
+<div class="help">Arrastra para girar · Toca un nombre para localizarlo</div><footer><strong>Jose</strong> · CEIP Miguel Servet de Balerma</footer></section>
+<aside><small> BLOQUE 1 · LOS SENTIDOS</small><h2 id="heading">¿Cómo vemos?</h2><p id="intro"></p><div id="parts"></div><div id="fact" aria-live="polite"></div></aside></article><p class="note">Conocimiento del Medio · FanFest 6.º · Pág. 68 · Modelo esquemático. Los colores ayudan a distinguir las partes.</p></main>
+<script>
+const $=s=>document.querySelector(s),stage=$('#stage'),cv=$('canvas'),ctx=cv.getContext('2d'),svg=$('svg');
+const data=[
+['Córnea','En el corte, busca la curva azul que sobresale en la parte delantera del ojo.',[-1.125,.19,0],0,.31],
+['Pupila','Es la abertura que ves en el centro del iris. Localízala también en la vista exterior.',[-.897,0,0],0,.50],
+['Iris','Rodea la pupila. En el modelo se representa en verde turquesa.',[-.878,-.348,0],0,.69],
+['Cristalino','Tiene forma de lente y se encuentra justo detrás de la pupila.',[-.644,-.19,0],0,.885],
+['Globo ocular','Observa la forma redondeada del ojo. Gira el modelo para ver su superficie exterior.',[.35,.93,0],1,.13],
+['Retina','Recorre la superficie interna de la parte posterior del ojo. Sigue la franja anaranjada.',[.81,.405,0],1,.34],
+['Nervio óptico','Lleva al cerebro la información que captan los ojos. Busca el cordón que sale por detrás.',[1.34,-.165,0],1,.75],
+['Ceja','Está por encima del párpado y ayuda a proteger el ojo.',[-.65,.91,-.21],0,.105],
+['Párpado','Es la parte que cubre el ojo cuando lo cierras. Observa dónde se une con las pestañas.',[-.905,.47,.12],1,.195],
+['Pestañas','Son los pequeños pelos que nacen en el borde del párpado y ayudan a proteger el ojo.',[-.975,.41,-.49],0,.31]
+];
+let outer=false,show=true,chosen=-1,yaw=0,pitch=0,mesh=[],labels=[],buttons=[],W,H,S,X,Y,C,A,B,D,buf,zbuf,ids,scale,scheduled=false;
+const {sin,cos,sqrt,PI,abs,max,min}=Math;
+function grid(id,n,m,point,color){
+ const pts=[],faces=[];
+ for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){
+ let u=i/n,v=j/m,p=point(u,v);pts.push(p);
+ if(i&&j){let k=pts.length-1,a=k-m-2,b=a+1,c=k-1;
+ let l=pts[a],r=pts[b],t=pts[c],e=r[0]-l[0],f=r[1]-l[1],g=r[2]-l[2],h=t[0]-l[0],q=t[1]-l[1],w=t[2]-l[2];
+ let x=f*w-g*q,y=g*h-e*w,z=e*q-f*h,len=Math.hypot(x,y,z)||1;
+ faces.push([a,b,c,k,x/len,y/len,z/len,typeof color==='function'?color(u,v):color])}}
+ mesh.push({id,pts,faces})
+}
+function make(){
+mesh=[];
+const angle=v=>outer?2*PI*v:-PI*v;
+function polar(x,r,v){return [x,r*cos(angle(v)),r*sin(angle(v))]}
+function shell(id,r,col){grid(id,100,92,(u,v)=>{let a=.56+(PI-.56)*u;return polar(-r*cos(a),r*sin(a),v)},col)}
+shell(4,1,[221,235,240]);
+if(!outer){
+shell(5,.88,(u,v)=>[237,126+42*u,79+30*u]);
+for(let side of [1,-1])for(let [id,r,t,col] of [[4,.934,1,[227,240,246]],[5,.88,.934,[255,168,66]]]){
+ grid(id,125,3,(u,v)=>{let a=.56+u*(PI-.56),d=r+(t-r)*v;return [-d*cos(a),side*d*sin(a),0]},col)}
+// Retinal vessels follow the inner surface.
+for(let side of [-1,1])for(let k=0;k<4;k++){
+grid(5,68,2,(u,v)=>{let a=.12+u*(1+k*.29),b=.14+(.39*k)+.1*sin(9*u+k)+.02*(v-.5)*(1-u);return [.876*cos(a),side*.876*sin(a)*cos(b),-.876*sin(a)*sin(b)]},[177,65,56])}
+grid(6,42,60,(u,v)=>[.969+.61*u,-.09-.17*u*u+.135*cos(v*2*PI),.135*sin(v*2*PI)],(u,v)=>[255,192+20*sin(56*v),91]);
+grid(6,8,60,(u,v)=>[1.58,-.26+.135*u*cos(2*PI*v),.135*u*sin(2*PI*v)],[255,227,151]);
+grid(3,58,66,(u,v)=>polar(-.647-.176*cos(PI*u),.383*sin(PI*u),v),[100,200,232]);
+grid(3,28,58,(u,v)=>[-.647+.176*u*cos(2*PI*v),.383*u*sin(2*PI*v),.003],(u,v)=>[177-95*u*u,240-46*u*u,254-27*u*u]);
+}
+grid(2,20,150,(u,v)=>polar(-.898+.052*u*u,.165+.368*u,v),(u,v)=>{let a=(.68+.19*sin(404*v)+.1*sin(156*v)+.06*cos(32*u))*(1-.5*u**6);return [21,186*a,172*a]});
+grid(1,10,80,(u,v)=>polar(-.895,.167*u,v),[8,24,41]);
+if(!outer){
+grid(0,30,70,(u,v)=>polar(-1.16+.313*u*u,.532*u,v),[79,174,207]);
+for(let side of [-1,1]){
+grid(0,45,3,(u,v)=>[-1.16+.313*u*u+.039*v*(1-u),side*.532*u,.004],[169,242,255]);
+grid(2,20,4,(u,v)=>[-.898+.052*u*u+.04*v,side*(.165+.368*u),.01],[27,177,157])}
+}else{
+function lid(z,side,v){let a=sqrt(max(0,1-z*z)),y=side*a*((side>0?.36:.29)+v*(side>0?.48:.45));return [-max(.96-.06*v,sqrt(max(0,1-y*y-z*z))+.015)+.26*z*z*(1-v),y,z]}
+for(let side of [-1,1]){
+grid(8,95,24,(u,v)=>lid(1.98*u-.99,side,v),(u,v)=>[232,147+34*v,117+32*v]);
+grid(8,95,2,(u,v)=>{let p=lid(1.98*u-.99,side,.04*v);p[0]-=.014;return p},[95,50,45])}
+for(let i=-13;i<=13;i++)grid(9,8,2,(u,v)=>{let z=i*.065,p=lid(z,1,0);return [p[0]-.03-.12*u,p[1]+u*(.09+.06*u),z+.11*z*u+.025*(v-.5)*(1-u)]},[53,34,36]);
+grid(7,70,6,(u,v)=>[-.72,.96+.17*sin(PI*u)+.105*(v-.5)*sin(PI*u),1.85*u-.925],[80,48,42]);
+grid(0,12,30,(u,v)=>[-.926,.145+.075*u*cos(2*PI*v),-.125+.053*u*sin(2*PI*v)],[248,254,255])
+}}
+function project(p){let x=p[0],y=p[1],z=p[2],d=-A*x+C*z;return [X+S*(C*x+A*z),Y-S*(D*y-B*d),B*y+D*d]}
+function tri(a,b,c,col,id){
+let x=a[0],y=a[1],dx=b[0]-x,dy=b[1]-y,ex=c[0]-x,ey=c[1]-y,det=dx*ey-dy*ex;if(abs(det)<.00001)return;
+let left=max(0,Math.ceil(min(x,b[0],c[0]))),right=min(W-1,Math.floor(max(x,b[0],c[0]))),bottom=min(H-1,Math.floor(max(y,b[1],c[1])));
+for(let j=max(0,Math.ceil(min(y,b[1],c[1])));j<=bottom;j++)for(let i=left;i<=right;i++){
+let u=((i-x)*ey-(j-y)*ex)/det,v=((j-y)*dx-(i-x)*dy)/det;
+if(u>=-1e-6&&v>=-1e-6&&u+v<=1.000001){let d=a[2]+u*(b[2]-a[2])+v*(c[2]-a[2]),k=j*W+i;if(d>zbuf[k]){zbuf[k]=d;buf[k]=col;ids[k]=id}}}}
+function draw(){
+scheduled=false;C=cos(yaw);A=sin(yaw);B=sin(pitch);D=cos(pitch);buf.fill(0);zbuf.fill(-8);ids.fill(-1);
+for(let obj of mesh){let pts=obj.pts.map(project);
+for(let [i,j,k,l,x,y,z,rgb] of obj.faces){
+let d=-A*x+C*z,nz=B*y+D*d,nx=C*x+A*z,ny=D*y-B*d;
+let light=.68+.24*abs(nz)+.19*(nz<0?-1:1)*(.78*ny-.6*nx),hi=chosen===obj.id?30:0;
+let r=min(255,rgb[0]*light+hi)|0,g=min(255,rgb[1]*light+hi)|0,b=min(255,rgb[2]*light+hi)|0,col=0xff000000|(b<<16)|(g<<8)|r;
+tri(pts[i],pts[j],pts[k],col,obj.id);tri(pts[j],pts[k],pts[l],col,obj.id)}}
+ctx.putImageData(frame,0,0);annotate()}
+function request(){if(!scheduled){scheduled=true;requestAnimationFrame(draw)}}
+let frame;
+function resize(){let w=stage.clientWidth,h=stage.clientHeight;scale=min(2,1100/w);W=cv.width=Math.round(w*scale);H=cv.height=Math.round(h*scale);X=W*(outer?.5:.478);Y=H*(outer?.54:.51);S=min(W*(outer?.336:.263),H*(outer?.378:.403));
+frame=ctx.createImageData(W,H);buf=new Uint32Array(frame.data.buffer);zbuf=new Float32Array(W*H);ids=new Int8Array(W*H);request()}
+function annotate(){
+let w=stage.clientWidth,h=stage.clientHeight,lines='',dots='';
+for(let [id,b] of labels){
+let [, ,pos,right,row]=data[id];
+if(outer&&id===1){pos=[-.91,0,0];row=.70}
+if(outer&&id===2){pos=[-.9,.055,.326];row=.65;right=1}
+if(outer&&id===7)pos=[-.72,1.12,-.21];
+if(outer&&id===9)pos=[-1,.43,-.49];
+let [x,y]=project(pos);x/=scale;y/=scale;
+b.hidden=!show;let active=id===chosen;b.setAttribute('aria-pressed',active);
+if(!show&&!active)continue;
+let edge=w*.022,top=row*h;
+if(w<570){
+let place=(outer?{7:[.23,.085],8:[.78,.11],9:[.135,.24],1:[.21,.87],2:[.78,.86]}:[[.14,.15],[.12,.73],[.23,.86],[.53,.925],[.72,.095],[.89,.25],[.81,.78]])[id];
+edge=max(3,min(w-b.offsetWidth-3,w*place[0]-b.offsetWidth/2));right=false;top=place[1]*h}
+let left=right?w-edge-b.offsetWidth:edge;
+b.style.left=left+'px';b.style.top=top+'px';
+if(show){let end=max(left+4,min(left+b.offsetWidth-4,x));
+lines+='<path d="M'+x+' '+y+' L'+end+' '+top+'" stroke="'+(active?'#ffdf78':'white')+'" stroke-width="'+(active?2.7:1.55)+'"/>'}
+dots+='<circle cx="'+x+'" cy="'+y+'" r="'+(active?6:3.6)+'" fill="'+(active?'#ffdc62':'#fff')+'" stroke="#123248" stroke-width="1.6"/>'}
+svg.innerHTML='<g style="filter:drop-shadow(0 1px 1px #0b243c)">'+lines+dots+'</g>'}
+function center(){yaw=outer?PI/2:0;pitch=0;request()}
+function select(id){chosen=id;$('#fact').innerHTML='<b>'+data[id][0]+'</b>'+data[id][1];for(let [i,b] of buttons)b.setAttribute('aria-pressed',id===i);center()}
+function view(o){
+outer=o;chosen=-1;center();make();$('#inside').setAttribute('aria-pressed',!o);$('#outside').setAttribute('aria-pressed',o);
+$('#heading').textContent=o?'¿Qué protege al ojo?':'¿Cómo vemos?';
+$('#intro').textContent=o?'Las cejas, los párpados y las pestañas protegen los ojos. Localiza cada uno en el modelo.':'Los ojos detectan la luz y captan imágenes. El nervio óptico lleva la información al cerebro.';
+$('#fact').innerHTML=o?'<b>Observa</b>¿Qué parte se mueve cuando parpadeas?':'<b>Explora el corte</b>La parte delantera está a la izquierda. Busca el nervio que conecta el ojo con el cerebro.';
+labels.forEach(([,b])=>b.remove());labels=[];buttons=[];$('#parts').replaceChildren();
+for(let id of o?[7,8,9,2,1]:[0,1,2,3,4,5,6]){
+for(let target of [stage,$('#parts')]){let b=document.createElement('button');b.textContent=data[id][0];b.onclick=()=>select(id);target.append(b);(target===stage?labels:buttons).push([id,b])}}
+request()}
+$('#inside').onclick=()=>view(false);$('#outside').onclick=()=>view(true);$('#reset').onclick=center;
+$('#turn').onclick=()=>{yaw+=PI/8;request()};
+$('#names').onclick=function(){show=!show;this.textContent=show?'Ocultar nombres':'Ver nombres';this.setAttribute('aria-pressed',show);request()};
+let drag=null;
+stage.onpointerdown=e=>{if(e.target.tagName==='BUTTON')return;stage.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,pitch]};
+stage.onpointermove=e=>{if(!drag)return;yaw=drag[2]+(e.clientX-drag[0])*4/stage.clientWidth;pitch=max(-1.35,min(1.35,drag[3]+(e.clientY-drag[1])*4/stage.clientHeight));request()};
+stage.onpointerup=e=>{if(!drag)return;if(Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<4){let rect=stage.getBoundingClientRect(),id=ids[Math.floor((e.clientY-rect.top)*scale)*W+Math.floor((e.clientX-rect.left)*scale)];if(outer&&id===0)id=2;if(buttons.some(([i])=>i===id))select(id)}drag=null};
+stage.onlostpointercapture=()=>drag=null;
+view(false);resize();new ResizeObserver(resize).observe(stage);
+</script></html>
