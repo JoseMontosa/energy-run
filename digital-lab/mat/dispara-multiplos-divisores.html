@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>🚀 MISIÓN ESPACIAL: MÚLTIPLOS Y DIVISORES</title>
+    <style>
+@import url('https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&display=swap');
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    background-color: #050505;
+    color: #33ff33;
+    font-family: 'Courier Prime', 'Courier New', Courier, monospace;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+    overflow: hidden;
+}
+
+#app-container {
+    position: relative;
+    width: 800px;
+    height: 600px;
+    background: #000;
+    border: 4px solid #33ff33;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 0 30px rgba(51, 255, 51, 0.4), inset 0 0 20px rgba(51, 255, 51, 0.2);
+}
+
+/* CRT Scanlines */
+.scanlines {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%);
+    background-size: 100% 4px;
+    pointer-events: none;
+    z-index: 100;
+    opacity: 0.6;
+}
+
+.screen {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.95);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    z-index: 10;
+    padding: 20px;
+}
+
+h1 {
+    font-size: 36px;
+    color: #fff;
+    text-shadow: 2px 2px #ff00ff, -2px -2px #00ffff;
+    margin-bottom: 5px;
+    letter-spacing: 2px;
+}
+
+h2 {
+    font-size: 24px;
+    color: #ffff00;
+    margin-bottom: 20px;
+}
+
+h3 {
+    font-size: 18px;
+    color: #00ffff;
+    margin-bottom: 10px;
+    border-bottom: 2px solid #00ffff;
+    padding-bottom: 5px;
+}
+
+.theory-box {
+    display: flex;
+    gap: 20px;
+    width: 90%;
+    margin-bottom: 15px;
+}
+
+.theory-col {
+    flex: 1;
+    background: rgba(51, 255, 51, 0.1);
+    padding: 15px;
+    border: 1px solid #33ff33;
+    border-radius: 5px;
+    text-align: left;
+}
+
+.theory-col p {
+    font-size: 14px;
+    line-height: 1.4;
+    color: #fff;
+}
+
+.example-box {
+    background: rgba(255, 255, 0, 0.1);
+    border: 1px solid #ffff00;
+    padding: 15px;
+    border-radius: 5px;
+    width: 90%;
+    margin-bottom: 15px;
+}
+
+.example-box p {
+    font-size: 16px;
+    color: #fff;
+    margin: 5px 0;
+}
+
+.example-box .highlight {
+    font-size: 20px;
+    font-weight: bold;
+    color: #ffff00;
+}
+
+.controls-info {
+    font-size: 14px;
+    color: #ff00ff;
+    margin-bottom: 20px;
+}
+
+button {
+    padding: 12px 24px;
+    font-size: 18px;
+    background: transparent;
+    color: #33ff33;
+    border: 2px solid #33ff33;
+    font-family: inherit;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+    box-shadow: 0 0 10px rgba(51, 255, 51, 0.2);
+}
+
+button:hover {
+    background: #33ff33;
+    color: #000;
+    box-shadow: 0 0 20px rgba(51, 255, 51, 0.6);
+}
+
+#ui-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 20px;
+    background: #000;
+    font-size: 18px;
+    font-weight: bold;
+    border-bottom: 2px solid #33ff33;
+}
+
+#sound-btn {
+    padding: 5px 10px;
+    font-size: 16px;
+    border: 1px solid #33ff33;
+    background: #000;
+    color: #33ff33;
+    margin: 0;
+}
+
+#question-display {
+    text-align: center;
+    font-size: 20px;
+    padding: 12px;
+    background: #111;
+    color: #ffff00;
+    font-weight: bold;
+    border-bottom: 1px dashed #33ff33;
+}
+
+canvas {
+    display: block;
+    background: transparent;
+}
+
+.report-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 18px;
+    margin-bottom: 20px;
+    color: #fff;
+}
+
+#rep-score { font-size: 24px; color: #ffff00; font-weight: bold; }
+
+.feedback-box {
+    width: 90%;
+    text-align: left;
+    margin-bottom: 30px;
+}
+
+.feedback-box p {
+    font-size: 15px;
+    color: #fff;
+    margin-bottom: 15px;
+    padding-left: 10px;
+    border-left: 3px solid #33ff33;
+}
+
+.report-buttons {
+    display: flex;
+    gap: 20px;
+}
+
+</style>
+</head>
+<body>
+    <div id="app-container">
+        <!-- CRT Scanlines Overlay -->
+        <div class="scanlines"></div>
+        
+        <!-- TEORÍA Y PANTALLA INICIAL -->
+        <div id="theory-screen" class="screen">
+            <h1 class="glitch" data-text="MISIÓN ESPACIAL">🚀 MISIÓN ESPACIAL</h1>
+            <h2>MÚLTIPLOS Y DIVISORES</h2>
+            
+            <div class="theory-box">
+                <div class="theory-col">
+                    <h3>MÚLTIPLOS</h3>
+                    <p>Un número es múltiplo de otro cuando se obtiene multiplicándolo por un número natural.</p>
+                </div>
+                <div class="theory-col">
+                    <h3>DIVISORES</h3>
+                    <p>Un número es divisor de otro cuando podemos dividirlo exactamente entre ese número y el resto es 0.</p>
+                </div>
+            </div>
+            
+            <div class="example-box">
+                <h3>EJEMPLO:</h3>
+                <p class="highlight">6 × 4 = 24</p>
+                <p>→ 24 es múltiplo de 6.</p>
+                <p>→ 6 es divisor de 24.</p>
+            </div>
+            
+            <div class="controls-info">
+                <p>CONTROLES: Mueve la nave con ◀ ▶ o A/D. Dispara con ESPACIO.</p>
+            </div>
+            
+            <button id="start-btn">🚀 COMENZAR MISIÓN</button>
+        </div>
+
+        <!-- CONTENEDOR DEL JUEGO -->
+        <div id="game-container" style="display:none;">
+            <div id="ui-top">
+                <span id="score-display">PUNTOS: 0</span>
+                <span id="level-display">NIVEL: 1</span>
+                <span id="lives-display">❤️❤️❤️</span>
+                <button id="sound-btn">🔊</button>
+            </div>
+            <div id="question-display">PREPARANDO SISTEMAS...</div>
+            <canvas id="gameCanvas" width="800" height="500"></canvas>
+        </div>
+
+        <!-- PANTALLA FINAL: INFORME DE LA MISIÓN -->
+        <div id="report-screen" class="screen" style="display:none;">
+            <h1>📊 INFORME DE LA MISIÓN</h1>
+            <div class="report-stats">
+                <p id="rep-score">PUNTUACIÓN: 0</p>
+                <p id="rep-hits">ACIERTOS: 0 | ERRORES: 0</p>
+                <p id="rep-pct">PORCENTAJE: 0%</p>
+            </div>
+            
+            <div class="feedback-box">
+                <h3>✅ LO QUE DOMINAS</h3>
+                <p id="feedback-good">-</p>
+                
+                <h3>🎯 LO QUE DEBES REFORZAR</h3>
+                <p id="feedback-bad">-</p>
+                
+                <h3>💡 CONSEJO PARA MEJORAR</h3>
+                <p id="feedback-tip">-</p>
+            </div>
+            
+            <div class="report-buttons">
+                <button id="restart-btn">🔄 JUGAR DE NUEVO</button>
+                <button id="home-btn">🏠 VOLVER AL INICIO</button>
+            </div>
+        </div>
+    </div>
+    <script>
+// --- SCORM 1.2 Wrapper ---
+let scormAPI = null;
+function initSCORM() {
+    let win = window;
+    while (win.API == null && win.parent != null && win.parent != win) {
+        win = win.parent;
+    }
+    scormAPI = win.API;
+    if (scormAPI) {
+        scormAPI.LMSInitialize("");
+        scormAPI.LMSSetValue("cmi.core.lesson_status", "incomplete");
+    }
+}
+
+function finishSCORM(scoreVal) {
+    if (scormAPI) {
+        let normalized = Math.min(100, Math.floor((scoreVal / 200) * 100)); // Cap max expected roughly
+        // Normalizing purely to 0-100 scale for completion
+        if (scoreVal > 100) normalized = 100;
+        else if (scoreVal < 0) normalized = 0;
+        else normalized = Math.floor(scoreVal); // Just assume score maxes around 100+ easily
+        
+        // Better dynamic scale based on questions:
+        let totalQs = stats.multiples.hits + stats.multiples.errors + stats.divisors.hits + stats.divisors.errors;
+        let correctPct = totalQs > 0 ? ((stats.multiples.hits + stats.divisors.hits) / totalQs) * 100 : 0;
+        normalized = Math.floor(correctPct);
+
+        scormAPI.LMSSetValue("cmi.core.score.raw", normalized);
+        scormAPI.LMSSetValue("cmi.core.lesson_status", normalized >= 50 ? "passed" : "failed");
+        scormAPI.LMSCommit("");
+        scormAPI.LMSFinish("");
+    }
+}
+
+window.onload = initSCORM;
+window.onunload = () => { if(totalQs > 0) finishSCORM(score); };
+
+// --- Web Audio API Sound System ---
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+let soundEnabled = true;
+
+function initAudio() {
+    if (!audioCtx) audioCtx = new AudioContext();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playTone(freq, type, duration, vol=0.1, slideFreq=null) {
+    if (!soundEnabled || !audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    if (slideFreq) {
+        osc.frequency.exponentialRampToValueAtTime(slideFreq, audioCtx.currentTime + duration);
+    }
+    
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+    
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+}
+
+const sfx = {
+    shoot: () => playTone(600, 'square', 0.15, 0.05, 200),
+    hit: () => { playTone(800, 'square', 0.1, 0.05); setTimeout(()=>playTone(1200, 'square', 0.1, 0.05), 100); },
+    error: () => playTone(150, 'sawtooth', 0.4, 0.2, 100), // BONK
+    gameover: () => { playTone(300, 'sawtooth', 0.3, 0.1); setTimeout(()=>playTone(250, 'sawtooth', 0.3, 0.1), 300); setTimeout(()=>playTone(200, 'sawtooth', 0.6, 0.1), 600); },
+    win: () => { playTone(400, 'square', 0.1, 0.1); setTimeout(()=>playTone(600, 'square', 0.1, 0.1), 100); setTimeout(()=>playTone(800, 'square', 0.3, 0.1), 200); }
+};
+
+document.getElementById('sound-btn').addEventListener('click', (e) => {
+    soundEnabled = !soundEnabled;
+    e.target.innerText = soundEnabled ? '🔊' : '🔇';
+});
+
+// --- Game Logic ---
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let reqAnimFrame;
+
+let score = 0;
+let lives = 3;
+let level = 1;
+let currentQuestion = null;
+let enemies = [];
+let bullets = [];
+let stars = [];
+let particles = [];
+let ship = { x: 375, y: 430, width: 50, height: 40, speed: 7 };
+let isPlaying = false;
+let keys = { left: false, right: false, space: false };
+let flashMsg = { text: "", timer: 0 };
+
+// Statistics tracking
+let stats = {
+    multiples: { hits: 0, errors: 0 },
+    divisors: { hits: 0, errors: 0 }
+};
+
+// Init background stars
+for(let i=0; i<100; i++) {
+    stars.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        s: Math.random() * 2 + 1,
+        v: Math.random() * 2 + 0.5
+    });
+}
+
+document.getElementById('start-btn').addEventListener('click', () => { initAudio(); startGame(); });
+document.getElementById('restart-btn').addEventListener('click', () => { initAudio(); startGame(); });
+document.getElementById('home-btn').addEventListener('click', showTheory);
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+    if (e.key === ' ' && isPlaying && !keys.space) {
+        keys.space = true;
+        shoot();
+    }
+});
+document.addEventListener('keyup', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+    if (e.key === ' ') keys.space = false;
+});
+
+function showTheory() {
+    document.getElementById('theory-screen').style.display = 'flex';
+    document.getElementById('game-container').style.display = 'none';
+    document.getElementById('report-screen').style.display = 'none';
+}
+
+function startGame() {
+    document.getElementById('theory-screen').style.display = 'none';
+    document.getElementById('report-screen').style.display = 'none';
+    document.getElementById('game-container').style.display = 'block';
+    
+    score = 0;
+    lives = 3;
+    level = 1;
+    ship.x = 375;
+    bullets = [];
+    enemies = [];
+    particles = [];
+    stats = { multiples: { hits: 0, errors: 0 }, divisors: { hits: 0, errors: 0 } };
+    
+    updateUI();
+    isPlaying = true;
+    generateQuestion();
+    loop();
+}
+
+function updateUI() {
+    document.getElementById('score-display').innerText = `PUNTOS: ${score}`;
+    document.getElementById('level-display').innerText = `NIVEL: ${level}`;
+    document.getElementById('lives-display').innerText = `${'❤️'.repeat(lives)}`;
+}
+
+function shoot() {
+    if(!isPlaying) return;
+    bullets.push({ x: ship.x + ship.width/2 - 2, y: ship.y, width: 4, height: 15, speed: 12 });
+    sfx.shoot();
+}
+
+function createExplosion(x, y, color) {
+    for(let i=0; i<15; i++) {
+        particles.push({
+            x: x, y: y,
+            vx: (Math.random() - 0.5) * 8,
+            vy: (Math.random() - 0.5) * 8,
+            life: 30,
+            color: color
+        });
+    }
+}
+
+function generateQuestion() {
+    let type = Math.floor(Math.random() * 6); 
+    let maxNum = level === 1 ? 50 : (level === 2 ? 100 : 200);
+    let base = Math.floor(Math.random() * 11) + 2; 
+    let qText = "";
+    let correct = 0;
+    let incorrects = [];
+    let category = "multiples";
+    
+    if (type === 0) { 
+        category = "multiples";
+        qText = `¿Cuál de estos números es múltiplo de ${base}?`;
+        let multiplier = Math.floor(Math.random() * 9) + 2;
+        correct = base * multiplier;
+        while(incorrects.length < 3) {
+            let fake = Math.floor(Math.random() * maxNum) + 1;
+            if (fake % base !== 0 && !incorrects.includes(fake) && fake !== correct) incorrects.push(fake);
+        }
+    } else if (type === 1) { 
+        category = "divisors";
+        let mult = Math.floor(Math.random() * 8) + 2;
+        let num = base * mult;
+        qText = `¿Cuál de estos números es divisor de ${num}?`;
+        correct = base;
+        while(incorrects.length < 3) {
+            let fake = Math.floor(Math.random() * (num - 1)) + 2;
+            if (num % fake !== 0 && !incorrects.includes(fake) && fake !== correct) incorrects.push(fake);
+        }
+    } else if (type === 2) { 
+        category = "multiples";
+        qText = `¿Cuál NO es múltiplo de ${base}?`;
+        let m = Math.floor(Math.random() * 9) + 2;
+        correct = (base * m) + (Math.floor(Math.random() * (base-1)) + 1);
+        while(incorrects.length < 3) {
+            let mult = base * (Math.floor(Math.random() * 10) + 1);
+            if (!incorrects.includes(mult) && mult !== correct) incorrects.push(mult);
+        }
+    } else if (type === 3) { 
+        category = "divisors";
+        let mult = Math.floor(Math.random() * 8) + 2;
+        let num = base * mult;
+        qText = `¿Cuál NO es divisor de ${num}?`;
+        correct = base + 1; 
+        while (num % correct === 0) correct++;
+        incorrects.push(base); 
+        incorrects.push(num);
+        if (mult !== correct && mult !== base && mult !== num && !incorrects.includes(mult)) incorrects.push(mult);
+        else incorrects.push(1);
+    } else if (type === 4) { 
+        category = "multiples";
+        let m = Math.floor(Math.random() * 8) + 2;
+        let prod = base * m;
+        qText = `Si ${base} × ${m} = ${prod}, entonces ${prod} es múltiplo de...`;
+        correct = base;
+        while(incorrects.length < 3) {
+            let fake = Math.floor(Math.random() * 20) + 2;
+            if (prod % fake !== 0 && !incorrects.includes(fake) && fake !== correct) incorrects.push(fake);
+        }
+    } else if (type === 5) { 
+        category = "divisors";
+        let m = Math.floor(Math.random() * 8) + 2;
+        let prod = base * m;
+        qText = `Si ${prod} ÷ ${base} = ${m}, entonces ${base} es divisor de...`;
+        correct = prod;
+        while(incorrects.length < 3) {
+            let fake = Math.floor(Math.random() * 100) + 10;
+            if (fake % base !== 0 && !incorrects.includes(fake) && fake !== correct) incorrects.push(fake);
+        }
+    }
+    
+    let options = [correct, ...incorrects];
+    options.sort(() => Math.random() - 0.5);
+    
+    currentQuestion = { text: qText, correct: correct, category: category };
+    document.getElementById('question-display').innerText = qText;
+    
+    enemies = [];
+    let spacing = 800 / 4;
+    for(let i=0; i<4; i++) {
+        enemies.push({
+            x: spacing * i + (spacing/2) - 35,
+            y: -60,
+            value: options[i],
+            width: 70,
+            height: 50,
+            speed: 0.25 + (level * 0.12),
+            vx: (Math.random() > 0.5 ? 1 : -1) * (0.2 + Math.random() * 0.4),
+            minX: spacing * i + 10,
+            maxX: spacing * (i + 1) - 80
+        });
+    }
+}
+
+function triggerError() {
+    lives--;
+    stats[currentQuestion.category].errors++;
+    updateUI();
+    sfx.error();
+    flashMsg = { text: "❌ INCORRECTO -1 VIDA", timer: 60 };
+    
+    if (lives <= 0) {
+        gameOver();
+    } else {
+        generateQuestion();
+    }
+}
+
+function checkCollisions() {
+    for(let i=0; i<bullets.length; i++) {
+        for(let j=0; j<enemies.length; j++) {
+            let b = bullets[i];
+            let e = enemies[j];
+            if (b && e && b.x < e.x + e.width && b.x + b.width > e.x && b.y < e.y + e.height && b.y + b.height > e.y) {
+                
+                bullets.splice(i, 1);
+                
+                if (e.value === currentQuestion.correct) {
+                    // ACIERTO
+                    score += 10;
+                    stats[currentQuestion.category].hits++;
+                    if (score % 50 === 0) level++;
+                    updateUI();
+                    createExplosion(e.x + e.width/2, e.y + e.height/2, '#33ff33');
+                    sfx.hit();
+                    generateQuestion();
+                    return;
+                } else {
+                    // ERROR
+                    createExplosion(e.x + e.width/2, e.y + e.height/2, '#ff3333');
+                    triggerError();
+                    return;
+                }
+            }
+        }
+    }
+}
+
+function gameOver() {
+    isPlaying = false;
+    sfx.gameover();
+    
+    let totalAciertos = stats.multiples.hits + stats.divisors.hits;
+    let totalErrores = stats.multiples.errors + stats.divisors.errors;
+    let totalQs = totalAciertos + totalErrores;
+    let pct = totalQs > 0 ? Math.round((totalAciertos / totalQs) * 100) : 0;
+    
+    let multTotal = stats.multiples.hits + stats.multiples.errors;
+    let multPct = multTotal > 0 ? Math.round((stats.multiples.hits / multTotal) * 100) : -1;
+    
+    let divTotal = stats.divisors.hits + stats.divisors.errors;
+    let divPct = divTotal > 0 ? Math.round((stats.divisors.hits / divTotal) * 100) : -1;
+    
+    document.getElementById('rep-score').innerText = `PUNTUACIÓN: ${score}`;
+    document.getElementById('rep-hits').innerText = `ACIERTOS: ${totalAciertos} | ERRORES: ${totalErrores}`;
+    document.getElementById('rep-pct').innerText = `PORCENTAJE DE ACIERTO: ${pct}%`;
+    
+    // Pedagogical Feedback Logic
+    let txtGood = "";
+    let txtBad = "";
+    let txtTip = "";
+    
+    // Evaluando Múltiplos
+    if (multPct >= 85) {
+        txtGood += "Dominas muy bien el reconocimiento de múltiplos.\n";
+    } else if (multPct >= 60) {
+        txtGood += "Reconoces bastantes múltiplos.\n";
+        txtBad += "Todavía puedes ganar rapidez y seguridad con los múltiplos.\n";
+        txtTip += "Para buscar múltiplos, piensa siempre en las tablas de multiplicar extendidas.\n";
+    } else if (multPct >= 0) {
+        txtBad += "Te cuesta detectar qué números son múltiplos.\n";
+        txtTip += "Conviene reforzar el reconocimiento de múltiplos repasando las tablas de multiplicar.\n";
+    }
+    
+    // Evaluando Divisores
+    if (divPct >= 85) {
+        txtGood += "Identificas con seguridad los divisores.\n";
+    } else if (divPct >= 60) {
+        txtGood += "Reconoces muchos divisores.\n";
+        txtBad += "Necesitas practicar un poco más cómo asegurar si un número es divisor.\n";
+        if(!txtTip) txtTip += "Para comprobar si es divisor, haz la división: si el resto es 0, sí es divisor.\n";
+    } else if (divPct >= 0) {
+        txtBad += "Tienes dificultades para reconocer los divisores.\n";
+        if(!txtTip) txtTip += "Practica las divisiones exactas para reconocer mejor los divisores.\n";
+    }
+    
+    // Casos especiales
+    if (multPct >= 85 && divPct >= 85) {
+        txtGood = "¡Excelente dominio de la relación entre múltiplos y divisores!";
+        txtBad = "No hay problemas graves. ¡Sigue así!";
+        txtTip = "Intenta ahora resolver problemas que mezclen ambos conceptos en la vida real.";
+    } else if (multPct >= 85 && divPct >= 0 && divPct < 60) {
+        txtBad = "Manejas mejor los múltiplos que los divisores. Conviene practicar especialmente los divisores.";
+    } else if (divPct >= 85 && multPct >= 0 && multPct < 60) {
+        txtBad = "Manejas mejor los divisores que los múltiplos. Revisa la definición de múltiplo.";
+    }
+    
+    if(totalQs === 0) {
+        txtGood = "No llegaste a responder ninguna pregunta.";
+        txtBad = "¡Debes disparar a las respuestas!";
+        txtTip = "No dejes que los marcianos lleguen a la parte inferior.";
+    }
+    
+    document.getElementById('feedback-good').innerText = txtGood || "Aún no hay datos suficientes.";
+    document.getElementById('feedback-bad').innerText = txtBad || "Ningún área crítica detectada.";
+    document.getElementById('feedback-tip').innerText = txtTip || "Sigue practicando.";
+    
+    setTimeout(() => {
+        document.getElementById('game-container').style.display = 'none';
+        document.getElementById('report-screen').style.display = 'flex';
+    }, 1500); // 1.5s delay to see the explosion/flash
+    
+    finishSCORM(pct); // Send percentage as score
+}
+
+function update() {
+    if (keys.left && ship.x > 0) ship.x -= ship.speed;
+    if (keys.right && ship.x < canvas.width - ship.width) ship.x += ship.speed;
+    
+    // Update stars
+    for(let s of stars) {
+        s.y += s.v;
+        if(s.y > canvas.height) { s.y = 0; s.x = Math.random() * canvas.width; }
+    }
+    
+    for(let i=0; i<bullets.length; i++) {
+        bullets[i].y -= bullets[i].speed;
+        if (bullets[i].y < 0) { bullets.splice(i, 1); i--; }
+    }
+    
+    // Particles
+    for(let i=0; i<particles.length; i++) {
+        let p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life--;
+        if(p.life <= 0) { particles.splice(i, 1); i--; }
+    }
+    
+    let floorHit = false;
+    for(let i=0; i<enemies.length; i++) {
+        enemies[i].y += enemies[i].speed;
+        enemies[i].x += enemies[i].vx;
+        
+        if (enemies[i].x < enemies[i].minX) {
+            enemies[i].x = enemies[i].minX;
+            enemies[i].vx *= -1;
+        } else if (enemies[i].x > enemies[i].maxX) {
+            enemies[i].x = enemies[i].maxX;
+            enemies[i].vx *= -1;
+        }
+
+        if (enemies[i].y + enemies[i].height > canvas.height) {
+            floorHit = true;
+        }
+    }
+    
+    if (floorHit) {
+        triggerError();
+    } else {
+        checkCollisions();
+    }
+    
+    if (flashMsg.timer > 0) flashMsg.timer--;
+}
+
+function drawRetroShip(x, y) {
+    ctx.fillStyle = '#33ff33';
+    // Base pixel art ship
+    ctx.fillRect(x + 20, y, 10, 10);
+    ctx.fillRect(x + 15, y + 10, 20, 10);
+    ctx.fillRect(x + 5, y + 20, 40, 10);
+    ctx.fillRect(x, y + 30, 50, 10);
+    // Cannons
+    ctx.fillStyle = '#ff00ff';
+    ctx.fillRect(x, y + 20, 5, 10);
+    ctx.fillRect(x + 45, y + 20, 5, 10);
+    // Cockpit
+    ctx.fillStyle = '#000';
+    ctx.fillRect(x + 20, y + 15, 10, 5);
+}
+
+function drawRetroAlien(x, y, w, h) {
+    ctx.fillStyle = '#000';
+    ctx.strokeStyle = '#00ffff';
+    ctx.lineWidth = 2;
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeRect(x, y, w, h);
+    
+    // Pixel eyes
+    ctx.fillStyle = '#ff00ff';
+    ctx.fillRect(x + 10, y + 10, 10, 10);
+    ctx.fillRect(x + w - 20, y + 10, 10, 10);
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    // Draw stars
+    ctx.fillStyle = '#ffffff';
+    for(let s of stars) {
+        ctx.fillRect(s.x, s.y, s.s, s.s);
+    }
+    
+    if(flashMsg.timer > 0 && Math.floor(flashMsg.timer / 5) % 2 === 0) {
+        ctx.fillStyle = 'rgba(255,0,0,0.3)';
+        ctx.fillRect(0,0,canvas.width, canvas.height);
+    }
+    
+    drawRetroShip(ship.x, ship.y);
+    
+    ctx.fillStyle = '#ffff00';
+    for(let b of bullets) {
+        ctx.fillRect(b.x, b.y, b.width, b.height);
+    }
+    
+    for(let e of enemies) {
+        drawRetroAlien(e.x, e.y, e.width, e.height);
+        
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 20px "Courier Prime", "Courier New", Courier, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(e.value, e.x + e.width/2, e.y + e.height/2 + 5);
+    }
+    
+    // Draw particles
+    for(let p of particles) {
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = p.life / 30;
+        ctx.fillRect(p.x, p.y, 4, 4);
+        ctx.globalAlpha = 1.0;
+    }
+    
+    if(flashMsg.timer > 0) {
+        ctx.fillStyle = '#ff0000';
+        ctx.font = 'bold 36px "Courier Prime", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(flashMsg.text, canvas.width/2, canvas.height/2);
+    }
+}
+
+function loop() {
+    if (!isPlaying) return;
+    update();
+    draw();
+    reqAnimFrame = requestAnimationFrame(loop);
+}
+
+</script>
+</body>
+</html>
