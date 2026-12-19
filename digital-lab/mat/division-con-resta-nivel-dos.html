@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>20 divisiones con resta escrita</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f0f5fa;color:#182b3f;font:1.1rem/1.5 system-ui,sans-serif}
+main{max-width:760px;margin:22px auto;background:white;border:1px solid #ccd9e6;border-radius:16px;padding:24px}
+h1{font-size:clamp(1.65rem,5vw,2.35rem);line-height:1.15;margin:8px 0 16px}
+h2{font-size:1.3rem;margin:0 0 8px}p{margin:10px 0}small,footer{color:#415d74}footer{margin-top:22px;font-size:.85rem}
+[hidden]{display:none!important}.box{background:#eef5fc;padding:15px;border-radius:12px;margin:14px 0}
+button,input{font:inherit;min-height:46px;border-radius:8px}button{background:#234f7c;color:white;border:1px solid #234f7c;padding:8px 14px;font-weight:700;cursor:pointer}
+button.secondary{background:white;color:#234f7c}input{width:115px;border:2px solid #53718e;padding:6px 10px}
+:focus-visible{outline:3px solid #a65a00;outline-offset:3px}.actions,form{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+#hint{background:#fff5dc;padding:10px;border-radius:8px}.error{color:#835113}
+.board{display:grid;grid-template-columns:max-content max-content;justify-content:center;align-items:start;margin:14px 0;font:750 clamp(1.05rem,4.3vw,1.9rem)/1.5 ui-monospace,monospace}
+.left{padding-right:12px;text-align:right}.right{border-left:2px solid #264865;min-width:3.5em}.divisor{border-bottom:2px solid #264865}
+.divisor,.quotient{display:block;padding:0 9px;text-align:left}.quotient{color:#005a6c}.work{white-space:pre;display:block}.product{color:#415d74}.subtrahend{border-bottom:2px solid #264865;padding-bottom:1px}.active{background:#e0efff;border-radius:4px}.operation{font-size:1.55rem;font-weight:750}
+@media(max-width:520px){main{margin:0;border:0;padding:18px}}
+</style>
+</head>
+<body>
+<main>
+<small>Matemáticas · 5.º de Primaria</small>
+<h1>20 divisiones con resta escrita</h1>
+<section id="intro">
+<h2>Vamos paso a paso</h2>
+<p>Primero repasaremos las <strong>tablas del 1 al 9</strong>. Después resolveremos <strong>20 divisiones con la resta escrita</strong>, con divisores de 2 a 7 cifras. Las cinco primeras son exactas. En las quince siguientes queda resto.</p>
+<p class="box"><strong>En cada vuelta:</strong> busca una cifra para el cociente, multiplica, resta y baja la siguiente cifra.</p>
+<button id="start">Empezar con las tablas</button>
+</section>
+<section id="example" hidden>
+<h2 tabindex="-1" id="exampleTitle">Mira cómo dividimos 156 entre 12</h2>
+<div id="exampleBoard" class="board"></div>
+<p id="exampleText" class="box" role="status"></p>
+<button id="exampleNext">Ver el siguiente paso</button>
+</section>
+<section id="practice" hidden>
+<small id="progress"></small>
+<div class="board" id="board" hidden></div>
+<div class="box">
+<h2 id="instruction" tabindex="-1"></h2>
+<p id="detail"></p>
+<p id="operation" class="operation" hidden></p>
+<form id="form">
+<label for="answer" id="label">Tu respuesta</label>
+<input id="answer" type="text" inputmode="numeric" maxlength="8" autocomplete="off">
+<button type="submit">Comprobar</button>
+</form>
+<p id="message" class="error" role="status"></p>
+<div class="actions"><button id="hintButton" class="secondary">Ver pista</button><button id="next" hidden>Continuar →</button></div>
+<p id="hint" role="status" hidden></p>
+</div>
+</section>
+<section id="end" hidden>
+<h2 id="endTitle" tabindex="-1">¡Práctica completada!</h2>
+<p>Has terminado el repaso de las tablas y las 20 divisiones. Recuerda comprobar que <strong>divisor × cociente + resto = dividendo</strong>.</p>
+<button id="restart">Volver a practicar</button>
+</section>
+<footer>CEIP Miguel Servet de Balerma</footer>
+</main>
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+const tables = [
+  [1,7],[2,8],[3,6],[4,7],[5,8],[6,7],[7,8],[8,9],[9,6]
+];
+const exercises = [
+  // Divisor, cociente y resto.
+  [12,7,0], [16,6,0], [14,7,0], [19,5,0], [25,7,0],
+  [123,3,5], [246,7,28], [385,12,41],
+  [1234,4,26], [2468,8,137], [3956,13,215],
+  [12345,4,62], [24678,8,471], [39562,14,703],
+  [123456,5,83], [246789,8,1456], [395628,23,2831],
+  [1234567,5,841], [2467891,8,12356], [3956281,102,41072]
+].map(([divisor, quotient, remainder]) => [divisor * quotient + remainder, divisor]);
+const example = [
+  ["15", "", [], "Las dos primeras cifras forman 15. Como 15 es mayor que 12, empezamos por 15."],
+  ["15", "1", [], "12 cabe una vez en 15. Escribimos 1 en el cociente."],
+  ["15", "1", [[12,1,true]], "Multiplicamos 12 × 1 = 12. Escribimos 12 debajo del 15."],
+  ["15", "1", [[12,1,true],[3,1]], "Restamos 15 − 12 = 3."],
+  ["156", "1", [[12,1,true],[36,2]], "Bajamos la cifra 6 junto al 3. El nuevo número es 36."],
+  ["156", "13", [[12,1,true],[36,2],[36,2,true]], "12 cabe 3 veces en 36. Escribimos 3 en el cociente y debajo ponemos 12 × 3 = 36."],
+  ["156", "13", [[12,1,true],[36,2],[36,2,true],[0,2]], "Restamos 36 − 36 = 0. Hemos terminado. El cociente es 13 y el resto es 0."]
+];
+
+let tableIndex, exampleIndex, exerciseIndex, division, phase;
+
+function show(section) {
+  ["intro","example","practice","end"].forEach(id => { $(id).hidden = id !== section; });
+}
+
+function drawBoard(target, digits, divisor, quotient, work, activeLength) {
+  const left = document.createElement("div");
+  left.className = "left";
+  const dividendLine = document.createElement("div");
+  const active = document.createElement("span");
+  active.className = "active";
+  active.textContent = digits.slice(0, activeLength);
+  dividendLine.append(active, digits.slice(activeLength));
+  left.append(dividendLine);
+
+  work.forEach(([value, position, isProduct]) => {
+    const line = document.createElement("span");
+    line.className = isProduct ? "work product" : "work";
+    if (isProduct) {
+      const subtrahend = document.createElement("span");
+      subtrahend.className = "subtrahend";
+      subtrahend.textContent = "−" + value;
+      line.append(subtrahend);
+    } else {
+      line.textContent = value;
+    }
+    line.append(" ".repeat(digits.length - position - 1));
+    left.append(line);
+  });
+
+  const right = document.createElement("div");
+  right.className = "right";
+  const top = document.createElement("span");
+  top.className = "divisor";
+  top.textContent = divisor;
+  const bottom = document.createElement("span");
+  bottom.className = "quotient";
+  bottom.textContent = quotient || "…";
+  right.append(top, bottom);
+  target.replaceChildren(left, right);
+  target.setAttribute("aria-label", `${digits} dividido entre ${divisor}. Cociente escrito: ${quotient || "pendiente"}.`);
+}
+
+function start() {
+  tableIndex = 0;
+  phase = "table";
+  show("practice");
+  render();
+}
+
+function renderExample() {
+  const [activeDigits, quotient, work, explanation] = example[exampleIndex];
+  drawBoard($("exampleBoard"), "156", 12, quotient, work, activeDigits.length);
+  $("exampleText").textContent = explanation;
+  $("exampleNext").textContent = exampleIndex === example.length - 1 ? "Practicar divisiones →" : "Ver el siguiente paso";
+}
+
+function beginDivision() {
+  const [dividend, divisor] = exercises[exerciseIndex];
+  const digits = String(dividend);
+  const divisorLength = String(divisor).length;
+  let position = divisorLength - 1;
+  if (Number(digits.slice(0,divisorLength)) < divisor) position++;
+  division = {dividend, divisor, digits, position, initialPosition: position, partial: Number(digits.slice(0,position+1)), quotient:"", work:[], product:0, remainder:0};
+  phase = "estimate";
+  show("practice");
+  render();
+}
+
+function prompt(title, detail, operation = "", label = "Tu respuesta") {
+  $("instruction").textContent = title;
+  $("detail").textContent = detail;
+  $("operation").textContent = operation;
+  $("operation").hidden = !operation;
+  $("label").textContent = label;
+}
+
+function render() {
+  $("answer").value = "";
+  $("hint").hidden = true;
+  $("message").textContent = "";
+  $("form").hidden = phase === "done";
+  $("hintButton").hidden = phase === "done";
+  $("next").hidden = phase !== "done";
+  $("board").hidden = phase === "table";
+
+  if (phase === "table") {
+    const [factor, digit] = tables[tableIndex];
+    $("progress").textContent = `Repaso de tablas · ${tableIndex+1} de ${tables.length}`;
+    prompt("Completa la multiplicación", `Usa la tabla del ${factor}.`, `${factor} × ${digit} = ___`);
+  } else {
+    const {dividend, divisor, digits, position, initialPosition, partial, quotient, work, product, remainder} = division;
+    $("progress").textContent = `División ${exerciseIndex+1} de ${exercises.length}`;
+    drawBoard($("board"), digits, divisor, quotient, work, phase === "done" ? 0 : position+1);
+    if (phase === "estimate") {
+      let detail = "Prueba una cifra del 0 al 9. Busca la mayor que puedas multiplicar por el divisor sin pasarte.";
+      if (!quotient) detail = `Tomamos las primeras ${initialPosition+1} cifras del dividendo. ` + detail;
+      prompt(`1. ¿Cuántas veces cabe ${divisor} en ${partial}?`, detail, "", "Cifra del cociente");
+    } else if (phase === "multiply") {
+      const digit = quotient.at(-1);
+      prompt("2. Multiplica", "Multiplica el divisor por la cifra que acabas de escribir en el cociente.", `${divisor} × ${digit} = ___`, "Producto");
+    } else if (phase === "subtract") {
+      prompt("3. Resta", "Resta el producto al número con el que estás trabajando.", `${partial} − ${product} = ___`, "Resultado");
+    } else if (phase === "bring") {
+      prompt("4. Baja la siguiente cifra", "Escribe solo la siguiente cifra del dividendo. Se colocará a la derecha del resto.", "", "Cifra que bajas");
+    } else {
+      prompt("División completada", `Cociente: ${quotient}. Resto: ${remainder}.`, `${divisor} × ${quotient} + ${remainder} = ${dividend}`);
+      $("next").textContent = exerciseIndex === exercises.length-1 ? "Terminar" : "Siguiente división →";
+    }
+  }
+
+  if (phase === "done") $("next").focus();
+  else $("answer").focus();
+}
+
+function retry(message) {
+  $("message").textContent = message;
+  $("answer").select();
+}
+
+function submit(value) {
+  if (phase === "table") {
+    const [factor, digit] = tables[tableIndex];
+    if (value !== factor * digit) return retry(`Vuelve a probar con la tabla del ${factor}.`);
+    tableIndex++;
+    if (tableIndex === tables.length) {
+      exampleIndex = 0;
+      show("example");
+      renderExample();
+      $("exampleTitle").focus();
+      return;
+    }
+    render();
+    return;
+  }
+
+  const d = division;
+  if (phase === "estimate") {
+    if (value > 9) return retry("Escribe una sola cifra del 0 al 9.");
+    if (value * d.divisor > d.partial) return retry(`${d.divisor} × ${value} = ${d.divisor * value}. Se pasa. Prueba una cifra menor.`);
+    if ((value + 1) * d.divisor <= d.partial) return retry("Todavía cabe una vez más. Prueba una cifra mayor.");
+    d.quotient += value;
+    phase = "multiply";
+  } else if (phase === "multiply") {
+    if (value !== d.divisor * Number(d.quotient.at(-1))) return retry("Revisa el producto. Puedes usar la pista para multiplicar por partes.");
+    d.product = value;
+    d.work.push([value,d.position,true]);
+    phase = "subtract";
+  } else if (phase === "subtract") {
+    if (value !== d.partial - d.product) return retry("Revisa la resta. Puedes comprobarla sumando tu resultado al producto.");
+    d.remainder = value;
+    d.work.push([value,d.position]);
+    phase = d.position === d.digits.length-1 ? "done" : "bring";
+  } else if (phase === "bring") {
+    if (value !== Number(d.digits[d.position+1])) return retry("Mira la primera cifra que queda fuera del recuadro azul.");
+    d.position++;
+    d.partial = d.remainder * 10 + value;
+    d.work[d.work.length-1] = [d.partial,d.position];
+    phase = "estimate";
+  }
+  render();
+}
+
+$("form").onsubmit = event => {
+  event.preventDefault();
+  const value = $("answer").value.trim();
+  if (!/^\d+$/.test(value)) return retry("Escribe un número entero.");
+  if ((phase === "estimate" || phase === "bring") && value.length !== 1) return retry("Escribe una sola cifra.");
+  submit(Number(value));
+};
+
+$("hintButton").onclick = () => {
+  let hint;
+  if (phase === "table") {
+    const [factor,digit] = tables[tableIndex];
+    hint = `Suma ${factor} un total de ${digit} veces: ${Array(digit).fill(factor).join(" + ")}.`;
+  } else {
+    const {divisor,partial,quotient,product} = division;
+    if (phase === "estimate") {
+      hint = partial < divisor ? `${partial} es menor que ${divisor}. Escribe 0 en el cociente y continúa.`
+        : `Prueba una cifra. Si ${divisor} multiplicado por esa cifra da más de ${partial}, prueba una menor. Si aún cabe otro ${divisor}, prueba una mayor.`;
+    } else if (phase === "multiply") {
+      const digit = Number(quotient.at(-1));
+      const places = String(divisor).split("").map((value, index, digits) =>
+        Number(value) * 10 ** (digits.length-index-1)
+      ).filter(Boolean);
+      hint = `Multiplica por partes: ${places.map(place => place + " × " + digit).join(" + ")}. Suma los resultados.`;
+    } else if (phase === "subtract") {
+      hint = `Busca el número que falta en ${product} + ___ = ${partial}.`;
+    } else {
+      hint = "En el dividendo, mira la cifra que está justo a la derecha del recuadro azul.";
+    }
+  }
+  $("hint").textContent = hint;
+  $("hint").hidden = false;
+};
+
+$("start").onclick = start;
+$("restart").onclick = start;
+$("exampleNext").onclick = () => {
+  if (exampleIndex < example.length-1) {
+    exampleIndex++;
+    renderExample();
+  } else {
+    exerciseIndex = 0;
+    beginDivision();
+  }
+};
+$("next").onclick = () => {
+  exerciseIndex++;
+  if (exerciseIndex < exercises.length) beginDivision();
+  else {
+    show("end");
+    $("endTitle").focus();
+  }
+};
+</script>
+</body>
+</html>
