@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Central de los cinco sentidos | B1</title>
+<style>
+:root{color-scheme:light;--bg:#f4f2ff;--ink:#221c3c;--accent:#4b3487;--pale:#eae5ff;--edge:#dbd1f6}*{box-sizing:border-box}body{margin:0;font:1rem/1.53 system-ui,sans-serif;background:var(--bg);color:var(--ink)}main{width:min(100% - 1.5rem,47rem);margin:clamp(.65rem,4vw,2.4rem) auto}.banner{color:white;background:linear-gradient(120deg,#3b246e,#6348a5);border-radius:1.35rem;padding:clamp(1.05rem,4vw,2.3rem)}.eyebrow{letter-spacing:.08em;text-transform:uppercase;font-size:.79rem;font-weight:720;margin:0}h1{font-size:clamp(1.75rem,5vw,3rem);line-height:1.1;margin:.55rem 0}.banner p:last-child{margin-bottom:0}.box,.sheet{border-radius:1.15rem;background:#fff;margin-top:1rem;padding:clamp(1rem,3vw,1.65rem);border:1px solid var(--edge)}h2{font-size:clamp(1.28rem,4vw,1.65rem);line-height:1.22}.bar{width:100%;height:.65rem;accent-color:var(--accent);display:block}.row{display:flex;justify-content:space-between;gap:.45rem;flex-wrap:wrap;font-size:.86rem;font-weight:650}button{font:inherit;min-height:48px;padding:.65rem .85rem;border-radius:.68rem;cursor:pointer}button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #562ead;outline-offset:3px}.option{background:#fff;text-align:left;border:2px solid var(--edge);color:var(--ink);font-weight:620}.option:not(:disabled):hover{background:var(--pale)}.option:disabled{opacity:1;cursor:default}.good{border-color:#38835f;background:#edf9ef}.bad{border-color:#a8521d;background:#fff4e8}.primary{border:2px solid var(--accent);background:var(--accent);color:white;font-weight:700}.secondary{border:2px solid var(--accent);background:white;color:var(--accent);font-weight:700}#answers{display:grid;gap:.55rem}.notice:not(:empty){border-radius:.7rem;background:var(--pale);margin:.8rem 0;padding:.75rem}.notice p{margin:0}.actions{display:flex;flex-wrap:wrap;gap:.65rem;margin-top:.85rem}footer{margin:1rem .25rem;font-size:.86rem}summary{cursor:pointer;font-weight:700}a{color:var(--accent)}[hidden]{display:none!important}.mono{font-variant-numeric:tabular-nums}li{margin:.5rem 0}
+</style>
+<body><main><header class="banner"><p class="eyebrow">Conocimiento del Medio · 6.º · SdA 4 «Veo, veo»</p><h1><span aria-hidden="true">👁️</span> Central de los cinco sentidos</h1><p><strong>B1 · Los sentidos</strong> · Págs. 68–71</p><p>Relaciona estímulos, órganos y sentidos para resolver situaciones de cada día.</p></header>
+<section class="box" aria-label="Juego de práctica"><noscript>Activa JavaScript para jugar. Puedes leer el reto final sin activarlo.</noscript>
+<div id="play"><div class="row"><span id="counter"></span><span id="progressText">Sin cronómetro</span></div><progress class="bar" id="bar" aria-label="Retos respondidos"></progress><h2 id="prompt" tabindex="-1"></h2><div id="answers"></div><div class="notice" id="feedback" aria-live="polite"></div><div class="actions"><button type="button" class="primary" id="next" hidden>Siguiente reto</button></div></div>
+<div id="finish" hidden><h2 id="finishTitle" tabindex="-1">¡Misión completada!</h2><p id="result"></p><details id="reviewBox" hidden><summary>Repasar las pistas que me faltaron</summary><ul id="review"></ul></details><div class="actions"><button type="button" class="primary" id="retry" hidden>Reintentar esas pistas</button><button type="button" class="secondary" id="reset">Volver a empezar</button></div></div></section>
+<section class="sheet"><h2>Reto para el aula</h2><p>Laboratorio de visión: compara qué detalles lees con buena luz y con luz tenue. Usa el mismo texto a la misma distancia y cambia solo la iluminación.</p></section>
+<footer>Práctica sin nota. No pide tu nombre ni envía respuestas a Moodle. </footer></main>
+<script>
+"use strict";
+const bank=[["Se enciende una luz. ¿Qué órgano detecta ese estímulo?", "El ojo", "La nariz", "El oído", "El ojo capta la luz. La retina la transforma en señales nerviosas."], ["Suena un tambor en otra habitación. ¿Qué detecta el oído?", "Las vibraciones que llegan en forma de sonido", "La luz de la habitación", "La temperatura del tambor", "El sonido viaja como vibraciones. El tímpano vibra cuando llegan."], ["Notas un olor a pan al pasar por una panadería. ¿Qué sentido interviene?", "El olfato", "El gusto", "El tacto", "Los receptores de la nariz detectan sustancias que llegan por el aire."], ["Pruebas una gota de limón. ¿Cómo reconoces que es ácida?", "Con receptores del gusto", "Con receptores del oído", "Con los músculos de la lengua", "Los receptores del gusto detectan sustancias disueltas en la saliva."], ["Con los ojos cerrados, distingues una tela áspera de una lisa. ¿Qué te da la pista?", "Los receptores de la piel", "Los músculos del brazo", "Los receptores del gusto", "Los receptores de la piel permiten notar la textura mediante el tacto."], ["Lees palabras pequeñas con buena luz. Para saber si la luz influye, ¿qué cambias en la segunda prueba?", "Solo la iluminación", "La luz y la distancia al mismo tiempo", "El texto y el tamaño de letra", "Para que la comparación sea justa, cambia una sola cosa."]];
+const by=id=>document.getElementById(id);
+function shuffle(list){const result=[...list];for(let i=result.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[result[i],result[j]]=[result[j],result[i]];}return result;}
+let pending=[],missed=[],idx=0,score=0,locked=false;
+function begin(set,focus){pending=[...set];missed=[];idx=0;score=0;by("finish").hidden=true;by("play").hidden=false;render(focus);}
+function render(focus){
+  locked=false;
+  const [stem,a,b,c,explanation]=pending[idx];
+  by("counter").textContent="Reto "+(idx+1)+" de "+pending.length;
+  by("bar").max=pending.length;by("bar").value=idx;
+  by("prompt").textContent=stem;by("answers").replaceChildren();by("feedback").textContent="";
+  by("next").hidden=true;
+  const items=shuffle([[a,true],[b,false],[c,false]]);
+  const buttons=items.map(([t,correct])=>{
+    const button=document.createElement("button");button.type="button";button.className="option";button.textContent=t;
+    button.addEventListener("click",()=>{
+      if(locked)return;locked=true;
+      if(correct){score++;}else{missed.push(pending[idx]);}
+      buttons.forEach((element,i)=>{
+        element.disabled=true;
+        if(items[i][1]){element.classList.add("good");element.textContent+=" · Correcta";}
+        else if(element===button){element.classList.add("bad");element.textContent+=" · Tu respuesta";}
+      });
+      by("bar").value=idx+1;
+      by("feedback").textContent=(correct?"¡Correcto! ":"Fíjate en esta pista: ")+explanation;
+      by("next").textContent=idx+1===pending.length?"Ver resumen":"Siguiente reto";
+      by("next").hidden=false;by("next").focus();
+    });
+    by("answers").append(button);return button;
+  });
+  if(focus)by("prompt").focus();
+}
+function end(){
+  by("play").hidden=true;by("finish").hidden=false;
+  by("result").textContent="Has acertado "+score+" de "+pending.length+" en esta ronda. "+(missed.length?"Puedes revisar las pistas y volver a intentarlo.":"¡Ya puedes probar el reto para el aula!");
+  by("review").replaceChildren();by("reviewBox").hidden=!missed.length;by("reviewBox").open=false;by("retry").hidden=!missed.length;
+  missed.forEach(([question,,,,explanation])=>{const el=document.createElement("li");const title=document.createElement("strong");title.textContent=question;el.append(title,document.createTextNode(" "+explanation));by("review").append(el);});
+  by("finishTitle").focus();
+}
+by("next").addEventListener("click",()=>{if(!locked)return;if(++idx===pending.length)end();else render(true);});
+by("retry").addEventListener("click",()=>begin(missed,true));by("reset").addEventListener("click",()=>begin(bank,true));
+begin(bank,false);
+</script></body></html>
