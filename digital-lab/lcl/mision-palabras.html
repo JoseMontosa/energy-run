@@ -108,4 +108,28 @@ function bad(text){if(run.done)return;tone(false);run.errors++;run.stepErrors++;
 function good(q){if(run.done)return;run.done=true;tone(true);const gain=Math.max(40,100-20*run.stepErrors-(run.stepHint?10:0));run.points+=gain;app.querySelector('#score').textContent=run.points+' pts';app.querySelector('#work').inert=true;app.querySelector('#actions').hidden=true;app.querySelector('#feedback').innerHTML=`<div class="feedback"><h3>${q.type==='writing'?'✍️ Borrador preparado':'✅ ¡Reto resuelto!'} · +${gain}</h3><p>${q.explain}</p><button id="next" class="primary">${run.step===missions[run.i].steps.length-1?'Recuperar estación ✦':'Siguiente reto →'}</button></div>`;app.querySelector('#next').onclick=()=>{run.step++;run.stepErrors=0;run.stepHint=false;run.step===missions[run.i].steps.length?finish():render()};app.querySelector('#next').focus()}
 function finish(){const m=missions[run.i],stars=m.id==='write'?1:run.errors===0&&run.hints===0?3:run.errors<=3?2:1;const previous=saved.best[m.id];if(!previous||run.points>previous.points)saved.best[m.id]={points:run.points,stars};save();const i=run.i;set(`<section class="panel"><div style="font-size:65px">${m.icon}</div><div class="eyebrow">Estación recuperada</div><h1>${m.name}</h1><div class="stars">${'★'.repeat(stars)}</div><div class="bigscore">${run.points} pts</div><p>${m.id==='write'?'Has participado en el taller. La estrella reconoce el borrador y la revisión personal; no es una nota de redacción.':'Has resuelto todos los retos. Los puntos son de práctica, no una calificación escolar.'}</p><div class="actions"><button id="again">Volver a practicar</button><button id="map" class="primary">Volver al mapa →</button></div>${m.id==='write'?'<button id="download" style="margin-top:16px">Descargar mi texto</button>':''}</section>`);app.querySelector('#again').onclick=()=>intro(i);app.querySelector('#map').onclick=map;if(m.id==='write')app.querySelector('#download').onclick=downloadText}
 map();
-</script></body></html>
+</script>
+<script data-servet-creditos>
+(() => {
+  const host = document.createElement('div');
+  host.style.cssText = 'all:initial;position:fixed;right:max(6px,env(safe-area-inset-right));bottom:max(5px,env(safe-area-inset-bottom));z-index:2147483646';
+  const root = host.attachShadow({mode:'open'});
+  root.innerHTML = `<style>
+  button,dialog{font:500 15px/1.45 system-ui,sans-serif}
+  button{border:1px solid #ffffff80;border-radius:20px;padding:5px 12px;color:white;background:#075952;cursor:pointer}
+  button:focus-visible{outline:3px solid #ffbc35}
+  aside{display:flex;border-radius:20px;background:#075952;box-shadow:0 1px 5px #0003}
+  aside button{font-size:12px;padding:4px 9px}
+  dialog{max-width:min(310px,78vw);max-height:70vh;overflow:auto;padding:20px;border:0;border-radius:16px;background:white;color:#163936;text-align:left}
+  dialog::backdrop{background:#10232ccc}strong{font-size:18px}p{margin:10px 0}
+  </style><aside><button aria-haspopup="dialog">Créditos · IA</button><button aria-label="Ocultar créditos hasta recargar el juego">×</button></aside>
+  <dialog aria-label="Créditos del juego"><strong>CEIP Miguel Servet · Balerma</strong><p>Juego creado por el maestro Jose con ayuda de inteligencia artificial (ChatGPT).</p><p>Supervisión del profesorado del CEIP Miguel Servet.</p><form method="dialog"><button>Volver al juego</button></form></dialog>`;
+  const panel = root.querySelector('dialog');
+  const [open, hide] = root.querySelectorAll('aside button');
+  open.onclick = () => panel.showModal();
+  hide.onclick = () => host.remove();
+  for (const type of ['keydown','keyup','pointerdown','touchstart','click']) root.addEventListener(type, event => event.stopPropagation());
+  document.body.append(host);
+})();
+</script>
+</body></html>

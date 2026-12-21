@@ -372,5 +372,29 @@ renderBook();
 $("pname").value=save.name||"";
 if(save.name&&save.stars.some(x=>x>0)){renderMap();show("map");}
 </script>
+
+<script data-servet-creditos>
+(() => {
+  const host = document.createElement('div');
+  host.style.cssText = 'all:initial;position:fixed;right:max(6px,env(safe-area-inset-right));bottom:max(5px,env(safe-area-inset-bottom));z-index:2147483646';
+  const root = host.attachShadow({mode:'open'});
+  root.innerHTML = `<style>
+  button,dialog{font:500 15px/1.45 system-ui,sans-serif}
+  button{border:1px solid #ffffff80;border-radius:20px;padding:5px 12px;color:white;background:#075952;cursor:pointer}
+  button:focus-visible{outline:3px solid #ffbc35}
+  aside{display:flex;border-radius:20px;background:#075952;box-shadow:0 1px 5px #0003}
+  aside button{font-size:12px;padding:4px 9px}
+  dialog{max-width:min(310px,78vw);max-height:70vh;overflow:auto;padding:20px;border:0;border-radius:16px;background:white;color:#163936;text-align:left}
+  dialog::backdrop{background:#10232ccc}strong{font-size:18px}p{margin:10px 0}
+  </style><aside><button aria-haspopup="dialog">Créditos · IA</button><button aria-label="Ocultar créditos hasta recargar el juego">×</button></aside>
+  <dialog aria-label="Créditos del juego"><strong>CEIP Miguel Servet · Balerma</strong><p>Juego creado por el maestro Jose con ayuda de inteligencia artificial (ChatGPT).</p><p>Supervisión del profesorado del CEIP Miguel Servet.</p><form method="dialog"><button>Volver al juego</button></form></dialog>`;
+  const panel = root.querySelector('dialog');
+  const [open, hide] = root.querySelectorAll('aside button');
+  open.onclick = () => panel.showModal();
+  hide.onclick = () => host.remove();
+  for (const type of ['keydown','keyup','pointerdown','touchstart','click']) root.addEventListener(type, event => event.stopPropagation());
+  document.body.append(host);
+})();
+</script>
 </body>
 </html>
